@@ -1,0 +1,19 @@
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Frontend
+**/node_modules/
+**/dist/
+**/unpackage/
+**/.hbuilderx/
+
+# Java
+**/target/
+**/.mvn/wrapper/maven-wrapper.jar
+
+# Env / secrets（按需）
+**/.env.local
+**/application-local.yaml

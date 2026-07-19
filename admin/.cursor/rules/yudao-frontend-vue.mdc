@@ -1,0 +1,43 @@
+---
+description: 芋道前端 Vue3 + Element Plus 编码规范
+globs: "**/*.{vue,ts}"
+alwaysApply: false
+---
+
+# 芋道前端规范
+
+## 目录结构
+
+```
+src/api/模块/资源/index.ts    # API 封装 + TS 类型
+src/views/模块/资源/index.vue # 列表页
+src/views/模块/资源/XxxForm.vue # 表单弹窗（如有）
+```
+
+## API 封装
+
+- 使用 `@/config/axios` 的 `request.get/post/put/delete/download`
+- URL 与后端一致，不含 `/admin-api` 前缀（axios 已配置 baseURL）
+- 导出接口类型：`export interface XxxVO { ... }`
+
+```typescript
+export const getXxxPage = (params: PageParam) => {
+  return request.get({ url: '/system/xxx/page', params })
+}
+```
+
+## 页面约定
+
+- 列表页：`ContentWrap` + `el-form` 搜索 + `el-table` + 分页
+- 字典：`getIntDictOptions(DICT_TYPE.XXX)`，权限：`v-hasPermi="['模块:资源:操作']"`
+- 组件：`<script setup lang="ts">`，组合式 API
+
+## 与后端对齐
+
+- 新增/修改前端 API 时，同步检查 backend 对应 Controller 路径与字段
+- 参考：`src/api/system/user/index.ts` + `src/views/system/user/`
+
+## 禁止
+
+- 不要在前端硬编码完整后端 URL（用 env 配置）
+- 不要用 Options API 写新页面

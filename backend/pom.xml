@@ -21,7 +21,6 @@
         <module>yudao-module-mall</module>
         <module>yudao-module-iot</module>
         <module>yudao-module-im</module>
-        <module>yudao-module-ai</module>
     </modules>
 
     <name>${project.artifactId}</name>

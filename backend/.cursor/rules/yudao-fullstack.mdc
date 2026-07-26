@@ -32,4 +32,4 @@ alwaysApply: true
 
 ## 标准 CRUD
 
-优先使用芋道代码生成器产出 Java + Vue + SQL，再按业务微调，避免从零手写重复样板。
+按现有模块风格手写 Controller / Service / Mapper / VO，并同步前端 API 与页面。

@@ -32,13 +32,6 @@
             <version>${revision}</version>
         </dependency>
 
-        <!-- 彩票模块 -->
-        <dependency>
-            <groupId>cn.iocoder.boot</groupId>
-            <artifactId>yudao-module-lottery</artifactId>
-            <version>${revision}</version>
-        </dependency>
-
         <!-- spring boot 配置所需依赖 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

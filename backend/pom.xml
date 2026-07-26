@@ -18,7 +18,6 @@
         <module>yudao-module-lottery</module>
         <module>yudao-module-mall</module>
         <module>yudao-module-iot</module>
-        <module>yudao-module-im</module>
     </modules>
 
     <name>${project.artifactId}</name>

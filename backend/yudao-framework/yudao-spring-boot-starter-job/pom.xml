@@ -13,7 +13,7 @@
 
     <name>${project.artifactId}</name>
     <description>任务拓展
-        1. 定时任务，基于 Quartz 拓展
+        1. 定时任务，基于 Spring Scheduling
         2. 异步任务，基于 Spring Async 拓展
     </description>
     <url>https://github.com/YunaiV/ruoyi-vue-pro</url>
@@ -27,7 +27,7 @@
         <!-- Job 定时任务相关 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-quartz</artifactId>
+            <artifactId>spring-boot-starter</artifactId>
         </dependency>
 
         <!-- 工具类相关 -->

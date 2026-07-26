@@ -213,7 +213,6 @@ public class YudaoTenantAutoConfiguration {
     // ========== Job ==========
 
     @Configuration(proxyBeanMethods = false)
-    @ConditionalOnClass(name = "cn.iocoder.yudao.framework.quartz.core.handler.JobHandler")
     public static class TenantJobConfiguration {
 
         @Bean

@@ -144,16 +144,6 @@ export enum DICT_TYPE {
   INFRA_FILE_STORAGE = 'infra_file_storage',
   INFRA_OPERATE_TYPE = 'infra_operate_type',
 
-  // ========== BPM 模块 ==========
-  BPM_MODEL_TYPE = 'bpm_model_type',
-  BPM_MODEL_FORM_TYPE = 'bpm_model_form_type',
-  BPM_TASK_CANDIDATE_STRATEGY = 'bpm_task_candidate_strategy',
-  BPM_PROCESS_INSTANCE_STATUS = 'bpm_process_instance_status',
-  BPM_TASK_STATUS = 'bpm_task_status',
-  BPM_OA_LEAVE_TYPE = 'bpm_oa_leave_type',
-  BPM_PROCESS_LISTENER_TYPE = 'bpm_process_listener_type',
-  BPM_PROCESS_LISTENER_VALUE_TYPE = 'bpm_process_listener_value_type',
-
   // ========== PAY 模块 ==========
   PAY_CHANNEL_CODE = 'pay_channel_code', // 支付渠道编码类型
   PAY_ORDER_STATUS = 'pay_order_status', // 商户支付订单状态

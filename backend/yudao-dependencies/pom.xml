@@ -19,8 +19,7 @@
         <!-- 统一依赖管理 -->
         <spring.boot.version>3.5.15</spring.boot.version>
         <!-- Web 相关 -->
-        <springdoc.version>2.8.17</springdoc.version>
-        <knife4j.version>4.5.0</knife4j.version>
+        <swagger.annotations.version>2.2.38</swagger.annotations.version>
         <!-- DB 相关 -->
         <druid.version>1.2.28</druid.version>
         <mybatis.version>3.5.19</mybatis.version>
@@ -158,20 +157,9 @@
             </dependency>
 
             <dependency>
-                <groupId>com.github.xiaoymin</groupId>
-                <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
-                <version>${knife4j.version}</version>
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.springdoc</groupId>
-                        <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-                    </exclusion>
-                </exclusions>
-            </dependency>
-            <dependency>
-                <groupId>org.springdoc</groupId>
-                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-                <version>${springdoc.version}</version>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-annotations-jakarta</artifactId>
+                <version>${swagger.annotations.version}</version>
             </dependency>
 
             <!-- DB 相关 -->

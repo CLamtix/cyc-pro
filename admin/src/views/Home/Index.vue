@@ -251,14 +251,6 @@ const getProject = async () => {
       color: '#409EFF'
     },
     {
-      name: 'yudao-ui-mall-uniapp',
-      icon: 'icon-park-outline:mall-bag',
-      message: 'github.com/yudaocode/yudao-ui-mall-uniapp',
-      personal: 'Vue3 + uniapp 商城手机端',
-      time: new Date('2025-03-04'),
-      color: '#ff4d4f'
-    },
-    {
       name: 'yudao-cloud',
       icon: 'material-symbols:cloud-outline',
       message: 'github.com/YunaiV/yudao-cloud',
@@ -330,34 +322,34 @@ const getShortcut = async () => {
       color: '#1fdaca'
     },
     {
-      name: '商城中心',
-      icon: 'ep:shop',
-      url: '/mall/home',
-      color: '#ff6b6b'
+      name: '用户管理',
+      icon: 'ep:user',
+      url: '/system/user',
+      color: '#409EFF'
     },
     {
-      name: 'AI 大模型',
-      icon: 'tabler:ai',
-      url: '/ai/chat',
-      color: '#7c3aed'
-    },
-    {
-      name: 'ERP 系统',
-      icon: 'simple-icons:erpnext',
-      url: '/erp/home',
+      name: '角色管理',
+      icon: 'ep:user-filled',
+      url: '/system/role',
       color: '#3fb27f'
     },
     {
-      name: 'CRM 系统',
-      icon: 'simple-icons:civicrm',
-      url: '/crm/backlog',
-      color: '#4daf1bc9'
+      name: '菜单管理',
+      icon: 'ep:menu',
+      url: '/system/menu',
+      color: '#7c3aed'
     },
     {
-      name: 'IoT 物联网',
-      icon: 'fa-solid:hdd',
-      url: '/iot/home',
-      color: '#1a73e8'
+      name: '字典管理',
+      icon: 'ep:collection',
+      url: '/system/dict',
+      color: '#e18525'
+    },
+    {
+      name: '文件管理',
+      icon: 'ep:folder-opened',
+      url: '/infra/file',
+      color: '#ff6b6b'
     }
   ]
   shortcut = Object.assign(shortcut, data)

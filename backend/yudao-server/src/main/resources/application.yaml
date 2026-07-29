@@ -97,8 +97,7 @@ yudao:
     enable: false
     exclude-urls:
   security:
-    permit-all_urls:
-      - /admin-api/mp/open/** # 微信公众号开放平台，微信回调接口，不需要登录
+    permit-all_urls: []
   api-encrypt:
     enable: false # 是否开启 API 加密
     algorithm: AES # 加密算法，支持 AES、RSA 等
@@ -109,7 +108,6 @@ yudao:
   tenant: # 多租户相关配置项
     enable: true
     ignore-urls:
-      - /jmreport/* # 积木报表，无法携带租户编号
     ignore-visit-urls:
       - /admin-api/system/user/profile/**
       - /admin-api/system/auth/**
@@ -161,5 +159,4 @@ spring:
 yudao:
   security:
     permit-all_urls:
-      - /admin-api/mp/open/**
       - /h2-console/**

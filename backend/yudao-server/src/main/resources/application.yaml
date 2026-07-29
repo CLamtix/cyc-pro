@@ -132,3 +132,34 @@ yudao:
     end-code: 9999 # 这里配置 9999 的原因是，测试方便。
 
 debug: false
+
+--- #################### local 默认：文件型 H2（可被 application-local.yaml 覆盖） ####################
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    dynamic:
+      primary: master
+      datasource:
+        master:
+          url: jdbc:h2:file:./data/yudao;MODE=MYSQL;DATABASE_TO_UPPER=false;NON_KEYWORDS=VALUE;AUTO_SERVER=TRUE;DB_CLOSE_DELAY=-1
+          driver-class-name: org.h2.Driver
+          username: sa
+          password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      database: 0
+      password:
+
+yudao:
+  security:
+    permit-all_urls:
+      - /admin-api/mp/open/**
+      - /h2-console/**

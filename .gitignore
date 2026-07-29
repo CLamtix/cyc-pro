@@ -17,3 +17,11 @@
 # Env / secrets（按需）
 **/.env.local
 **/application-local.yaml
+
+# Local file H2 database
+**/data/yudao.mv.db
+**/data/yudao.trace.db
+**/data/yudao.lock.db
+/data/
+*.mv.db
+*.trace.db

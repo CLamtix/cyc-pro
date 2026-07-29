@@ -156,6 +156,12 @@ spring:
       database: 0
       password:
 
+# 本地 H2（MODE=MYSQL）用表自增，不用序列
+mybatis-plus:
+  global-config:
+    db-config:
+      id-type: AUTO
+
 yudao:
   security:
     permit-all_urls:

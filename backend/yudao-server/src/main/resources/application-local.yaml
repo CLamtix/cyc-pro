@@ -2,6 +2,12 @@ server:
   port: 48080
 
 --- #################### 数据库相关配置 ####################
+# 本地 H2 使用 MySQL 兼容模式 + AUTO_INCREMENT，需强制 AUTO，避免按 H2 走序列（@KeySequence）
+mybatis-plus:
+  global-config:
+    db-config:
+      id-type: AUTO
+
 spring:
   autoconfigure:
     # noinspection SpringBootApplicationYaml

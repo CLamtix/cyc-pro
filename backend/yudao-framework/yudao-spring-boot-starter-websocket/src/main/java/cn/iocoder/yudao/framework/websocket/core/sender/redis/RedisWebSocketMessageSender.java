@@ -1,25 +1,26 @@
 package cn.iocoder.yudao.framework.websocket.core.sender.redis;
 
-import cn.iocoder.yudao.framework.mq.redis.core.RedisMQTemplate;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.websocket.core.sender.AbstractWebSocketMessageSender;
 import cn.iocoder.yudao.framework.websocket.core.sender.WebSocketMessageSender;
 import cn.iocoder.yudao.framework.websocket.core.session.WebSocketSessionManager;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
 
 /**
- * 基于 Redis 的 {@link WebSocketMessageSender} 实现类
+ * 基于 Redis Pub/Sub 的 {@link WebSocketMessageSender} 实现类
  *
  * @author 芋道源码
  */
 @Slf4j
 public class RedisWebSocketMessageSender extends AbstractWebSocketMessageSender {
 
-    private final RedisMQTemplate redisMQTemplate;
+    private final StringRedisTemplate stringRedisTemplate;
 
     public RedisWebSocketMessageSender(WebSocketSessionManager sessionManager,
-                                       RedisMQTemplate redisMQTemplate) {
+                                       StringRedisTemplate stringRedisTemplate) {
         super(sessionManager);
-        this.redisMQTemplate = redisMQTemplate;
+        this.stringRedisTemplate = stringRedisTemplate;
     }
 
     @Override
@@ -51,7 +52,7 @@ public class RedisWebSocketMessageSender extends AbstractWebSocketMessageSender 
         RedisWebSocketMessage mqMessage = new RedisWebSocketMessage()
                 .setSessionId(sessionId).setUserId(userId).setUserType(userType)
                 .setMessageType(messageType).setMessageContent(messageContent);
-        redisMQTemplate.send(mqMessage);
+        stringRedisTemplate.convertAndSend(RedisWebSocketMessage.CHANNEL, JsonUtils.toJsonString(mqMessage));
     }
 
 }

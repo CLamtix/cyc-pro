@@ -68,12 +68,6 @@
             <artifactId>swagger-annotations-jakarta</artifactId> <!-- 仅保留注解，供 Apifox 等工具识别 API -->
         </dependency>
 
-        <!-- 监控相关 -->
-        <dependency>
-            <groupId>org.apache.skywalking</groupId>
-            <artifactId>apm-toolkit-trace</artifactId>
-        </dependency>
-
         <!-- 工具类相关 -->
         <dependency>
             <groupId>org.projectlombok</groupId>

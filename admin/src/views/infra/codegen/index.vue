@@ -72,13 +72,6 @@
   <ContentWrap>
     <el-table v-loading="loading" :data="list" @selection-change="handleRowCheckboxChange">
       <el-table-column type="selection" width="55" />
-      <el-table-column align="center" label="数据源">
-        <template #default="scope">
-          {{
-            dataSourceConfigList.find((config) => config.id === scope.row.dataSourceConfigId)?.name
-          }}
-        </template>
-      </el-table-column>
       <el-table-column align="center" label="表名称" prop="tableName" width="200" />
       <el-table-column
         :show-overflow-tooltip="true"
@@ -165,7 +158,6 @@
 import { dateFormatter } from '@/utils/formatTime'
 import download from '@/utils/download'
 import * as CodegenApi from '@/api/infra/codegen'
-import * as DataSourceConfigApi from '@/api/infra/dataSourceConfig'
 import ImportTable from './ImportTable.vue'
 import PreviewCode from './PreviewCode.vue'
 
@@ -186,7 +178,6 @@ const queryParams = reactive({
   createTime: []
 })
 const queryFormRef = ref() // 搜索的表单
-const dataSourceConfigList = ref<DataSourceConfigApi.DataSourceConfigVO[]>([]) // 数据源列表
 
 /** 查询列表 */
 const getList = async () => {
@@ -281,7 +272,5 @@ const handleGenTable = async (row: CodegenApi.CodegenTableVO) => {
 /** 初始化 **/
 onMounted(async () => {
   await getList()
-  // 加载数据源列表
-  dataSourceConfigList.value = await DataSourceConfigApi.getDataSourceConfigList()
 })
 </script>

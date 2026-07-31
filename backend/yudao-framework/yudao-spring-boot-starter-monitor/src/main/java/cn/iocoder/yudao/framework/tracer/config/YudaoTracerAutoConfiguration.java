@@ -15,32 +15,13 @@ import org.springframework.context.annotation.Bean;
  * @author mashu
  */
 @AutoConfiguration
-@ConditionalOnClass(name = {
-        "org.apache.skywalking.apm.toolkit.opentracing.SkywalkingTracer", // 来自 apm-toolkit-opentracing.jar
-//        "io.opentracing.Tracer", // 来自 opentracing-api.jar
-        "jakarta.servlet.Filter"
-})
+@ConditionalOnClass(name = "jakarta.servlet.Filter")
 @EnableConfigurationProperties(TracerProperties.class)
 @ConditionalOnProperty(prefix = "yudao.tracer", value = "enable", matchIfMissing = true)
 public class YudaoTracerAutoConfiguration {
 
-    // TODO @芋艿：skywalking 不兼容最新的 opentracing 版本。同时，opentracing 也停止了维护，尬住了！后续换 opentelemetry 即可！
-//    @Bean
-//    public BizTraceAspect bizTracingAop() {
-//        return new BizTraceAspect(tracer());
-//    }
-//
-//    @Bean
-//    public Tracer tracer() {
-//        // 创建 SkywalkingTracer 对象
-//        SkywalkingTracer tracer = new SkywalkingTracer();
-//        // 设置为 GlobalTracer 的追踪器
-//        GlobalTracer.registerIfAbsent(tracer);
-//        return tracer;
-//    }
-
     /**
-     * 创建 TraceFilter 过滤器，响应 header 设置 traceId
+     * 创建 TraceFilter 过滤器，生成 traceId 并写入响应 header
      */
     @Bean
     public FilterRegistrationBean<TraceFilter> traceFilter() {

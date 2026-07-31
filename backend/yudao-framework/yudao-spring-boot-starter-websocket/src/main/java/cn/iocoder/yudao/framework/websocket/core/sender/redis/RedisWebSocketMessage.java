@@ -1,13 +1,19 @@
 package cn.iocoder.yudao.framework.websocket.core.sender.redis;
 
-import cn.iocoder.yudao.framework.mq.redis.core.pubsub.AbstractRedisChannelMessage;
 import lombok.Data;
+import lombok.experimental.Accessors;
 
 /**
  * Redis 广播 WebSocket 的消息
  */
 @Data
-public class RedisWebSocketMessage extends AbstractRedisChannelMessage {
+@Accessors(chain = true)
+public class RedisWebSocketMessage {
+
+    /**
+     * Redis Channel
+     */
+    public static final String CHANNEL = "RedisWebSocketMessage";
 
     /**
      * Session 编号

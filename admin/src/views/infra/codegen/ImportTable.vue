@@ -2,20 +2,6 @@
   <Dialog v-model="dialogVisible" title="导入表" width="800px">
     <!-- 搜索栏 -->
     <el-form ref="queryFormRef" :inline="true" :model="queryParams" label-width="68px">
-      <el-form-item label="数据源" prop="dataSourceConfigId">
-        <el-select
-          v-model="queryParams.dataSourceConfigId"
-          class="!w-240px"
-          placeholder="请选择数据源"
-        >
-          <el-option
-            v-for="config in dataSourceConfigList"
-            :key="config.id"
-            :label="config.name"
-            :value="config.id!"
-          />
-        </el-select>
-      </el-form-item>
       <el-form-item label="表名称" prop="name">
         <el-input
           v-model="queryParams.name"
@@ -75,7 +61,6 @@
 </template>
 <script lang="ts" setup>
 import * as CodegenApi from '@/api/infra/codegen'
-import * as DataSourceConfigApi from '@/api/infra/dataSourceConfig'
 import { ElTable } from 'element-plus'
 
 defineOptions({ name: 'InfraCodegenImportTable' })
@@ -88,9 +73,8 @@ const dbTableList = ref<CodegenApi.DatabaseTableVO[]>([]) // 表的列表
 const queryParams = reactive({
   name: undefined,
   comment: undefined,
-  dataSourceConfigId: 0
+  dataSourceConfigId: 0 // 仅使用主库
 })
-const dataSourceConfigList = ref<DataSourceConfigApi.DataSourceConfigVO[]>([]) // 数据源列表
 
 /** 查询表数据 */
 const getList = async () => {
@@ -106,15 +90,11 @@ const getList = async () => {
 const resetQuery = async () => {
   queryParams.name = undefined
   queryParams.comment = undefined
-  queryParams.dataSourceConfigId = dataSourceConfigList.value[0].id as number
   await getList()
 }
 
 /** 打开弹窗 */
 const open = async () => {
-  // 加载数据源的列表
-  dataSourceConfigList.value = await DataSourceConfigApi.getDataSourceConfigList()
-  queryParams.dataSourceConfigId = dataSourceConfigList.value[0].id as number
   dialogVisible.value = true
   // 加载表的列表
   await getList()

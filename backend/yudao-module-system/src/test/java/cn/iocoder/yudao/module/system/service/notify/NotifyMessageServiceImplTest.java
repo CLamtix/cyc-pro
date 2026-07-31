@@ -7,7 +7,6 @@ import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.system.controller.admin.notify.vo.message.NotifyMessageMyPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.notify.vo.message.NotifyMessagePageReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.notify.NotifyMessageDO;
-import cn.iocoder.yudao.module.system.dal.dataobject.notify.NotifyTemplateDO;
 import cn.iocoder.yudao.module.system.dal.mysql.notify.NotifyMessageMapper;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
@@ -18,7 +17,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-import static cn.hutool.core.util.RandomUtil.randomEle;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.buildBetweenTime;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.buildTime;
 import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.cloneIgnoreId;
@@ -39,34 +37,6 @@ public class NotifyMessageServiceImplTest extends BaseDbUnitTest {
 
     @Resource
     private NotifyMessageMapper notifyMessageMapper;
-
-    @Test
-    public void testCreateNotifyMessage_success() {
-        // 准备参数
-        Long userId = randomLongId();
-        Integer userType = randomEle(UserTypeEnum.values()).getValue();
-        NotifyTemplateDO template = randomPojo(NotifyTemplateDO.class);
-        String templateContent = randomString();
-        Map<String, Object> templateParams = randomTemplateParams();
-        // mock 方法
-
-        // 调用
-        Long messageId = notifyMessageService.createNotifyMessage(userId, userType,
-                template, templateContent, templateParams);
-        // 断言
-        NotifyMessageDO message = notifyMessageMapper.selectById(messageId);
-        assertNotNull(message);
-        assertEquals(userId, message.getUserId());
-        assertEquals(userType, message.getUserType());
-        assertEquals(template.getId(), message.getTemplateId());
-        assertEquals(template.getCode(), message.getTemplateCode());
-        assertEquals(template.getType(), message.getTemplateType());
-        assertEquals(template.getNickname(), message.getTemplateNickname());
-        assertEquals(templateContent, message.getTemplateContent());
-        assertEquals(templateParams, message.getTemplateParams());
-        assertEquals(false, message.getReadStatus());
-        assertNull(message.getReadTime());
-    }
 
     @Test
     public void testGetNotifyMessagePage() {

@@ -2,12 +2,6 @@ server:
   port: 48080
 
 --- #################### 数据库相关配置 ####################
-# 本地 H2 使用 MySQL 兼容模式 + AUTO_INCREMENT，需强制 AUTO，避免按 H2 走序列（@KeySequence）
-mybatis-plus:
-  global-config:
-    db-config:
-      id-type: AUTO
-
 spring:
   autoconfigure:
     # noinspection SpringBootApplicationYaml
@@ -53,19 +47,9 @@ spring:
       primary: master
       datasource:
         master:
-          url: jdbc:h2:file:./data/yudao;MODE=MYSQL;DATABASE_TO_UPPER=false;NON_KEYWORDS=VALUE;AUTO_SERVER=TRUE;DB_CLOSE_DELAY=-1
-          driver-class-name: org.h2.Driver
-          username: sa
-          password:
-          # 切回 MySQL 时可用：
-          # url: jdbc:mysql://127.0.0.1:3306/ruoyi-vue-pro?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
-          # driver-class-name: com.mysql.cj.jdbc.Driver
-          # username: root
-          # password: 123456
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
+          url: jdbc:mysql://127.0.0.1:3306/ruoyi-vue-pro?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+          username: root
+          password: 123456
 
   # Redis：local 由 LocalEmbeddedRedisServer 自动拉起 jedis-mock，无需本机安装 Redis
   data:
@@ -190,12 +174,8 @@ wx:
 
 # 芋道配置项，设置当前项目所有自定义的配置
 yudao:
-  captcha:
-    enable: false # 本地环境，暂时关闭图片验证码，方便登录等接口的测试；
   security:
     mock-enable: true
-    permit-all_urls:
-      - /h2-console/**
   access-log: # 访问日志的配置项
     enable: false
   demo: false # 关闭演示模式

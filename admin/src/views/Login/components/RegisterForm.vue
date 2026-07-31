@@ -75,19 +75,11 @@
       </el-col>
       <el-col :span="24" class="px-10px">
         <el-form-item>
-          <el-button :loading="loginLoading" class="w-full" type="primary" @click="getCode()">
+          <el-button :loading="loginLoading" class="w-full" type="primary" @click="handleRegister()">
             {{ t('login.register') }}
           </el-button>
         </el-form-item>
       </el-col>
-      <Verify
-        v-if="registerData.captchaEnable === 'true'"
-        ref="verify"
-        :captchaType="captchaType"
-        :imgSize="{ width: '400px', height: '200px' }"
-        mode="pop"
-        @success="handleRegister"
-      />
     </el-row>
     <el-button class="w-full" @click="handleBackLogin()">{{ t('login.hasUser') }}</el-button>
   </el-form>
@@ -115,8 +107,6 @@ const { currentRoute, push } = useRouter()
 const permissionStore = usePermissionStore()
 const redirect = ref<string>('')
 const loginLoading = ref(false)
-const verify = ref()
-const captchaType = ref('blockPuzzle') // blockPuzzle 滑块 clickWord 点击文字 pictureWord 文字验证码
 
 const getShow = computed(() => unref(getLoginState) === LoginStateEnum.REGISTER)
 
@@ -154,7 +144,6 @@ const registerRules = {
 
 const registerData = reactive({
   isShowPassword: false,
-  captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE,
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
   registerForm: {
     tenantName: import.meta.env.VITE_APP_DEFAULT_LOGIN_TENANT || '',
@@ -162,23 +151,18 @@ const registerData = reactive({
     tenantId: 0,
     username: '',
     password: '',
-    confirmPassword: '',
-    captchaVerification: ''
+    confirmPassword: ''
   }
 })
 
 const loading = ref() // ElLoading.service 返回的实例
 // 提交注册
-const handleRegister = async (params: any) => {
+const handleRegister = async () => {
   loading.value = true
   try {
     if (registerData.tenantEnable) {
       await getTenantId()
       registerData.registerForm.tenantId = authUtil.getTenantId()
-    }
-
-    if (registerData.captchaEnable) {
-      registerData.registerForm.captchaVerification = params.captchaVerification
     }
 
     const data = await validForm()
@@ -210,19 +194,7 @@ const handleRegister = async (params: any) => {
     }
   } finally {
     loginLoading.value = false
-    loading.value.close()
-  }
-}
-
-// 获取验证码
-const getCode = async () => {
-  // 情况一，未开启：则直接注册
-  if (registerData.captchaEnable === 'false') {
-    await handleRegister({})
-  } else {
-    // 情况二，已开启：则展示验证码；只有完成验证码的情况，才进行注册
-    // 弹出验证码
-    verify.value.show()
+    loading.value?.close()
   }
 }
 
@@ -256,7 +228,6 @@ watch(
   }
 )
 onMounted(() => {
-  // getCookie()
   getTenantByWebsite()
 })
 </script>

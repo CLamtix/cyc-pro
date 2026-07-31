@@ -93,7 +93,7 @@
                       :prefix-icon="iconLock"
                       show-password
                       type="password"
-                      @keyup.enter="getCode()"
+                      @keyup.enter="handleLogin()"
                     />
                   </el-form-item>
                 </el-col>
@@ -127,20 +127,12 @@
                       :loading="loginLoading"
                       class="w-[100%]"
                       type="primary"
-                      @click="getCode()"
+                      @click="handleLogin()"
                     >
                       {{ t('login.login') }}
                     </el-button>
                   </el-form-item>
                 </el-col>
-                <Verify
-                  v-if="loginData.captchaEnable"
-                  ref="verify"
-                  :captchaType="captchaType"
-                  :imgSize="{ width: '400px', height: '200px' }"
-                  mode="pop"
-                  @success="handleLogin"
-                />
               </el-row>
             </el-form>
           </div>
@@ -185,8 +177,6 @@ const { getLoginState } = useLoginState()
 const { push } = useRouter()
 const permissionStore = usePermissionStore()
 const loginLoading = ref(false)
-const verify = ref()
-const captchaType = ref('blockPuzzle') // blockPuzzle 滑块 clickWord 点击文字 pictureWord 文字验证码
 
 const getShow = computed(() => unref(getLoginState) === LoginStateEnum.LOGIN)
 
@@ -197,28 +187,15 @@ const LoginRules = {
 }
 const loginData = reactive({
   isShowPassword: false,
-  captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE !== 'false',
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE !== 'false',
   loginForm: {
     tenantName: '芋道源码',
     username: 'admin',
     password: 'admin123',
-    captchaVerification: '',
     rememberMe: false
   }
 })
 
-// 获取验证码
-const getCode = async () => {
-  // 情况一，未开启：则直接登录
-  if (!loginData.captchaEnable) {
-    await handleLogin({})
-  } else {
-    // 情况二，已开启：则展示验证码；只有完成验证码的情况，才进行登录
-    // 弹出验证码
-    verify.value.show()
-  }
-}
 //获取租户ID
 const getTenantId = async () => {
   if (loginData.tenantEnable) {
@@ -263,7 +240,7 @@ const tryLogin = async () => {
 }
 
 // 登录
-const handleLogin = async (params) => {
+const handleLogin = async () => {
   loginLoading.value = true
   try {
     await getTenantId()
@@ -283,7 +260,6 @@ const handleLogin = async (params) => {
       // 账号密码登录
       username: loginDataLoginForm.username,
       password: loginDataLoginForm.password,
-      captchaVerification: params.captchaVerification,
       // 社交登录
       socialCode: code,
       socialState: state,
@@ -314,7 +290,7 @@ const handleLogin = async (params) => {
     }
   } finally {
     loginLoading.value = false
-    loading.value.close()
+    loading.value?.close()
   }
 }
 

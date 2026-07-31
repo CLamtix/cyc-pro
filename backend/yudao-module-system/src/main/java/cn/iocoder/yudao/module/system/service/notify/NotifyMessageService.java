@@ -4,11 +4,9 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.system.controller.admin.notify.vo.message.NotifyMessageMyPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.notify.vo.message.NotifyMessagePageReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.notify.NotifyMessageDO;
-import cn.iocoder.yudao.module.system.dal.dataobject.notify.NotifyTemplateDO;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 站内信 Service 接口
@@ -16,19 +14,6 @@ import java.util.Map;
  * @author xrcoder
  */
 public interface NotifyMessageService {
-
-    /**
-     * 创建站内信
-     *
-     * @param userId 用户编号
-     * @param userType 用户类型
-     * @param template 模版信息
-     * @param templateContent 模版内容
-     * @param templateParams 模版参数
-     * @return 站内信编号
-     */
-    Long createNotifyMessage(Long userId, Integer userType,
-                             NotifyTemplateDO template, String templateContent, Map<String, Object> templateParams);
 
     /**
      * 获得站内信分页

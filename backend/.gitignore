@@ -54,9 +54,3 @@ application-my.yaml
 .DS_Store
 **/.DS_Store
 **/graphify-out/**
-
-# Local file H2 database
-/data/
-*.mv.db
-*.trace.db
-*.lock.db

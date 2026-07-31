@@ -68,14 +68,6 @@ public interface RedisKeyConstants {
     String OAUTH2_ACCESS_TOKEN = "oauth2_access_token:%s";
 
     /**
-     * 站内信模版的缓存
-     * <p>
-     * KEY 格式：notify_template:{code}
-     * VALUE 数据格式：String 模版信息
-     */
-    String NOTIFY_TEMPLATE = "notify_template";
-
-    /**
      * 邮件账号的缓存
      * <p>
      * KEY 格式：mail_account:{id}

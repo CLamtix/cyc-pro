@@ -26,6 +26,12 @@
             <artifactId>yudao-common</artifactId>
         </dependency>
 
+        <!-- Jackson 注解（Area 序列化；原先由 easy-trans-anno 间接引入） -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+        </dependency>
+
         <!-- IP地址检索 -->
         <dependency>
             <groupId>org.lionsoul</groupId>

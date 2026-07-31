@@ -1,8 +1,0 @@
-com.cyc.framework.apilog.config.CycApiLogAutoConfiguration
-com.cyc.framework.jackson.config.CycJacksonAutoConfiguration
-com.cyc.framework.web.config.CycWebAutoConfiguration
-com.cyc.framework.web.config.CycJobAutoConfiguration
-com.cyc.framework.web.config.CycAsyncAutoConfiguration
-com.cyc.framework.xss.config.CycXssAutoConfiguration
-com.cyc.framework.banner.config.CycBannerAutoConfiguration
-com.cyc.framework.encrypt.config.CycApiEncryptAutoConfiguration

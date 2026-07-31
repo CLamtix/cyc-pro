@@ -3,22 +3,22 @@
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <groupId>com.cyc</groupId>
-    <artifactId>cyc</artifactId>
+    <groupId>cn.iocoder.boot</groupId>
+    <artifactId>yudao</artifactId>
     <version>${revision}</version>
     <packaging>pom</packaging>
     <modules>
-        <module>cyc-dependencies</module>
-        <module>cyc-framework</module>
+        <module>yudao-dependencies</module>
+        <module>yudao-framework</module>
         <!-- Server 主项目 -->
-        <module>cyc-server</module>
+        <module>yudao-server</module>
         <!-- 各种 module 拓展 -->
-        <module>cyc-module-system</module>
-        <module>cyc-module-infra</module>
+        <module>yudao-module-system</module>
+        <module>yudao-module-infra</module>
     </modules>
 
     <name>${project.artifactId}</name>
-    <description>CYC基础脚手架</description>
+    <description>芋道项目基础脚手架</description>
     <url>https://github.com/YunaiV/ruoyi-vue-pro</url>
 
     <properties>
@@ -39,8 +39,8 @@
     <dependencyManagement>
         <dependencies>
             <dependency>
-                <groupId>com.cyc</groupId>
-                <artifactId>cyc-dependencies</artifactId>
+                <groupId>cn.iocoder.boot</groupId>
+                <artifactId>yudao-dependencies</artifactId>
                 <version>${revision}</version>
                 <type>pom</type>
                 <scope>import</scope>

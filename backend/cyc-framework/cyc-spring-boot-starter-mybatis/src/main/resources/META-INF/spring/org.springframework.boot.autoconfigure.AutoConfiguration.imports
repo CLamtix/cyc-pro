@@ -1,0 +1,2 @@
+com.cyc.framework.datasource.config.CycDataSourceAutoConfiguration
+com.cyc.framework.mybatis.config.CycMybatisAutoConfiguration

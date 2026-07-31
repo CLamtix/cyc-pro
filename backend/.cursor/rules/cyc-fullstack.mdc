@@ -1,0 +1,35 @@
+---
+description: CYC前后端分离全栈开发约定（backend + frontend workspace）
+alwaysApply: true
+---
+
+# CYC全栈 Workspace
+
+本 workspace 包含两个独立仓库，实现功能时**一次对话同时改前后端**，不要只改一侧。
+
+| 目录 | 路径 | 技术栈 |
+|------|------|--------|
+| backend | `ruoyi-vue-pro/` | Java 21, Spring Boot 3.5, Maven 多模块 |
+| frontend | `cyc-ui-admin-vue3/` | Vue 3, Element Plus, TypeScript |
+
+## 全栈开发顺序
+
+1. 定接口：URL、ReqVO/RespVO 字段、权限标识
+2. 后端：Controller → Service → Mapper/DO → SQL
+3. 前端：`src/api/` → `src/views/` → 路由/菜单（如需）
+4. 核对：前端 API 路径与后端 `@RequestMapping` 一致，字段名 camelCase 对齐
+
+## 参考模块（模仿现有风格）
+
+- 后端：`cyc-module-system/.../controller/admin/user/UserController.java`
+- 前端 API：`cyc-ui-admin-vue3/src/api/system/user/index.ts`
+- 前端页面：`cyc-ui-admin-vue3/src/views/system/user/index.vue`
+
+## 联调配置
+
+- 后端默认端口：`48080`，API 前缀：`/admin-api`
+- 前端 `.env.local`：`VITE_BASE_URL=http://localhost:48080`，`VITE_API_URL=/admin-api`
+
+## 标准 CRUD
+
+按现有模块风格手写 Controller / Service / Mapper / VO，并同步前端 API 与页面。

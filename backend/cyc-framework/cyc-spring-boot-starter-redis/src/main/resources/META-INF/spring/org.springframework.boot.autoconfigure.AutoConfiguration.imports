@@ -1,0 +1,2 @@
+com.cyc.framework.redis.config.CycRedisAutoConfiguration
+com.cyc.framework.redis.config.CycCacheAutoConfiguration

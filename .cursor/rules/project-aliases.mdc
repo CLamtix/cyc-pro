@@ -1,5 +1,5 @@
 ---
-description: 项目中文别名映射（后端 / h5 / c 端）
+description: 项目中文别名映射（后端 / h5 / booking）
 alwaysApply: true
 ---
 
@@ -10,8 +10,9 @@ alwaysApply: true
 | 用户说法 | 目录 |
 |---------|------|
 | 后端 | `backend/` |
-| h5 | `admin/` |
-| c 端 / C 端 | `mall-uniapp/` |
+| h5 / 管理端 | `admin/` |
+| booking / C 端 / 小程序 | `booking/` |
 
-- 用户说「后端 / h5 / c 端」时，直接定位到上表目录，无需再确认。
+- 用户说「后端 / h5 / booking / C 端」时，直接定位到上表目录，无需再确认。
+- 已不再使用 `mall-uniapp/`（原 C 端商城），请勿再引用或二次开发该目录。
 - 回复中可沿用用户说法；涉及路径、命令、改文件时用实际目录名。

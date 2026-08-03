@@ -1,0 +1,34 @@
+/**
+ * 运行时配置：按需改 baseUrl，业务代码不要散落写域名。
+ *
+ * 开发默认指向本地后端；H5 可用 vite 代理到 /api。
+ */
+const ENV = {
+  development: {
+    // #ifdef H5
+    baseUrl: '/api',
+    // #endif
+    // #ifndef H5
+    baseUrl: 'http://127.0.0.1:48080',
+    // #endif
+  },
+  production: {
+    baseUrl: 'https://api.example.com',
+  },
+}
+
+const mode = process.env.NODE_ENV === 'production' ? 'production' : 'development'
+
+export default {
+  ...ENV[mode],
+  /** 与后端统一响应约定：0 成功 */
+  successCode: 0,
+  /** 本地存储 key */
+  storageKeys: {
+    token: 'BOOKING_TOKEN',
+    user: 'BOOKING_USER',
+    tenantCode: 'BOOKING_TENANT_CODE',
+  },
+  /** 请求超时 ms */
+  timeout: 15000,
+}

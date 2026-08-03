@@ -1,0 +1,12 @@
+---
+description: booking 项目别名与约定
+alwaysApply: true
+---
+
+# booking（C 端）
+
+本仓库是房间预约 C 端：uni-app + Vue3。
+
+- 用户说「booking / C 端 / 小程序」时指本仓库。
+- 同工作区另有：`backend`（后端）、`admin`（h5 管理端）。
+- 不要再引用或二次开发 `mall-uniapp`。

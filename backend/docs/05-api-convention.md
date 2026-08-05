@@ -105,6 +105,26 @@
 - URL 前缀：`/api/v1`
 - 不兼容变更升 `v2`；兼容字段只增不删
 
+### 1.10 HTTP 方法约定
+
+- **仅允许** `GET` 与 `POST`，禁止 `PUT` / `DELETE` / `PATCH`
+- **GET**：只读查询；参数走 Query String（含分页 `page`/`pageSize`、筛选条件）
+- **POST**：所有写操作（创建、更新、删除、状态变更）；**必须** `Content-Type: application/json`，Body 为 JSON（Postman 即 Body → raw → JSON）
+- **禁止**：`application/x-www-form-urlencoded` 传写操作主体（文件上传走 OSS 直传后再 POST URL）
+- **路径命名**：写操作用动词后缀
+
+| 语义 | 方法 | 路径示例 |
+|------|------|---------|
+| 查询 | GET | `/api/v1/merchant/rooms/page` |
+| 详情 | GET | `/api/v1/merchant/rooms/get?id=1` |
+| 创建 | POST | `/api/v1/merchant/rooms/create` |
+| 更新 | POST | `/api/v1/merchant/rooms/update` |
+| 删除 | POST | `/api/v1/merchant/rooms/delete` |
+| 状态变更 | POST | `/api/v1/merchant/rooms/update-status` |
+
+- Controller：写接口 `@PostMapping` + `@RequestBody @Valid XxxReqVO`；读接口 `@GetMapping` + Query
+- 前端（admin / booking）：写操作 `method: 'POST'` + `data: {...}`（JSON），禁止用 `params` 传写操作主体
+
 ---
 
 ## 2. 错误码约定

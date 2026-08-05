@@ -1,0 +1,65 @@
+---
+description: 房间预约 HTTP 接口约定（仅 GET/POST，POST 用 JSON Body）
+alwaysApply: true
+---
+
+# 房间预约 · HTTP 接口约定
+
+booking 模块后端及 admin / booking 前端均适用。
+
+## 方法限制
+
+- **只允许 GET 和 POST**
+- **禁止** `@PutMapping`、`@DeleteMapping`、`@PatchMapping`
+
+## GET
+
+- 查询、详情、分页
+- 参数仅 Query String：`@RequestParam` 或 `@Valid XxxPageReqVO`
+
+```java
+@GetMapping("/get")
+public CommonResult<RoomRespVO> get(@RequestParam("id") Long id) { ... }
+
+@GetMapping("/page")
+public CommonResult<PageResult<RoomRespVO>> page(@Valid RoomPageReqVO reqVO) { ... }
+```
+
+## POST
+
+- 创建 / 更新 / 删除 / 状态变更 / 业务动作
+- **必须** `@RequestBody` + JSON（`Content-Type: application/json`）
+- id 等业务主键放 **Body**，不放 Path（读接口 `/get?id=` 除外）
+
+```java
+@PostMapping("/update")
+public CommonResult<Boolean> update(@Valid @RequestBody RoomUpdateReqVO reqVO) { ... }
+
+@PostMapping("/delete")
+public CommonResult<Boolean> delete(@Valid @RequestBody RoomDeleteReqVO reqVO) { ... }
+```
+
+## 路径动词
+
+| 语义 | 路径后缀 |
+|------|---------|
+| 创建 | `/create` |
+| 更新 | `/update` |
+| 删除 | `/delete` |
+| 状态变更 | `/update-status` |
+| 业务动作 | `/start`、`/cancel`、`/power-on` 等 |
+
+## 禁止
+
+- POST 用 `@RequestParam` 传写操作主体
+- `application/x-www-form-urlencoded` 写接口（OSS 直传除外）
+- 前端写操作用 `params` 代替 `data`
+
+## 前端示例
+
+```js
+// GET
+request.get({ url: '/booking/room/page', params: { page: 1 } })
+// POST — JSON body（Postman Body → raw → JSON）
+request.post({ url: '/booking/room/update', data: { id: 1, name: '...' } })
+```

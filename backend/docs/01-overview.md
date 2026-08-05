@@ -42,7 +42,7 @@
        └────────────────┼───────────────────┘
                         ▼
               ┌─────────────────┐
-              │ API Gateway /   │  鉴权、租户解析、限流
+              │  yudao-server   │  鉴权、租户解析、限流（单体）
               │ Spring Boot App │
               └────────┬────────┘
        ┌───────────────┼───────────────────────────────┐
@@ -52,7 +52,7 @@
        │               │               │               │
        └───────────────┴───────────────┴───────────────┘
                         ▼
-         MySQL · Redis · MQ · OSS · 微信支付 · 电闸网关 · 短信商
+         MySQL · Redis · OSS · 微信支付 · 电闸网关 · 短信商
 ```
 
 ### 4.1 推荐工程形态（Spring Boot 3）
@@ -60,19 +60,15 @@
 首期采用 **模块化单体（Modular Monolith）**，包结构按领域拆分，便于后期拆服务：
 
 ```
-com.roombooking
-├── common          # 统一响应、错误码、租户上下文、工具
-├── auth            # 登录、JWT、微信登录
-├── tenant          # 企业、开业、主页配置
-├── room            # 房间、时段、库存
-├── order           # 订单、取消、退款
-├── payment         # 微信支付、回调
-├── member          # 会员
-├── point           # 积分账户与流水
-├── sms             # 短信发送与模板
-├── iot             # 设备、电闸指令
-├── cs              # 客服会话与消息
-└── admin           # 运营端聚合接口
+yudao-module-booking/
+└── cn.iocoder.yudao.module.booking
+    ├── controller/admin/   # 管理端 API（merchant / ops）
+    ├── controller/app/     # 小程序 C 端 API
+    ├── service/            # tenant / room / order / payment / member / point / sms / iot / cs
+    ├── dal/dataobject/     # rb_* DO 实体
+    ├── dal/mysql/          # Mapper
+    ├── job/                # @Scheduled 定时任务（超时关单、自动开闸等）
+    └── convert/            # MapStruct 转换
 ```
 
 ## 5. 多租户模型
@@ -89,18 +85,19 @@ com.roombooking
 
 | 组件 | 说明 |
 |------|------|
-| `room-booking-api` | Spring Boot 应用，多实例 + LB |
-| MySQL 主从 | 业务库 |
+| `yudao-server` | Spring Boot 单体应用，**单实例**部署 |
+| MySQL | 业务库 |
 | Redis | Session/Token、库存锁、验证码、限流 |
-| MQ | 支付结果、短信、IoT 指令、订单超时关单 |
 | OSS | 图片 CDN |
-| IoT Agent | 可选独立进程，订阅指令 Topic，对接电闸网关 |
+| IoT 网关 | 电闸设备 HTTP/MQTT 回调，由 booking 模块内 `@Async` 下发指令 |
+
+> **不引入 MQ**（RabbitMQ/RocketMQ/Kafka）。异步任务用 `@Async` + `@Scheduled` + Spring Event；延迟关单用 `pay_expire_at` + 定时 Job 扫描。
 
 ## 7. 非功能要求
 
 | 项 | 目标 |
 |----|------|
-| 库存一致性 | Redis 分布式锁 + DB 唯一约束，防超卖 |
+| 库存一致性 | Redis 锁（单体防并发请求）+ DB 唯一约束，防超卖 |
 | 支付幂等 | `out_trade_no` 唯一，回调可重入 |
 | 电闸安全 | 指令鉴权、签名、操作审计、仅订单有效时段可通电 |
 | 可用性 | 核心预约链路 P99 < 500ms（不含支付渠道） |

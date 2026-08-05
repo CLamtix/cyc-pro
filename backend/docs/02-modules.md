@@ -50,7 +50,7 @@
 - 状态机见 [03-数据库设计](03-database.md#订单状态机)。
 - 到店核销 / 自动生效：触发通电。
 - 结束 / 退款：触发断电。
-- 超时关单：MQ 延迟消息。
+- 超时关单：写入 `pay_expire_at`，由 `OrderTimeoutCloseJob`（`@Scheduled`）扫描关闭。
 
 ### 2.5 payment · 支付
 
@@ -74,14 +74,14 @@
 
 - 验证码、预约成功、即将开始、取消退款通知。
 - 模板 ID 映射；频控（同号同模板 N 分钟限制）。
-- 发送记录落库，异步投递。
+- 发送记录落库，`@Async` 异步发送；失败由定时 Job 重试。
 
 ### 2.9 iot · 物联网电闸
 
 - 设备注册：网关 SN、房间绑定、在线状态心跳。
 - 指令：`POWER_ON` / `POWER_OFF` / `QUERY`。
-- 下发通道：MQTT Topic 或网关 HTTP。
-- 结果回执更新指令状态；失败重试 + 告警。
+- 下发通道：网关 HTTP 或 MQTT（由 `DeviceGateway` 适配）。
+- 写指令后 `@Async` 下发；结果回执更新指令状态；失败由定时 Job 重试 + 告警。
 - **权限约束**：仅订单处于可使用时段的用户/员工可发通电；平台/企业管理员可运维断电。
 
 ### 2.10 cs · 客服
@@ -104,7 +104,7 @@
 | `OrderEndedEvent` | order | iot POWER_OFF、point 结算 |
 | `TenantOpenedEvent` | tenant | 缓存主页配置、通知管理员 |
 
-后期可改为 MQ Topic，模块边界保持不变。
+单体部署下始终使用进程内 Spring Event，**不引入 MQ**。
 
 ---
 

@@ -47,7 +47,7 @@
 | GET | `/api/v1/tenant/home` | 公开 | 企业主页聚合 |
 | POST | `/api/v1/merchant/tenant/apply` | C→申请人 | 提交入驻 |
 | GET | `/api/v1/merchant/tenant/profile` | M | 本企业资料 |
-| PUT | `/api/v1/merchant/tenant/profile` | M | 更新资料/主页配置 |
+| POST | `/api/v1/merchant/tenant/update-profile` | M | 更新资料/主页配置 |
 | POST | `/api/v1/merchant/tenant/open` | M(OWNER) | 开业 |
 | POST | `/api/v1/merchant/tenant/close` | M(OWNER) | 歇业 |
 | GET | `/api/v1/ops/tenant/applies` | O | 入驻审核列表 |
@@ -110,16 +110,16 @@
 | 方法 | 路径 | 角色 | 说明 |
 |------|------|------|------|
 | GET | `/api/v1/rooms` | 公开 | 房间列表 `tenantCode` |
-| GET | `/api/v1/rooms/{id}` | 公开 | 详情 |
-| GET | `/api/v1/rooms/{id}/availability` | 公开 | 某日可约 |
-| POST | `/api/v1/merchant/rooms` | M | 新建 |
-| PUT | `/api/v1/merchant/rooms/{id}` | M | 编辑 |
-| PUT | `/api/v1/merchant/rooms/{id}/status` | M | 上架/下架 |
-| PUT | `/api/v1/merchant/rooms/{id}/price-rules` | M | 价格规则 |
-| POST | `/api/v1/merchant/rooms/{id}/images` | M | 图片绑定 |
-| DELETE | `/api/v1/merchant/rooms/{id}` | M | 逻辑删除 |
+| GET | `/api/v1/rooms/get?id={id}` | 公开 | 详情 |
+| GET | `/api/v1/rooms/availability?roomId={id}&date=` | 公开 | 某日可约 |
+| POST | `/api/v1/merchant/rooms/create` | M | 新建 |
+| POST | `/api/v1/merchant/rooms/update` | M | 编辑 |
+| POST | `/api/v1/merchant/rooms/update-status` | M | 上架/下架 |
+| POST | `/api/v1/merchant/rooms/update-price-rules` | M | 价格规则 |
+| POST | `/api/v1/merchant/rooms/update-images` | M | 图片绑定 |
+| POST | `/api/v1/merchant/rooms/delete` | M | 逻辑删除 |
 
-### GET `/api/v1/rooms/{id}/availability?date=2026-07-25`
+### GET `/api/v1/rooms/availability?roomId=10&date=2026-07-25`
 
 ```json
 {
@@ -132,7 +132,7 @@
 }
 ```
 
-### POST `/api/v1/merchant/rooms` 请求示例
+### POST `/api/v1/merchant/rooms/create` 请求示例
 
 ```json
 {
@@ -161,17 +161,17 @@
 
 | 方法 | 路径 | 角色 | 说明 |
 |------|------|------|------|
-| POST | `/api/v1/orders` | C | 创建订单 |
-| GET | `/api/v1/orders` | C | 我的订单 |
-| GET | `/api/v1/orders/{id}` | C | 详情 |
-| POST | `/api/v1/orders/{id}/cancel` | C | 取消 |
-| POST | `/api/v1/orders/{id}/start` | C | 开始使用/开闸 |
-| POST | `/api/v1/orders/{id}/finish` | C | 提前结束 |
-| GET | `/api/v1/merchant/orders` | M | 企业订单 |
-| POST | `/api/v1/merchant/orders/{id}/power-on` | M | 代客开闸 |
-| POST | `/api/v1/merchant/orders/{id}/power-off` | M | 强制关闸 |
+| POST | `/api/v1/orders/create` | C | 创建订单 |
+| GET | `/api/v1/orders/page` | C | 我的订单 |
+| GET | `/api/v1/orders/get?id={id}` | C | 详情 |
+| POST | `/api/v1/orders/cancel` | C | 取消 |
+| POST | `/api/v1/orders/start` | C | 开始使用/开闸 |
+| POST | `/api/v1/orders/finish` | C | 提前结束 |
+| GET | `/api/v1/merchant/orders/page` | M | 企业订单 |
+| POST | `/api/v1/merchant/orders/power-on` | M | 代客开闸 |
+| POST | `/api/v1/merchant/orders/power-off` | M | 强制关闸 |
 
-### POST `/api/v1/orders`
+### POST `/api/v1/orders/create`
 
 请求：
 
@@ -263,16 +263,16 @@ Header 建议：`Idempotency-Key: {uuid}`。
 |------|------|------|------|
 | GET | `/api/v1/merchant/devices` | M | 设备列表 |
 | POST | `/api/v1/merchant/devices` | M | 登记设备 |
-| POST | `/api/v1/merchant/rooms/{roomId}/devices/bind` | M | 绑定房间 |
-| POST | `/api/v1/merchant/devices/{id}/command` | M | 运维指令 |
+| POST | `/api/v1/merchant/rooms/bind-device` | M | 绑定房间 |
+| POST | `/api/v1/merchant/devices/command` | M | 运维指令 |
 | GET | `/api/v1/merchant/iot/commands` | M | 指令记录 |
 | POST | `/api/v1/iot/callback` | 设备 | 回执 |
 | POST | `/api/v1/iot/heartbeat` | 设备 | 心跳 |
 
-### POST `/api/v1/merchant/devices/{id}/command`
+### POST `/api/v1/merchant/devices/command`
 
 ```json
-{ "command": "POWER_OFF", "reason": "手动运维" }
+{ "deviceId": "1", "command": "POWER_OFF", "reason": "手动运维" }
 ```
 
 响应：`{ "requestId": "...", "status": "PENDING" }`
@@ -283,12 +283,12 @@ Header 建议：`Idempotency-Key: {uuid}`。
 
 | 方法 | 路径 | 角色 | 说明 |
 |------|------|------|------|
-| POST | `/api/v1/cs/sessions` | C | 创建/获取会话 |
-| GET | `/api/v1/cs/sessions/{id}/messages` | C | 拉消息 |
-| POST | `/api/v1/cs/sessions/{id}/messages` | C | 发消息 |
-| GET | `/api/v1/merchant/cs/sessions` | M | 会话列表 |
-| POST | `/api/v1/merchant/cs/sessions/{id}/messages` | M | 客服回复 |
-| POST | `/api/v1/merchant/cs/sessions/{id}/close` | M | 关闭 |
+| POST | `/api/v1/cs/sessions/create` | C | 创建/获取会话 |
+| GET | `/api/v1/cs/messages/page?sessionId=` | C | 拉消息 |
+| POST | `/api/v1/cs/messages/create` | C | 发消息 |
+| GET | `/api/v1/merchant/cs/sessions/page` | M | 会话列表 |
+| POST | `/api/v1/merchant/cs/messages/create` | M | 客服回复 |
+| POST | `/api/v1/merchant/cs/sessions/close` | M | 关闭 |
 
 ---
 

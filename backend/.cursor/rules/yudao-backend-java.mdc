@@ -37,3 +37,9 @@ yudao-module-xxx/
 - 不要在 Controller 写业务逻辑
 - 不要绕过 `CommonResult` 直接返回裸对象
 - 不要修改 `yudao-framework/` 除非确有必要
+
+## booking 模块额外约定
+
+- 部署与架构：遵循 `room-booking-deployment.mdc`
+- HTTP 接口：遵循 `room-booking-api.mdc`（仅 GET/POST，POST JSON Body）
+- 代码注释：遵循 `room-booking-code-style.mdc`

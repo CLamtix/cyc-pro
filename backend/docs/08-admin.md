@@ -39,7 +39,7 @@
 - 设备：选择未绑定电闸绑定
 - 状态：草稿 / 上架 / 下架
 
-保存调用 `PUT /merchant/rooms/{id}` 等接口；图片先上传再提交 URL。
+保存调用 `POST /merchant/rooms/update` 等接口（JSON Body）；图片先上传再提交 URL。
 
 ### 1.4 订单运维
 
@@ -81,7 +81,7 @@ X-Client: merchant
 
 ## 3. 管理端请求封装
 
-与小程序一致处理 `code !== 0`；`401` 跳登录；导出/大分页 `pageSize` 上限 100。
+与小程序一致：**仅 GET / POST**；POST 写操作使用 JSON Body（`Content-Type: application/json`）。处理 `code !== 0`；`401` 跳登录；导出/大分页 `pageSize` 上限 100。
 
 写操作统一弹确认；开闸/关闸等高危操作二次确认并填写原因（传给后端 `reason`，入审计表）。
 
@@ -100,20 +100,25 @@ X-Client: merchant
 
 ## 5. 后端工程启动建议（Spring Boot 3）
 
-后续脚手架可按此创建（本仓库当前仅文档）：
+基于芋道 `yudao-module-booking` 模块（本仓库当前仅文档）：
 
 ```
-server/
-  pom.xml                 # Spring Boot 3.3.x / Java 17
-  src/main/java/com/roombooking/
-    RoomBookingApplication.java
-    common/
-    modules/              # tenant room order payment ...
-  src/main/resources/
-    application.yml
-    db/migration/         # Flyway
+backend/
+  yudao-module-booking/
+    pom.xml
+    src/main/java/cn/iocoder/yudao/module/booking/
+      controller/admin/   # merchant / ops
+      controller/app/     # 小程序 C 端
+      service/
+      dal/
+      job/                # @Scheduled 定时任务
+    src/main/resources/
+      sql/                # 建表脚本
+  yudao-server/pom.xml    # 引入 yudao-module-booking
 ```
 
-关键依赖：`spring-boot-starter-web`、`validation`、`data-redis`、`amqp`、`mybatis-plus`、`jjwt`、微信支付与微信小程序官方 SDK。
+关键依赖：`spring-boot-starter-web`、`validation`、`data-redis`、`mybatis-plus`、微信支付与微信小程序官方 SDK；启用 `@EnableScheduling`、`@EnableAsync`。
 
-多租户：`TenantContext`（ThreadLocal）+ MyBatis-Plus 租户插件；异步线程需传递上下文。
+**不引入** `amqp` / RocketMQ / RabbitMQ。
+
+多租户：复用芋道 `TenantContext` + MyBatis 租户插件；`@Async` / Job 线程需传递租户上下文。

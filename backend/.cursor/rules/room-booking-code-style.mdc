@@ -1,0 +1,57 @@
+---
+description: 房间预约模块 AI 生成代码注释规范
+globs: "**/*.{java,vue,ts,js}"
+alwaysApply: false
+---
+
+# 房间预约 · 代码注释规范
+
+AI 生成的 booking 模块代码（含 admin / booking 前端）**必须**遵守以下注释规则。
+
+## 类 / 接口 / 枚举
+
+必须有 Javadoc 块注释，说明职责：
+
+```java
+/**
+ * 订单服务：创建、取消、超时关单
+ */
+public class OrderServiceImpl implements OrderService {
+```
+
+## public / protected 方法
+
+必须有 Javadoc，说明用途：
+
+```java
+/**
+ * 创建预约订单
+ *
+ * @param reqVO 下单请求
+ * @return 订单号与支付截止时间
+ */
+public OrderCreateRespVO create(OrderCreateReqVO reqVO) {
+```
+
+## 方法内步骤
+
+- **只用** `//` 单行注释
+- 用序号标注执行顺序：`// 1.` `// 2.` `// 3.`
+- **禁止**方法内块注释 `/* */`
+- **禁止**无序号的大段注释
+
+```java
+public OrderCreateRespVO create(OrderCreateReqVO reqVO) {
+    // 1. 校验租户开业状态
+    // 2. Redis 锁 room:{roomId}
+    // 3. 冲突检测 + 算价
+    // 4. 写 order(CREATED) 与 pay_expire_at
+    // 5. 写 busy(HOLD)
+}
+```
+
+## 前端（Vue / JS）
+
+- 组件文件顶部用 `/** ... */` 说明组件职责
+- 导出函数用 JSDoc `/** ... */`
+- 复杂函数内同样用 `// 1.` 序号步骤

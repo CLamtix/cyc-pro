@@ -89,7 +89,7 @@
   │                             │  4. 算价（规则+会员+积分） │
   │                             │  5. 写 order(CREATED)     │
   │                             │  6. 写 busy(HOLD)         │
-  │                             │  7. 投递延迟关单消息       │
+  │                             │  7. 写入 pay_expire_at    │
   │◄────────────────────────────│ { orderId, orderNo,       │
   │                             │   payAmountFen, expireAt }│
   │                             │                           │
@@ -112,7 +112,9 @@
 **超时未支付：**
 
 ```
-MQ Delay → OrderService.closeTimeout(orderId)
+OrderTimeoutCloseJob（@Scheduled 每 30s）
+  → 扫描 status=CREATED AND pay_expire_at < NOW()
+  → OrderService.closeTimeout(orderId)
   · 若仍 CREATED → CLOSED，busy=RELEASED，Payment 关单
 ```
 
@@ -134,10 +136,10 @@ MQ Delay → OrderService.closeTimeout(orderId)
       · 更新 order.power_status=ON
 
 方式 B：到达 startAt 自动开闸（可选定时任务）
-  Job/MQ → 扫描即将开始的 PAID 订单 → 同上 powerOn
+  OrderAutoPowerJob（@Scheduled 每分钟）→ 扫描即将开始的 PAID 订单 → 同上 powerOn
 
 结束：
-  · 到达 endAt：Job → OrderService.complete → powerOff → COMPLETED
+  · 到达 endAt：OrderAutoPowerJob → OrderService.complete → powerOff → COMPLETED
   · 用户提前结束：POST /orders/{id}/finish → 同上（是否退剩余时长由策略配置）
 ```
 
@@ -145,15 +147,14 @@ MQ Delay → OrderService.closeTimeout(orderId)
 
 ```
 IotService.powerOn
-  → 写 command
-  → MQ topic: iot.command.send
-       → IotCommandConsumer
-            → DeviceGateway.publish(mqtt/http)
-            → status=SENT
+  → 写 command(PENDING)
+  → @Async IotCommandExecutor
+       → DeviceGateway.publish(mqtt/http)
+       → status=SENT
   ← 设备回执 webhook/mqtt
        → IotService.onAck(requestId, ok)
             → ACK_OK / ACK_FAIL
-            → 失败则重试（≤3）或告警客服
+            → 失败则 IotCommandRetryJob 重试（≤3）或告警客服
 ```
 
 ---
@@ -200,9 +201,9 @@ POST /orders/{id}/cancel
 业务触发 SmsService.send(templateCode, mobile, params, tenantId)
   → 频控 Redis
   → 写 rb_sms_record(PENDING)
-  → MQ sms.send
+  → @Async SmsSendExecutor
   → SmsClient.send
-  → 更新 SUCCESS/FAIL
+  → 更新 SUCCESS/FAIL（失败由 Job 重试）
 ```
 
 场景：`LOGIN_CODE`、`ORDER_PAID`、`ORDER_REMIND`、`ORDER_CANCEL`、`POWER_FAIL_ALERT`（通知商家）。
@@ -224,11 +225,11 @@ POST /orders/{id}/cancel
 ## 9. 企业管理房间
 
 ```
-POST   /merchant/rooms
-PUT    /merchant/rooms/{id}
-POST   /merchant/rooms/{id}/images
-PUT    /merchant/rooms/{id}/price-rules
-PUT    /merchant/rooms/{id}/status  // 上架/下架
+POST   /merchant/rooms/create
+POST   /merchant/rooms/update
+POST   /merchant/rooms/update-images
+POST   /merchant/rooms/update-price-rules
+POST   /merchant/rooms/update-status  // 上架/下架，Body 含 id
 POST   /merchant/rooms/{id}/devices/bind { deviceId }
 ```
 

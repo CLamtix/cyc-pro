@@ -1,0 +1,45 @@
+---
+description: 房间预约模块部署与架构约定（单体、无 MQ）
+alwaysApply: true
+---
+
+# 房间预约 · 部署与架构
+
+## 部署形态
+
+- **单体** `yudao-server`，**单实例**部署，不集群、不考虑多节点
+- 个人开发/小服务器场景，节约成本，能少用的中间件就少用
+
+## 中间件
+
+| 组件 | 必须 | 说明 |
+|------|------|------|
+| MySQL | 是 | 业务库 |
+| Redis | 是 | Token、库存锁、验证码、限流、短信频控 |
+| MQ | **禁止** | 不引入 RabbitMQ / RocketMQ / Kafka |
+
+## 异步与延迟任务
+
+- 进程内：**Spring ApplicationEvent** + `@Async`
+- 定时扫描：**@Scheduled** + MySQL 时间字段（如 `pay_expire_at`）
+- **禁止**用 MQ 做延迟关单、短信、IoT 指令
+
+典型 Job：
+- `OrderTimeoutCloseJob` — 每 30s 扫描超时未支付订单
+- `OrderAutoPowerJob` — 每分钟自动开闸/关闸
+- `IotCommandRetryJob` / `SmsRetryJob` — 失败重试
+
+## 并发假设
+
+- 不考虑多节点分布式锁/广播
+- Redis 锁仅防**同一进程内**并发 HTTP 请求（如同时下单）
+- 不实现 Redis Pub/Sub 集群 WebSocket 广播
+
+## 全栈联动
+
+实现 booking 功能时**一次对话同时改**：
+- 后端：`backend/yudao-module-booking/`
+- 管理端：`admin/`
+- 小程序：`booking/`
+
+别名见 workspace `project-aliases.mdc`。

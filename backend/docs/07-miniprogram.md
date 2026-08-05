@@ -100,7 +100,7 @@ onShareAppMessage() {
 1. 房间详情拉 `availability`
 2. 用户选择连续时段（或多个 slot）
 3. 确认页展示原价 / 会员价 / 积分抵扣
-4. `POST /orders`（带 `Idempotency-Key`）
+4. `POST /orders/create`（带 `Idempotency-Key`，Body JSON）
 5. `POST /payments/prepay` → `wx.requestPayment`
 6. 支付成功跳转订单详情；失败可重新支付（订单仍 CREATED 且未过期）
 
@@ -109,7 +109,7 @@ onShareAppMessage() {
 订单详情页：
 
 - 状态 `PAID` 且当前时间 ∈ [startAt, endAt]：显示「开启电源」
-- 调用 `POST /orders/{id}/start`
+- 调用 `POST /orders/start`（Body：`{ "orderId": "..." }`）
 - 成功：展示「电源已开」；失败按错误码提示（`26002` 设备离线等）并引导联系客服
 - 状态 `IN_USE`：显示「结束使用」→ `finish`
 
@@ -117,19 +117,23 @@ onShareAppMessage() {
 
 ## 6. 请求封装约定
 
+仅使用 **GET** 与 **POST**；POST 写操作 Body 必须为 JSON（`Content-Type: application/json`）。
+
 ```js
 // utils/request.js 伪代码
-function request({ url, method, data }) {
+function request({ url, method = 'GET', data }) {
+  const isPost = method.toUpperCase() === 'POST'
   return wx.request({
     url: BASE + url,
-    method,
-    data,
+    method: isPost ? 'POST' : 'GET',
+    data: isPost ? data : data, // GET 时 data 作为 query；POST 时作为 JSON body
     header: {
+      'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
       'X-Tenant-Code': getTenantCode(),
       'X-Client': 'miniapp',
       'X-Request-Id': uuid(),
-      'Idempotency-Key': data?.idempotencyKey // 写接口
+      ...(isPost && data?.idempotencyKey ? { 'Idempotency-Key': data.idempotencyKey } : {})
     }
   }).then(res => {
     if (res.statusCode === 401) return reLogin()
@@ -141,6 +145,11 @@ function request({ url, method, data }) {
     return body.data
   })
 }
+
+// GET 示例
+request({ url: '/api/v1/tenant/home', data: { code: tenantCode } })
+// POST 示例 — JSON body
+request({ url: '/api/v1/orders/create', method: 'POST', data: { roomId, startAt, endAt } })
 ```
 
 ## 7. 登录时机

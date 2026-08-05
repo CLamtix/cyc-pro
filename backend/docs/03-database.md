@@ -158,10 +158,11 @@ UK：`(room_id, slot_date, start_time, end_time)`。
 | contact_mobile | VARCHAR(20) | |
 | remark | VARCHAR(256) | |
 | paid_at / cancel_at / start_use_at / end_use_at | DATETIME | |
+| pay_expire_at | DATETIME | 支付截止时间，供超时关单 Job 扫描 |
 | cancel_reason | VARCHAR(128) | |
 | created_at / updated_at / deleted | | |
 
-索引：`idx_tenant_user (tenant_id, user_id, created_at)`；`idx_room_time (room_id, start_at)`；`idx_status`。
+索引：`idx_tenant_user (tenant_id, user_id, created_at)`；`idx_room_time (room_id, start_at)`；`idx_status`；`idx_status_expire (status, pay_expire_at)`。
 
 ### rb_order_item（可选，多房间扩展）
 

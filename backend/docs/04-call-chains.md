@@ -5,31 +5,24 @@
 
 ---
 
-## 1. 企业入驻 → 审核 → 开业 → 企业主页可用
+## 1. 平台建租户 → 企业配置 → 开业 → 企业主页可用
 
 ```
+平台运营（芋道租户管理，system 模块已有）
+    │ 创建租户 + 管理员账号（system_tenant + system_users）
+    │
 企业管理端                API                         领域
-    │                     │                           │
-    │ 提交入驻申请         │ POST /merchant/tenant/apply
-    ├────────────────────►│ TenantService.apply       │
-    │                     ├──────────────────────────►│ 写 rb_tenant_apply
-    │                     │                           │ status=PENDING
-    │                     │                           │
-运营后台                  │                           │
-    │ 审核通过             │ POST /ops/tenant/apply/{id}/approve
-    ├────────────────────►│ TenantService.approve     │
-    │                     ├──────────────────────────►│ 创建 rb_tenant(APPROVED)
-    │                     │                           │ 绑定 OWNER staff
-    │                     │                           │
-企业管理端                │                           │
-    │ 配置房间/价格/支付   │ （房间模块接口，略）        │
+    │ 完善资料/主页       │ POST /merchant/tenant/update-profile
+    ├────────────────────►│ BookingTenantService.updateProfile
+    │                     ├──────────────────────────►│ 更新 system_tenant 扩展字段
+    │ 配置房间/支付       │ （房间/支付模块，略）        │
     │                     │                           │
     │ 点击开业             │ POST /merchant/tenant/open
-    ├────────────────────►│ TenantService.open        │
+    ├────────────────────►│ BookingTenantService.open
     │                     │  校验：≥1 上架房间          │
     │                     │  校验：支付配置就绪          │
-    │                     ├──────────────────────────►│ status=OPEN
-    │                     │                           │ 生成/激活 tenant_code
+    │                     ├──────────────────────────►│ booking_status=OPEN
+    │                     │                           │ 生成 tenant_code
     │                     │                           │ 发布 TenantOpenedEvent
     │◄────────────────────│ { tenantCode, homePath }  │
 ```
@@ -43,8 +36,8 @@
         ▼
   GET /api/v1/tenant/home?code={tenantCode}
         │
-        ├─ TenantService.getHome(code)
-        │     · 查 rb_tenant（须 OPEN，否则返回未开业态）
+        ├─ BookingTenantService.getHome(code)
+        │     · 查 system_tenant（booking_status 须 OPEN，否则未开业态）
         │     · 聚合 config_json、房间列表摘要、公告
         └─ 返回 HomeVO → 小程序渲染
 ```
@@ -58,11 +51,10 @@
     │
     POST /api/v1/auth/wx-login { code, tenantCode? }
     │
-    AuthService
-      ├─ WxMaClient.code2Session(code) → openid
-      ├─ 查找/创建 rb_user
+    AuthService（booking）
+      ├─ SocialUserService.authSocialUser(code) → openid / MEMBER userId
       ├─ 若带 tenantCode：确保 rb_member 存在（静默开会员）
-      └─ 签发 JWT
+      └─ OAuth2TokenService 签发 Token
     │
     返回 { token, userInfo }
 ```
@@ -198,12 +190,11 @@ POST /orders/{id}/cancel
 ## 7. 短信
 
 ```
-业务触发 SmsService.send(templateCode, mobile, params, tenantId)
+业务触发 BookingSmsService.send(templateCode, mobile, params, tenantId)
   → 频控 Redis
-  → 写 rb_sms_record(PENDING)
-  → @Async SmsSendExecutor
-  → SmsClient.send
-  → 更新 SUCCESS/FAIL（失败由 Job 重试）
+  → SmsSendService → 写 system_sms_log
+  → @Async 或同步发送
+  → 更新 send_status
 ```
 
 场景：`LOGIN_CODE`、`ORDER_PAID`、`ORDER_REMIND`、`ORDER_CANCEL`、`POWER_FAIL_ALERT`（通知商家）。

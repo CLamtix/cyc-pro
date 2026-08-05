@@ -4,15 +4,14 @@
 
 | 模块 | 包名 | 职责 | 依赖 |
 |------|------|------|------|
-| common | `common` | 统一响应、错误码、租户上下文、分页、OSS | — |
-| auth | `auth` | 微信登录、账号密码、JWT、RBAC | common |
-| tenant | `tenant` | 入驻、审核、开业、主页配置 | common, auth |
+| tenant | `tenant` | 资料、开业、主页（`system_tenant` 扩展字段） | system 租户/用户 |
+| auth | — | 复用 system 社交登录 / OAuth2 | system |
 | room | `room` | 房间、图片、价格、时段库存 | tenant |
 | order | `order` | 下单、取消、核销、状态机 | room, member, point |
 | payment | `payment` | 预下单、回调、退款 | order |
 | member | `member` | 会员资料、等级 | tenant, auth |
 | point | `point` | 积分账户、增减、兑换 | member |
-| sms | `sms` | 模板短信、验证码 | common |
+| sms | — | 复用 SmsSendService / system_sms_* | system |
 | iot | `iot` | 设备绑定、通断电指令 | order, tenant |
 | cs | `cs` | 客服会话、消息 | auth, tenant |
 | admin | `admin` | 运营/企业后台 BFF 聚合 | 各业务模块 |
@@ -23,18 +22,18 @@
 
 ### 2.1 auth · 认证授权
 
-- 微信小程序：`code2Session` → 绑定/创建用户 → 签发 JWT。
-- 管理端：手机号/账号 + 密码（或短信验证码）→ JWT。
-- Token Payload：`userId`, `userType`(C/STAFF/ADMIN), `tenantId`(可空), `roles`。
-- 权限：RBAC（角色-菜单-接口）；企业侧角色绑定 `tenant_id`。
+- 微信小程序：复用 **`SocialUserService`**（`system_social_user` / `system_social_user_bind`，`user_type=MEMBER`）→ OAuth2 Token。
+- 管理端：复用 **`AdminAuthService`**（`system_users` 账密登录）→ OAuth2 Token。
+- Token：复用 **`system_oauth2_*`**，Payload 含 userId、userType、tenantId、roles。
+- 权限：复用 **`system_role` / `system_user_role` / 菜单权限**；企业侧用户绑定 `tenant_id`。
 
 ### 2.2 tenant · 企业与开业
 
-- 入驻申请（资质、联系人、类目）。
-- 平台审核通过后创建租户，状态 `APPROVED`。
-- **开业**：校验至少 1 个上架房间 + 支付配置完成 → 状态 `OPEN`，激活 `tenant_code`。
-- 企业主页配置：Logo、Banner、公告、主题色、客服入口开关等（JSON 配置表）。
-- 歇业：`CLOSED`，主页只读提示，禁止新下单。
+- 租户主体：**`system_tenant`**（init.sql + booking **ALTER 增列**：tenant_code、booking_status、config_json 等）。
+- **无入驻申请**：平台在芋道「租户管理」直接创建租户及管理员；企业登录后完善资料并开业。
+- **开业**：校验至少 1 个上架房间 + 支付配置 → `booking_status=OPEN`，生成 `tenant_code`。
+- 企业员工：**`system_users` + `system_user_role`**。
+- 歇业：`booking_status=CLOSED`；主页配置在 `system_tenant.config_json`。
 
 ### 2.3 room · 房间与库存
 
@@ -72,9 +71,10 @@
 
 ### 2.8 sms · 短信
 
+- 复用 **`system_sms_code` / `system_sms_template` / `system_sms_log`** 与 **`SmsSendService`**。
 - 验证码、预约成功、即将开始、取消退款通知。
-- 模板 ID 映射；频控（同号同模板 N 分钟限制）。
-- 发送记录落库，`@Async` 异步发送；失败由定时 Job 重试。
+- 模板 code 在 system 模块配置；频控走 Redis + SmsCodeService。
+- booking 模块 `@Async` 触发业务短信，失败 Job 重试。
 
 ### 2.9 iot · 物联网电闸
 

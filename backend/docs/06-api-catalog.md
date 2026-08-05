@@ -45,14 +45,12 @@
 | 方法 | 路径 | 角色 | 说明 |
 |------|------|------|------|
 | GET | `/api/v1/tenant/home` | 公开 | 企业主页聚合 |
-| POST | `/api/v1/merchant/tenant/apply` | C→申请人 | 提交入驻 |
-| GET | `/api/v1/merchant/tenant/profile` | M | 本企业资料 |
+| GET | `/api/v1/merchant/tenant/get` | M | 本企业资料 |
 | POST | `/api/v1/merchant/tenant/update-profile` | M | 更新资料/主页配置 |
 | POST | `/api/v1/merchant/tenant/open` | M(OWNER) | 开业 |
 | POST | `/api/v1/merchant/tenant/close` | M(OWNER) | 歇业 |
-| GET | `/api/v1/ops/tenant/applies` | O | 入驻审核列表 |
-| POST | `/api/v1/ops/tenant/applies/{id}/approve` | O | 通过 |
-| POST | `/api/v1/ops/tenant/applies/{id}/reject` | O | 拒绝 |
+
+> 租户创建、账号分配：复用芋道 system 模块「租户管理」，booking **不提供** 入驻申请/审核 API。
 
 ### GET `/api/v1/tenant/home?code={tenantCode}`
 

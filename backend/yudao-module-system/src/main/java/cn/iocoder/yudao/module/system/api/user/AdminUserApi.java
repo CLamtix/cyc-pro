@@ -48,14 +48,6 @@ public interface AdminUserApi {
     List<AdminUserRespDTO> getUserListByDeptIds(Collection<Long> deptIds);
 
     /**
-     * 获得指定岗位的用户数组
-     *
-     * @param postIds 岗位数组
-     * @return 用户数组
-     */
-    List<AdminUserRespDTO> getUserListByPostIds(Collection<Long> postIds);
-
-    /**
      * 根据昵称模糊搜索用户
      *
      * @param nickname 昵称关键词

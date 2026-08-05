@@ -12,10 +12,6 @@ export interface ProfileVO {
     id: number
     name: string
   }[]
-  posts: {
-    id: number
-    name: string
-  }[]
   email: string
   mobile: string
   sex: number

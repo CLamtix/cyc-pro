@@ -1,35 +1,61 @@
 ---
-description: 芋道前后端分离全栈开发约定（backend + frontend workspace）
+description: 芋道 monorepo 全栈开发约定（backend + admin + booking）
 alwaysApply: true
 ---
 
 # 芋道全栈 Workspace
 
-本 workspace 包含两个独立仓库，实现功能时**一次对话同时改前后端**，不要只改一侧。
+本 monorepo（`yudao/`）含三个子项目。实现功能时**一次对话改齐相关端**，不要只改一侧。
 
-| 目录 | 路径 | 技术栈 |
-|------|------|--------|
-| backend | `ruoyi-vue-pro/` | Java 21, Spring Boot 3.5, Maven 多模块 |
-| frontend | `yudao-ui-admin-vue3/` | Vue 3, Element Plus, TypeScript |
+| 目录 | 用户说法 | 技术栈 |
+|------|----------|--------|
+| `backend/` | 后端 | Java 21, Spring Boot 3.5, Maven 多模块 |
+| `admin/` | h5 / 管理端 | Vue 3, Vite, Element Plus, TypeScript |
+| `booking/` | booking / C 端 / 小程序 | uni-app + Vue 3, Vite, Pinia |
+
+别名详见 workspace 根目录 `.cursor/rules/project-aliases.mdc`。已不再使用 `mall-uniapp/`。
+
+## 改动范围
+
+| 场景 | 需同步改动的目录 |
+|------|------------------|
+| 系统模块 CRUD（用户、角色等） | `backend/` + `admin/` |
+| 房间预约业务 | `backend/yudao-module-booking/` + `admin/` + `booking/` |
 
 ## 全栈开发顺序
 
-1. 定接口：URL、ReqVO/RespVO 字段、权限标识
+1. 定接口：URL、ReqVO/RespVO 字段、权限标识、API 前缀（见下）
 2. 后端：Controller → Service → Mapper/DO → SQL
-3. 前端：`src/api/` → `src/views/` → 路由/菜单（如需）
-4. 核对：前端 API 路径与后端 `@RequestMapping` 一致，字段名 camelCase 对齐
+3. 管理端：`admin/src/api/` → `admin/src/views/` → 路由/菜单（如需）
+4. C 端（booking 业务）：`booking/src/api/` → `booking/src/pages/` 等
+5. 核对：前端路径与后端 `@RequestMapping` 一致，字段名 camelCase 对齐
+
+## API 前缀
+
+| 端 | 前缀 | Controller 包路径 |
+|----|------|-------------------|
+| 管理端 | `/admin-api` | `**.controller.admin.**` |
+| C 端 | `/app-api` | `**.controller.app.**` |
+
+booking 模块 HTTP 约定（仅 GET/POST、POST 用 JSON Body）见 `room-booking-api.mdc`。
 
 ## 参考模块（模仿现有风格）
 
-- 后端：`yudao-module-system/.../controller/admin/user/UserController.java`
-- 前端 API：`yudao-ui-admin-vue3/src/api/system/user/index.ts`
-- 前端页面：`yudao-ui-admin-vue3/src/views/system/user/index.vue`
+- 后端：`backend/yudao-module-system/.../controller/admin/user/UserController.java`
+- 管理端 API：`admin/src/api/system/user/index.ts`
+- 管理端页面：`admin/src/views/system/user/index.vue`
+- C 端请求：`booking/src/utils/request.js`，接口放 `booking/src/api/`
 
 ## 联调配置
 
-- 后端默认端口：`48080`，API 前缀：`/admin-api`
-- 前端 `.env.local`：`VITE_BASE_URL=http://localhost:48080`，`VITE_API_URL=/admin-api`
+- 后端：`yudao-server`，默认端口 `48080`
+- 管理端 `admin/.env.local`：
+  - `VITE_BASE_URL=http://localhost:48080`
+  - `VITE_API_URL=/admin-api`
+- C 端 `booking/src/config/index.js`：
+  - 小程序：`baseUrl: 'http://127.0.0.1:48080'`，接口路径以 `/app-api/...` 开头
+  - H5 开发：`baseUrl: '/api'`，由 `booking/vite.config.js` 代理到 `48080`
 
 ## 标准 CRUD
 
-按现有模块风格手写 Controller / Service / Mapper / VO，并同步前端 API 与页面。
+按现有模块风格手写 Controller / Service / Mapper / VO，并同步对应前端 API 与页面。booking 业务部署与架构约束见 `room-booking-deployment.mdc`。

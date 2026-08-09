@@ -37,7 +37,6 @@
         <spring-boot-admin.version>3.5.9</spring-boot-admin.version>
         <!-- Test 测试相关 -->
         <podam.version>8.0.2.RELEASE</podam.version>
-        <jedis-mock.version>1.1.15</jedis-mock.version>
         <mockito-inline.version>5.2.0</mockito-inline.version>
         <!-- 工具类相关 -->
         <jsoup.version>1.22.2</jsoup.version>
@@ -240,13 +239,6 @@
                 <version>${taos.version}</version>
             </dependency>
 
-            <!-- 消息队列相关 -->
-            <dependency>
-                <groupId>cn.iocoder.boot</groupId>
-                <artifactId>yudao-spring-boot-starter-mq</artifactId>
-                <version>${revision}</version>
-            </dependency>
-
             <!-- 服务保障相关 -->
             <dependency>
                 <groupId>cn.iocoder.boot</groupId>
@@ -310,12 +302,6 @@
                         <artifactId>mockito-core</artifactId>
                     </exclusion>
                 </exclusions>
-            </dependency>
-
-            <dependency>
-                <groupId>com.github.fppt</groupId> <!-- 单元测试，我们采用内嵌的 Redis 数据库 -->
-                <artifactId>jedis-mock</artifactId>
-                <version>${jedis-mock.version}</version>
             </dependency>
 
             <dependency>

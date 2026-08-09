@@ -10,7 +10,6 @@ import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnoreAspect;
 import cn.iocoder.yudao.framework.tenant.core.db.TenantDatabaseInterceptor;
 import cn.iocoder.yudao.framework.tenant.core.job.TenantJobAspect;
 import cn.iocoder.yudao.framework.tenant.core.mq.rabbitmq.TenantRabbitMQInitializer;
-import cn.iocoder.yudao.framework.tenant.core.mq.rocketmq.TenantRocketMQInitializer;
 import cn.iocoder.yudao.framework.tenant.core.redis.TenantRedisCacheManager;
 import cn.iocoder.yudao.framework.tenant.core.security.TenantSecurityWebFilter;
 import cn.iocoder.yudao.framework.tenant.core.service.TenantFrameworkService;
@@ -162,17 +161,6 @@ public class YudaoTenantAutoConfiguration {
         @Bean
         public TenantRabbitMQInitializer tenantRabbitMQInitializer() {
             return new TenantRabbitMQInitializer();
-        }
-
-    }
-
-    @Configuration(proxyBeanMethods = false)
-    @ConditionalOnClass(name = "org.apache.rocketmq.spring.core.RocketMQTemplate")
-    public static class TenantRocketMQConfiguration {
-
-        @Bean
-        public TenantRocketMQInitializer tenantRocketMQInitializer() {
-            return new TenantRocketMQInitializer();
         }
 
     }

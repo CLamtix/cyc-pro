@@ -54,17 +54,13 @@ spring:
   # Redis：local 由 LocalEmbeddedRedisServer 自动拉起 jedis-mock，无需本机安装 Redis
   data:
     redis:
-      host: 127.0.0.1
+      host: 192.168.1.200
       port: 6379
       database: 0
       # jedis-mock 无密码；连真实 Redis 时再配置 password
       password:
 
 --- #################### 消息队列相关 ####################
-
-# rocketmq 配置项，对应 RocketMQProperties 配置类
-rocketmq:
-  name-server: 127.0.0.1:9876 # RocketMQ Namesrv
 
 spring:
   # RabbitMQ 配置项，对应 RabbitProperties 配置类

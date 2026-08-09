@@ -1,0 +1,388 @@
+/*
+  booking 模块业务增量 SQL（在 init.sql 初始化库上执行）
+  1) ALTER system_tenant 扩展 booking 字段（勿新建 rb_tenant_profile / rb_tenant_apply）
+  2) CREATE rb_* 业务表
+*/
+
+SET NAMES utf8mb4;
+
+-- ----------------------------
+-- 1. 扩展 system_tenant（booking 业务信息直接加列）
+-- ----------------------------
+ALTER TABLE `system_tenant`
+  ADD COLUMN `tenant_code` varchar(32) NULL COMMENT '小程序入口 code，开业后生成' AFTER `name`,
+  ADD COLUMN `short_name` varchar(32) NULL COMMENT '展示简称' AFTER `tenant_code`,
+  ADD COLUMN `logo_url` varchar(512) NULL COMMENT 'Logo' AFTER `short_name`,
+  ADD COLUMN `category` varchar(32) NULL COMMENT '业态' AFTER `logo_url`,
+  ADD COLUMN `booking_status` varchar(16) NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/OPEN/CLOSED' AFTER `category`,
+  ADD COLUMN `opened_at` datetime NULL COMMENT '开业时间' AFTER `booking_status`,
+  ADD COLUMN `address` varchar(256) NULL COMMENT '地址' AFTER `opened_at`,
+  ADD COLUMN `latitude` decimal(10,7) NULL COMMENT '纬度' AFTER `address`,
+  ADD COLUMN `longitude` decimal(10,7) NULL COMMENT '经度' AFTER `latitude`,
+  ADD COLUMN `wx_mch_id` varchar(32) NULL COMMENT '微信商户号' AFTER `longitude`,
+  ADD COLUMN `config_json` json NULL COMMENT '主页配置' AFTER `wx_mch_id`;
+
+ALTER TABLE `system_tenant`
+  ADD UNIQUE INDEX `uk_tenant_code` (`tenant_code`),
+  ADD INDEX `idx_booking_status` (`booking_status`);
+
+-- ----------------------------
+-- 2. 房间
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `rb_room` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '房间编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '房间名称',
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '房间描述',
+  `cover_url` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '封面图',
+  `capacity` int NULL DEFAULT NULL COMMENT '容纳人数',
+  `tags` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '标签',
+  `area_sqm` decimal(8,2) NULL DEFAULT NULL COMMENT '面积(平方米)',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/ON_SHELF/OFF_SHELF',
+  `sort_no` int NOT NULL DEFAULT 0 COMMENT '排序',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_tenant_status` (`tenant_id`, `status`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '房间';
+
+CREATE TABLE IF NOT EXISTS `rb_room_image` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `room_id` bigint NOT NULL COMMENT '房间编号',
+  `url` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '图片地址',
+  `sort_no` int NOT NULL DEFAULT 0 COMMENT '排序',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_room` (`room_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '房间图片';
+
+CREATE TABLE IF NOT EXISTS `rb_room_price_rule` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `room_id` bigint NOT NULL COMMENT '房间编号',
+  `rule_type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'HOURLY/SLOT/PACKAGE',
+  `day_type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ALL' COMMENT 'ALL/WEEKDAY/WEEKEND',
+  `start_time` time NULL DEFAULT NULL COMMENT '规则开始时刻',
+  `end_time` time NULL DEFAULT NULL COMMENT '规则结束时刻',
+  `duration_minutes` int NULL DEFAULT NULL COMMENT '时长(分钟)，PACKAGE 等使用',
+  `price_fen` int NOT NULL DEFAULT 0 COMMENT '价格(分)',
+  `deposit_fen` int NOT NULL DEFAULT 0 COMMENT '押金(分)',
+  `member_price_fen` int NULL DEFAULT NULL COMMENT '会员价(分)',
+  `priority` int NOT NULL DEFAULT 0 COMMENT '优先级，越大越优先',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ENABLE' COMMENT 'ENABLE/DISABLE',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_room_priority` (`room_id`, `priority`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '房间价格规则';
+
+CREATE TABLE IF NOT EXISTS `rb_room_busy` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `room_id` bigint NOT NULL COMMENT '房间编号',
+  `start_at` datetime NOT NULL COMMENT '占用开始时间',
+  `end_at` datetime NOT NULL COMMENT '占用结束时间',
+  `order_id` bigint NULL DEFAULT NULL COMMENT '关联订单编号',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'HOLD' COMMENT 'HOLD/CONFIRMED/RELEASED',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_room_time` (`room_id`, `start_at`, `end_at`) USING BTREE,
+  INDEX `idx_order` (`order_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '房间占用区间';
+
+-- ----------------------------
+-- 3. 订单与支付
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `rb_order` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '订单编号',
+  `order_no` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '业务单号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `user_id` bigint NOT NULL COMMENT 'C 端用户编号',
+  `room_id` bigint NOT NULL COMMENT '房间编号',
+  `start_at` datetime NOT NULL COMMENT '预约开始时间',
+  `end_at` datetime NOT NULL COMMENT '预约结束时间',
+  `amount_fen` int NOT NULL DEFAULT 0 COMMENT '应付金额(分)',
+  `discount_fen` int NOT NULL DEFAULT 0 COMMENT '优惠金额(分)',
+  `point_deduct_fen` int NOT NULL DEFAULT 0 COMMENT '积分抵扣金额(分)',
+  `pay_amount_fen` int NOT NULL DEFAULT 0 COMMENT '实付金额(分)',
+  `deposit_fen` int NOT NULL DEFAULT 0 COMMENT '押金(分)',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'CREATED' COMMENT 'CREATED/PAID/IN_USE/COMPLETED/CANCELLED/CLOSED',
+  `pay_status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'UNPAID' COMMENT 'UNPAID/PAID/REFUNDING/REFUNDED',
+  `power_status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'UNKNOWN' COMMENT 'UNKNOWN/ON/OFF',
+  `contact_mobile` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '联系手机',
+  `remark` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  `paid_at` datetime NULL DEFAULT NULL COMMENT '支付时间',
+  `cancel_at` datetime NULL DEFAULT NULL COMMENT '取消时间',
+  `start_use_at` datetime NULL DEFAULT NULL COMMENT '开始使用时间',
+  `end_use_at` datetime NULL DEFAULT NULL COMMENT '结束使用时间',
+  `pay_expire_at` datetime NULL DEFAULT NULL COMMENT '支付截止时间',
+  `cancel_reason` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '取消原因',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_order_no` (`order_no`) USING BTREE,
+  INDEX `idx_tenant_user` (`tenant_id`, `user_id`, `create_time`) USING BTREE,
+  INDEX `idx_room_time` (`room_id`, `start_at`) USING BTREE,
+  INDEX `idx_status` (`status`) USING BTREE,
+  INDEX `idx_status_expire` (`status`, `pay_expire_at`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '预约订单';
+
+CREATE TABLE IF NOT EXISTS `rb_payment` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `order_id` bigint NOT NULL COMMENT '订单编号',
+  `order_no` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '业务单号',
+  `pay_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '支付单号',
+  `channel` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'WECHAT' COMMENT '支付渠道',
+  `transaction_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '渠道交易号',
+  `amount_fen` int NOT NULL DEFAULT 0 COMMENT '支付金额(分)',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'INIT' COMMENT 'INIT/SUCCESS/FAIL/CLOSED',
+  `prepay_id` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '预支付标识',
+  `notify_raw` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '回调原文',
+  `paid_at` datetime NULL DEFAULT NULL COMMENT '支付成功时间',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_pay_no` (`pay_no`) USING BTREE,
+  INDEX `idx_order` (`order_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '支付单';
+
+CREATE TABLE IF NOT EXISTS `rb_refund` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `order_id` bigint NOT NULL COMMENT '订单编号',
+  `payment_id` bigint NOT NULL COMMENT '支付单编号',
+  `refund_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '退款单号',
+  `amount_fen` int NOT NULL DEFAULT 0 COMMENT '退款金额(分)',
+  `reason` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '退款原因',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'INIT' COMMENT 'INIT/SUCCESS/FAIL',
+  `wx_refund_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '微信退款单号',
+  `notify_raw` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '回调原文',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_refund_no` (`refund_no`) USING BTREE,
+  INDEX `idx_order` (`order_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '退款单';
+
+-- ----------------------------
+-- 4. 会员与积分
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `rb_member` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `user_id` bigint NOT NULL COMMENT 'C 端用户编号',
+  `level_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '会员等级编码',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ENABLE' COMMENT 'ENABLE/DISABLE',
+  `joined_at` datetime NULL DEFAULT NULL COMMENT '入会时间',
+  `expire_at` datetime NULL DEFAULT NULL COMMENT '会员到期时间',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_tenant_user` (`tenant_id`, `user_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '企业会员档案';
+
+CREATE TABLE IF NOT EXISTS `rb_member_level` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `level_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '等级编码',
+  `level_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '等级名称',
+  `discount_bp` int NOT NULL DEFAULT 10000 COMMENT '折扣基点，10000=100%',
+  `min_point` int NOT NULL DEFAULT 0 COMMENT '最低积分门槛',
+  `privileges_json` json NULL COMMENT '权益配置',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_tenant_level` (`tenant_id`, `level_code`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '会员等级';
+
+CREATE TABLE IF NOT EXISTS `rb_point_account` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `user_id` bigint NOT NULL COMMENT 'C 端用户编号',
+  `balance` int NOT NULL DEFAULT 0 COMMENT '可用积分',
+  `frozen` int NOT NULL DEFAULT 0 COMMENT '冻结积分',
+  `updated_at` datetime NULL DEFAULT NULL COMMENT '余额更新时间',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_tenant_user` (`tenant_id`, `user_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '积分账户';
+
+CREATE TABLE IF NOT EXISTS `rb_point_ledger` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `user_id` bigint NOT NULL COMMENT 'C 端用户编号',
+  `account_id` bigint NOT NULL COMMENT '积分账户编号',
+  `change_amount` int NOT NULL COMMENT '变动积分(+/-)',
+  `balance_after` int NOT NULL COMMENT '变动后余额',
+  `biz_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ORDER_REWARD/DEDUCT/ADJUST/EXCHANGE',
+  `biz_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业务单号',
+  `remark` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '备注',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_account` (`account_id`, `create_time`) USING BTREE,
+  INDEX `idx_user` (`tenant_id`, `user_id`, `create_time`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '积分流水';
+
+-- ----------------------------
+-- 5. 物联网
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `rb_iot_device` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `device_sn` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '设备序列号',
+  `device_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '设备名称',
+  `gateway_type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'MQTT' COMMENT 'MQTT/HTTP',
+  `online_status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'OFFLINE' COMMENT 'ONLINE/OFFLINE',
+  `last_heartbeat_at` datetime NULL DEFAULT NULL COMMENT '最后心跳时间',
+  `meta_json` json NULL COMMENT '设备元数据',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ENABLE' COMMENT 'ENABLE/DISABLE',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_device_sn` (`device_sn`) USING BTREE,
+  INDEX `idx_tenant` (`tenant_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '物联网设备';
+
+CREATE TABLE IF NOT EXISTS `rb_room_device` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `room_id` bigint NOT NULL COMMENT '房间编号',
+  `device_id` bigint NOT NULL COMMENT '设备编号',
+  `bind_type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'POWER' COMMENT '绑定类型 POWER',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_room_device` (`room_id`, `device_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '房间设备绑定';
+
+CREATE TABLE IF NOT EXISTS `rb_iot_command` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `device_id` bigint NOT NULL COMMENT '设备编号',
+  `room_id` bigint NULL DEFAULT NULL COMMENT '房间编号',
+  `order_id` bigint NULL DEFAULT NULL COMMENT '订单编号',
+  `command` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'POWER_ON/POWER_OFF/QUERY',
+  `request_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '请求唯一标识',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/SENT/ACK_OK/ACK_FAIL/TIMEOUT',
+  `request_payload` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '请求载荷',
+  `response_payload` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '响应载荷',
+  `retry_count` int NOT NULL DEFAULT 0 COMMENT '重试次数',
+  `finished_at` datetime NULL DEFAULT NULL COMMENT '完成时间',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_request_id` (`request_id`) USING BTREE,
+  INDEX `idx_order` (`order_id`) USING BTREE,
+  INDEX `idx_device_status` (`device_id`, `status`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '物联网指令';
+
+-- ----------------------------
+-- 6. 客服
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `rb_cs_session` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `user_id` bigint NOT NULL COMMENT 'C 端用户编号',
+  `staff_id` bigint NULL DEFAULT NULL COMMENT '接待员工编号(system_users.id)',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'OPEN' COMMENT 'OPEN/CLOSED',
+  `last_msg_at` datetime NULL DEFAULT NULL COMMENT '最后消息时间',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_tenant_user` (`tenant_id`, `user_id`) USING BTREE,
+  INDEX `idx_status` (`status`, `last_msg_at`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客服会话';
+
+CREATE TABLE IF NOT EXISTS `rb_cs_message` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `session_id` bigint NOT NULL COMMENT '会话编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `sender_type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'USER/STAFF/SYSTEM',
+  `sender_id` bigint NULL DEFAULT NULL COMMENT '发送人编号',
+  `msg_type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'TEXT' COMMENT 'TEXT/IMAGE',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '消息内容',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_session` (`session_id`, `create_time`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客服消息';
+
+-- ----------------------------
+-- 7. 幂等（可选）
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `rb_idempotent` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `idem_key` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '幂等键',
+  `response_hash` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '响应摘要',
+  `expire_at` datetime NOT NULL COMMENT '过期时间',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_idem_key` (`idem_key`) USING BTREE,
+  INDEX `idx_expire` (`expire_at`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '接口幂等';
+
+-- ----------------------------
+-- 8. 菜单权限（企业管理 · 企业信息；按需挂到租户套餐，ID 请按环境环境调整）
+-- ----------------------------
+-- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
+-- VALUES ('房间预约', '', 1, 90, 0, '/booking', 'ep:office-building', NULL, 0);
+-- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
+-- VALUES ('企业信息', 'booking:merchant-tenant:query', 2, 1, <上一级ID>, 'tenant', 'ep:shop', 'booking/tenant/index', 0);
+-- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status) VALUES
+-- ('企业资料更新', 'booking:merchant-tenant:update', 3, 1, <企业信息菜单ID>, '', '', '', 0),
+-- ('企业开业', 'booking:merchant-tenant:open', 3, 2, <企业信息菜单ID>, '', '', '', 0),
+-- ('企业歇业', 'booking:merchant-tenant:close', 3, 3, <企业信息菜单ID>, '', '', '', 0);

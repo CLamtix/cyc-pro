@@ -211,6 +211,28 @@ const remainingRouter: AppRouteRecordRaw[] = [
     }
   },
   {
+    path: '/booking',
+    component: Layout,
+    name: 'Booking',
+    meta: {
+      title: '房间预约',
+      icon: 'ep:office-building',
+      alwaysShow: true
+    },
+    children: [
+      {
+        path: 'tenant',
+        component: () => import('@/views/booking/tenant/index.vue'),
+        name: 'BookingMerchantTenant',
+        meta: {
+          title: '企业信息',
+          icon: 'ep:shop',
+          noCache: true
+        }
+      }
+    ]
+  },
+  {
     path: '/:pathMatch(.*)*',
     component: () => import('@/views/Error/404.vue'),
     name: '',

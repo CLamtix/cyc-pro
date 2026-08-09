@@ -9,15 +9,20 @@
     </view>
 
     <view class="page__section">
-      <bk-button text="示例按钮" block @click="onDemo" />
+      <bk-button text="进入企业主页（示例 code）" block @click="goTenantHome" />
     </view>
 
     <bk-loading v-if="loading" text="加载中" />
-    <bk-empty v-else text="这里还没有业务数据" />
+    <bk-empty v-else text="扫码或分享链接带 ?code= 进入企业主页" />
   </view>
 </template>
 
 <script>
+/**
+ * 预约首页入口
+ */
+import { useTenantStore } from '@/store/tenant'
+
 export default {
   data() {
     return {
@@ -25,8 +30,9 @@ export default {
     }
   },
   methods: {
-    onDemo() {
-      uni.showToast({ title: '脚手架正常', icon: 'none' })
+    goTenantHome() {
+      const code = useTenantStore().tenantCode || 'demo'
+      uni.navigateTo({ url: `/pages/tenant/home?code=${code}` })
     },
   },
 }

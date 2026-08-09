@@ -13,7 +13,9 @@ public interface ErrorCodeConstants {
     ErrorCode TENANT_NOT_EXISTS = new ErrorCode(20_001, "企业不存在");
     ErrorCode TENANT_NOT_OPEN = new ErrorCode(20_002, "企业未开业");
     ErrorCode TENANT_CLOSED = new ErrorCode(20_003, "企业已歇业");
-    ErrorCode TENANT_OPEN_CONDITION_NOT_MET = new ErrorCode(20_004, "开业条件不满足");
+    ErrorCode TENANT_OPEN_CONDITION_NOT_MET = new ErrorCode(20_004, "开业条件不满足：{}");
+    ErrorCode TENANT_ALREADY_OPEN = new ErrorCode(20_005, "企业已开业");
+    ErrorCode WX_LOGIN_FAILED = new ErrorCode(40_102, "微信登录失败");
 
     // ========== 房间 / 库存 21000–21999 ==========
     ErrorCode ROOM_NOT_EXISTS = new ErrorCode(21_001, "房间不存在");

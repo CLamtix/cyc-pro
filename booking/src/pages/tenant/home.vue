@@ -1,0 +1,269 @@
+<template>
+  <!-- 企业主页：展示资料、公告与上架房间摘要 -->
+  <view class="bk-page home">
+    <bk-navbar :title="tenantName" />
+
+    <view v-if="notOpen" class="home__empty">
+      <bk-empty text="企业未开业或已歇业" />
+    </view>
+
+    <view v-else-if="home" class="home__body">
+      <swiper
+        v-if="banners.length"
+        class="home__banner"
+        circular
+        autoplay
+        indicator-dots
+      >
+        <swiper-item v-for="(url, idx) in banners" :key="idx">
+          <image class="home__banner-img" :src="url" mode="aspectFill" />
+        </swiper-item>
+      </swiper>
+
+      <view class="home__card">
+        <view class="home__title-row">
+          <image
+            v-if="home.tenant?.logoUrl"
+            class="home__logo"
+            :src="home.tenant.logoUrl"
+            mode="aspectFill"
+          />
+          <view class="home__meta">
+            <text class="home__name">{{ tenantName }}</text>
+            <text v-if="home.home?.businessHours" class="home__hours">
+              营业 {{ home.home.businessHours }}
+            </text>
+            <text v-if="home.tenant?.address" class="home__addr">{{ home.tenant.address }}</text>
+          </view>
+        </view>
+        <view v-if="home.home?.notice" class="home__notice">{{ home.home.notice }}</view>
+      </view>
+
+      <view class="home__section">
+        <text class="home__section-title">房间</text>
+        <view v-if="!rooms.length" class="home__empty-inline">
+          <bk-empty text="暂无上架房间" />
+        </view>
+        <view
+          v-for="room in rooms"
+          :key="room.id"
+          class="home__room"
+          @click="onRoomTap(room)"
+        >
+          <image class="home__room-cover" :src="room.coverUrl || '/static/logo.png'" mode="aspectFill" />
+          <view class="home__room-info">
+            <text class="home__room-name">{{ room.name }}</text>
+            <text class="home__room-sub">
+              {{ room.capacity ? `${room.capacity}人` : '' }}
+              <text v-if="room.startingPriceFen"> · 起 ¥{{ (room.startingPriceFen / 100).toFixed(2) }}</text>
+            </text>
+            <view v-if="room.tags?.length" class="home__tags">
+              <text v-for="tag in room.tags" :key="tag" class="home__tag">{{ tag }}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <bk-loading v-if="loading" text="加载中" />
+  </view>
+</template>
+
+<script>
+/**
+ * 企业主页：扫码/分享 ?code= 进入
+ */
+import { getTenantHome } from '@/api/tenant'
+import { useTenantStore } from '@/store/tenant'
+
+export default {
+  data() {
+    return {
+      loading: false,
+      notOpen: false,
+      home: null,
+      errorMsg: '',
+    }
+  },
+  computed: {
+    tenantName() {
+      return this.home?.tenant?.name || '企业主页'
+    },
+    banners() {
+      return this.home?.home?.banners || []
+    },
+    rooms() {
+      return this.home?.rooms || []
+    },
+  },
+  onLoad(query) {
+    // 1. 解析 code 并缓存
+    const code = query?.code || ''
+    const tenantStore = useTenantStore()
+    if (code) {
+      tenantStore.setTenantCode(code)
+    }
+    const tenantCode = code || tenantStore.tenantCode
+    if (!tenantCode) {
+      this.notOpen = true
+      this.errorMsg = '缺少企业 code'
+      return
+    }
+    // 2. 拉取主页
+    this.fetchHome(tenantCode)
+  },
+  methods: {
+    /**
+     * 拉取企业主页
+     *
+     * @param {string} code
+     */
+    async fetchHome(code) {
+      this.loading = true
+      this.notOpen = false
+      try {
+        const data = await getTenantHome(code)
+        this.home = data
+        useTenantStore().setHome(data)
+      } catch (err) {
+        // 20002 / 20003 未开业占位
+        if (err && (err.code === 20002 || err.code === 20003)) {
+          this.notOpen = true
+        } else {
+          this.notOpen = true
+          this.errorMsg = err?.message || '加载失败'
+        }
+      } finally {
+        this.loading = false
+      }
+    },
+    onRoomTap(room) {
+      uni.showToast({ title: `房间 ${room.name}（下批开放详情）`, icon: 'none' })
+    },
+  },
+}
+</script>
+
+<style lang="scss" scoped>
+.home {
+  padding-bottom: 48rpx;
+
+  &__banner {
+    height: 320rpx;
+  }
+
+  &__banner-img {
+    width: 100%;
+    height: 320rpx;
+  }
+
+  &__card {
+    margin: 24rpx 32rpx;
+    padding: 24rpx;
+    background: #fff;
+    border-radius: 16rpx;
+  }
+
+  &__title-row {
+    display: flex;
+    gap: 20rpx;
+  }
+
+  &__logo {
+    width: 96rpx;
+    height: 96rpx;
+    border-radius: 12rpx;
+    flex-shrink: 0;
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 8rpx;
+  }
+
+  &__name {
+    font-size: 34rpx;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+
+  &__hours,
+  &__addr {
+    font-size: 24rpx;
+    color: #888;
+  }
+
+  &__notice {
+    margin-top: 16rpx;
+    padding: 16rpx;
+    font-size: 26rpx;
+    color: #555;
+    background: #f7f8fa;
+    border-radius: 8rpx;
+  }
+
+  &__section {
+    margin: 8rpx 32rpx 0;
+  }
+
+  &__section-title {
+    display: block;
+    margin-bottom: 16rpx;
+    font-size: 30rpx;
+    font-weight: 600;
+  }
+
+  &__room {
+    display: flex;
+    gap: 20rpx;
+    margin-bottom: 20rpx;
+    padding: 20rpx;
+    background: #fff;
+    border-radius: 16rpx;
+  }
+
+  &__room-cover {
+    width: 160rpx;
+    height: 160rpx;
+    border-radius: 12rpx;
+    flex-shrink: 0;
+    background: #eee;
+  }
+
+  &__room-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8rpx;
+  }
+
+  &__room-name {
+    font-size: 30rpx;
+    font-weight: 500;
+  }
+
+  &__room-sub {
+    font-size: 24rpx;
+    color: #888;
+  }
+
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8rpx;
+  }
+
+  &__tag {
+    padding: 4rpx 12rpx;
+    font-size: 22rpx;
+    color: #1f6feb;
+    background: rgba(31, 111, 235, 0.08);
+    border-radius: 6rpx;
+  }
+
+  &__empty {
+    padding-top: 160rpx;
+  }
+}
+</style>

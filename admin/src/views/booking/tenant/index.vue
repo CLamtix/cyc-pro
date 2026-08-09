@@ -1,0 +1,259 @@
+<template>
+  <!-- 企业管理：资料维护、开业/歇业 -->
+  <ContentWrap>
+    <el-form
+      ref="formRef"
+      v-loading="loading"
+      :model="form"
+      :rules="rules"
+      label-width="120px"
+      class="max-w-720px"
+    >
+      <el-form-item label="开业状态">
+        <el-tag :type="statusTagType">{{ statusLabel }}</el-tag>
+        <span v-if="form.tenantCode" class="ml-12px text-gray-500">
+          code：{{ form.tenantCode }}
+        </span>
+      </el-form-item>
+      <el-form-item label="企业名称" prop="name">
+        <el-input v-model="form.name" maxlength="30" show-word-limit />
+      </el-form-item>
+      <el-form-item label="展示简称" prop="shortName">
+        <el-input v-model="form.shortName" maxlength="32" />
+      </el-form-item>
+      <el-form-item label="业态" prop="category">
+        <el-select v-model="form.category" clearable placeholder="请选择业态" class="!w-240px">
+          <el-option label="自习室" value="STUDY" />
+          <el-option label="棋牌" value="CHESS" />
+          <el-option label="台球" value="BILLIARD" />
+          <el-option label="会议室" value="MEETING" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="Logo" prop="logoUrl">
+        <el-input v-model="form.logoUrl" placeholder="图片 URL" />
+      </el-form-item>
+      <el-form-item label="地址" prop="address">
+        <el-input v-model="form.address" maxlength="256" />
+      </el-form-item>
+      <el-form-item label="纬度">
+        <el-input-number v-model="form.latitude" :controls="false" class="!w-240px" />
+      </el-form-item>
+      <el-form-item label="经度">
+        <el-input-number v-model="form.longitude" :controls="false" class="!w-240px" />
+      </el-form-item>
+      <el-form-item label="微信商户号" prop="wxMchId">
+        <el-input v-model="form.wxMchId" maxlength="32" placeholder="开业前需配置" />
+      </el-form-item>
+      <el-form-item label="联系人">
+        <el-input v-model="form.contactName" maxlength="30" />
+      </el-form-item>
+      <el-form-item label="联系手机">
+        <el-input v-model="form.contactMobile" maxlength="20" />
+      </el-form-item>
+      <el-form-item label="主页公告">
+        <el-input v-model="homeConfig.notice" type="textarea" :rows="2" />
+      </el-form-item>
+      <el-form-item label="营业时间">
+        <el-input v-model="homeConfig.businessHours" placeholder="09:00-22:00" />
+      </el-form-item>
+      <el-form-item label="主题色">
+        <el-input v-model="homeConfig.themeColor" placeholder="#1F6FEB" class="!w-240px" />
+      </el-form-item>
+      <el-form-item label="客服开关">
+        <el-switch v-model="homeConfig.csEnabled" />
+      </el-form-item>
+      <el-form-item label="Banner（每行一条 URL）">
+        <el-input
+          v-model="bannersText"
+          type="textarea"
+          :rows="3"
+          placeholder="https://..."
+        />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" :loading="saving" @click="handleSave">保存资料</el-button>
+        <el-button
+          type="success"
+          :disabled="form.bookingStatus === 'OPEN'"
+          :loading="opening"
+          @click="handleOpen"
+        >
+          开业
+        </el-button>
+        <el-button
+          type="warning"
+          :disabled="form.bookingStatus !== 'OPEN'"
+          :loading="closing"
+          @click="handleClose"
+        >
+          歇业
+        </el-button>
+      </el-form-item>
+      <el-alert
+        v-if="openResult"
+        class="mt-12px"
+        type="success"
+        :closable="false"
+        :title="`开业成功：code=${openResult.tenantCode}，路径 ${openResult.miniProgramPath}`"
+      />
+    </el-form>
+  </ContentWrap>
+</template>
+
+<script lang="ts" setup>
+/**
+ * 企业管理：资料维护、开业/歇业
+ */
+import { reactive, ref, computed, onMounted } from 'vue'
+import type { FormInstance, FormRules } from 'element-plus'
+import {
+  getMerchantTenant,
+  updateMerchantTenantProfile,
+  openMerchantTenant,
+  closeMerchantTenant,
+  type MerchantTenantVO,
+  type MerchantTenantOpenVO
+} from '@/api/booking/tenant'
+
+defineOptions({ name: 'BookingMerchantTenant' })
+
+const loading = ref(false)
+const saving = ref(false)
+const opening = ref(false)
+const closing = ref(false)
+const formRef = ref<FormInstance>()
+const form = reactive<MerchantTenantVO>({})
+const homeConfig = reactive({
+  banners: [] as string[],
+  notice: '',
+  themeColor: '#1F6FEB',
+  businessHours: '',
+  csEnabled: false
+})
+const bannersText = ref('')
+const openResult = ref<MerchantTenantOpenVO | null>(null)
+
+const rules: FormRules = {
+  name: [{ required: true, message: '请输入企业名称', trigger: 'blur' }]
+}
+
+const statusLabel = computed(() => {
+  const map: Record<string, string> = {
+    DRAFT: '未开业',
+    OPEN: '已开业',
+    CLOSED: '已歇业'
+  }
+  return map[form.bookingStatus || 'DRAFT'] || form.bookingStatus || '未开业'
+})
+
+const statusTagType = computed(() => {
+  if (form.bookingStatus === 'OPEN') return 'success'
+  if (form.bookingStatus === 'CLOSED') return 'warning'
+  return 'info'
+})
+
+/** 加载企业资料 */
+const load = async () => {
+  loading.value = true
+  try {
+    const data = await getMerchantTenant()
+    Object.assign(form, data || {})
+    parseConfigJson(data?.configJson)
+  } finally {
+    loading.value = false
+  }
+}
+
+/** 解析 configJson */
+const parseConfigJson = (configJson?: string) => {
+  homeConfig.banners = []
+  homeConfig.notice = ''
+  homeConfig.themeColor = '#1F6FEB'
+  homeConfig.businessHours = ''
+  homeConfig.csEnabled = false
+  bannersText.value = ''
+  if (!configJson) return
+  try {
+    const parsed = JSON.parse(configJson)
+    homeConfig.banners = parsed.banners || []
+    homeConfig.notice = parsed.notice || ''
+    homeConfig.themeColor = parsed.themeColor || '#1F6FEB'
+    homeConfig.businessHours = parsed.businessHours || ''
+    homeConfig.csEnabled = !!parsed.csEnabled
+    bannersText.value = (homeConfig.banners || []).join('\n')
+  } catch {
+    // ignore invalid json
+  }
+}
+
+/** 组装 configJson */
+const buildConfigJson = () => {
+  const banners = bannersText.value
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return JSON.stringify({
+    banners,
+    notice: homeConfig.notice,
+    themeColor: homeConfig.themeColor,
+    businessHours: homeConfig.businessHours,
+    csEnabled: homeConfig.csEnabled
+  })
+}
+
+/** 保存资料 */
+const handleSave = async () => {
+  await formRef.value?.validate()
+  saving.value = true
+  try {
+    await updateMerchantTenantProfile({
+      name: form.name,
+      shortName: form.shortName,
+      logoUrl: form.logoUrl,
+      category: form.category,
+      address: form.address,
+      latitude: form.latitude,
+      longitude: form.longitude,
+      wxMchId: form.wxMchId,
+      contactName: form.contactName,
+      contactMobile: form.contactMobile,
+      configJson: buildConfigJson()
+    })
+    ElMessage.success('保存成功')
+    await load()
+  } finally {
+    saving.value = false
+  }
+}
+
+/** 开业 */
+const handleOpen = async () => {
+  await ElMessageBox.confirm('确认开业？需已配置商户号且至少上架 1 个房间。', '开业确认')
+  opening.value = true
+  try {
+    openResult.value = await openMerchantTenant()
+    ElMessage.success('开业成功')
+    await load()
+  } finally {
+    opening.value = false
+  }
+}
+
+/** 歇业 */
+const handleClose = async () => {
+  await ElMessageBox.confirm('确认歇业？歇业后 C 端主页将不可用。', '歇业确认', {
+    type: 'warning'
+  })
+  closing.value = true
+  try {
+    await closeMerchantTenant()
+    ElMessage.success('已歇业')
+    openResult.value = null
+    await load()
+  } finally {
+    closing.value = false
+  }
+}
+
+onMounted(load)
+</script>

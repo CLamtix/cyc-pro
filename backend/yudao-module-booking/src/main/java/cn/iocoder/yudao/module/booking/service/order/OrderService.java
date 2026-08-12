@@ -1,0 +1,88 @@
+package cn.iocoder.yudao.module.booking.service.order;
+
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantOrderPageReqVO;
+import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantOrderRespVO;
+import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCancelReqVO;
+import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCreateReqVO;
+import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCreateRespVO;
+import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderPageReqVO;
+import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderRespVO;
+import cn.iocoder.yudao.module.booking.dal.dataobject.order.OrderDO;
+
+/**
+ * 订单服务：创建、取消、超时关单、查询
+ */
+public interface OrderService {
+
+    /**
+     * 创建预约订单
+     *
+     * @param reqVO           下单请求
+     * @param idempotencyKey  Idempotency-Key，可空
+     * @return 订单号与支付截止时间
+     */
+    AppOrderCreateRespVO create(AppOrderCreateReqVO reqVO, String idempotencyKey);
+
+    /**
+     * C 端订单详情（本人）
+     *
+     * @param id 订单编号
+     * @return 详情
+     */
+    AppOrderRespVO getAppOrder(Long id);
+
+    /**
+     * C 端我的订单分页
+     *
+     * @param reqVO 查询
+     * @return 分页
+     */
+    PageResult<AppOrderRespVO> getAppOrderPage(AppOrderPageReqVO reqVO);
+
+    /**
+     * 取消 CREATED 订单并释放库存
+     *
+     * @param reqVO 取消请求
+     */
+    void cancel(AppOrderCancelReqVO reqVO);
+
+    /**
+     * 超时关单：仍为 CREATED 则 CLOSED 并释库存
+     *
+     * @param id 订单编号
+     */
+    void closeTimeout(Long id);
+
+    /**
+     * 支付成功：CREATED → PAID，busy CONFIRMED
+     *
+     * @param orderId 订单编号
+     */
+    void confirmPaid(Long orderId);
+
+    /**
+     * 管理端订单分页（当前租户）
+     *
+     * @param reqVO 查询
+     * @return 分页
+     */
+    PageResult<MerchantOrderRespVO> getMerchantOrderPage(MerchantOrderPageReqVO reqVO);
+
+    /**
+     * 管理端订单详情
+     *
+     * @param id 订单编号
+     * @return 详情
+     */
+    MerchantOrderRespVO getMerchantOrder(Long id);
+
+    /**
+     * 按编号加载订单（当前租户上下文）
+     *
+     * @param id 订单编号
+     * @return 订单
+     */
+    OrderDO getRequired(Long id);
+
+}

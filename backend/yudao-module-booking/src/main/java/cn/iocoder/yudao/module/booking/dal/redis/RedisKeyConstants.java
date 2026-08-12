@@ -14,4 +14,12 @@ public interface RedisKeyConstants {
      */
     String ROOM_LOCK = "booking:room:lock:%s";
 
+    /**
+     * 订单号日序列
+     * <p>
+     * KEY 格式：booking:order:no:{yyyyMMdd}
+     * VALUE：自增序号
+     */
+    String ORDER_NO_SEQ = "booking:order:no:%s";
+
 }

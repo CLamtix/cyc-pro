@@ -368,12 +368,27 @@ CREATE TABLE IF NOT EXISTS `rb_idempotent` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `idem_key` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '幂等键',
   `response_hash` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '响应摘要',
+  `response_json` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '首次成功响应 JSON',
   `expire_at` datetime NOT NULL COMMENT '过期时间',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_idem_key` (`idem_key`) USING BTREE,
   INDEX `idx_expire` (`expire_at`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '接口幂等';
+
+-- 已建库补列（列已存在时跳过）
+SET @db := DATABASE();
+SET @ddl := (
+  SELECT IF(
+    (SELECT COUNT(*) FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'rb_idempotent' AND COLUMN_NAME = 'response_json') > 0,
+    'SELECT 1',
+    'ALTER TABLE `rb_idempotent` ADD COLUMN `response_json` text NULL COMMENT ''首次成功响应 JSON'' AFTER `response_hash`'
+  )
+);
+PREPARE stmt FROM @ddl;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 -- ----------------------------
 -- 8. 菜单权限（企业管理 · 企业信息；按需挂到租户套餐，ID 请按环境环境调整）
@@ -392,3 +407,5 @@ CREATE TABLE IF NOT EXISTS `rb_idempotent` (
 -- ('房间创建', 'booking:merchant-room:create', 3, 1, <房间管理菜单ID>, '', '', '', 0),
 -- ('房间更新', 'booking:merchant-room:update', 3, 2, <房间管理菜单ID>, '', '', '', 0),
 -- ('房间删除', 'booking:merchant-room:delete', 3, 3, <房间管理菜单ID>, '', '', '', 0);
+-- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
+-- VALUES ('订单管理', 'booking:merchant-order:query', 2, 3, <上一级ID>, 'order', 'ep:list', 'booking/order/index', 0);

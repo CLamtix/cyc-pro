@@ -193,3 +193,14 @@ justauth:
     type: REDIS
     prefix: 'social_auth_state:' # 缓存前缀，目前只对 Redis 缓存生效，默认 JUSTAUTH::STATE::
     timeout: 24h # 超时时长，目前只对 Redis 缓存生效，默认 3 分钟
+
+--- #################### 房间预约 booking ####################
+booking:
+  order:
+    pay-expire-minutes: 15
+  wx-pay:
+    mock: true # 本地不请求微信；回调 POST 明文 {out_trade_no, transaction_id, trade_state, amount.total}
+    app-id: ${wx.miniapp.appid}
+    mch-id: # 可空，下单优先用租户 wxMchId
+    notify-url: http://127.0.0.1:48080/app-api/booking/payments/wx/notify
+    refund-notify-url: http://127.0.0.1:48080/app-api/booking/payments/wx/refund-notify

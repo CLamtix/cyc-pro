@@ -1,0 +1,79 @@
+package cn.iocoder.yudao.module.booking.dal.mysql.order;
+
+import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.module.booking.dal.dataobject.order.OrderDO;
+import cn.iocoder.yudao.module.booking.enums.OrderStatusEnum;
+import org.apache.ibatis.annotations.Mapper;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 预约订单 Mapper
+ */
+@Mapper
+public interface OrderMapper extends BaseMapperX<OrderDO> {
+
+    /**
+     * 按业务单号查询
+     *
+     * @param orderNo 业务单号
+     * @return 订单
+     */
+    default OrderDO selectByOrderNo(String orderNo) {
+        return selectOne(OrderDO::getOrderNo, orderNo);
+    }
+
+    /**
+     * 超时未支付订单（CREATED 且 pay_expire_at &lt; now）
+     *
+     * @param now   当前时间
+     * @param limit 条数上限
+     * @return 订单列表
+     */
+    default List<OrderDO> selectTimeoutCreated(LocalDateTime now, int limit) {
+        return selectList(new LambdaQueryWrapperX<OrderDO>()
+                .eq(OrderDO::getStatus, OrderStatusEnum.CREATED.getStatus())
+                .lt(OrderDO::getPayExpireAt, now)
+                .orderByAsc(OrderDO::getPayExpireAt)
+                .last("LIMIT " + limit));
+    }
+
+    /**
+     * C 端「我的订单」分页
+     *
+     * @param pageParam 分页
+     * @param userId    用户编号
+     * @param tenantId  租户，可空
+     * @param status    状态，可空
+     * @return 分页
+     */
+    default PageResult<OrderDO> selectPageByUser(PageParam pageParam, Long userId, Long tenantId, String status) {
+        return selectPage(pageParam, new LambdaQueryWrapperX<OrderDO>()
+                .eq(OrderDO::getUserId, userId)
+                .eqIfPresent(OrderDO::getTenantId, tenantId)
+                .eqIfPresent(OrderDO::getStatus, status)
+                .orderByDesc(OrderDO::getId));
+    }
+
+    /**
+     * 管理端企业订单分页
+     *
+     * @param pageParam 分页
+     * @param status    状态，可空
+     * @param roomId    房间，可空
+     * @param orderNo   单号，可空
+     * @return 分页
+     */
+    default PageResult<OrderDO> selectMerchantPage(PageParam pageParam, String status, Long roomId, String orderNo) {
+        return selectPage(pageParam, new LambdaQueryWrapperX<OrderDO>()
+                .eqIfPresent(OrderDO::getStatus, status)
+                .eqIfPresent(OrderDO::getRoomId, roomId)
+                .likeIfPresent(OrderDO::getOrderNo, orderNo)
+                .orderByDesc(OrderDO::getId));
+    }
+
+}

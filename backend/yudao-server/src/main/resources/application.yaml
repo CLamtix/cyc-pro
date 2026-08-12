@@ -86,6 +86,7 @@ yudao:
       - /admin-api/system/user/profile/**
       - /admin-api/system/auth/**
     ignore-tables:
+      - rb_idempotent
     ignore-caches:
       - user_role_ids
       - permission_menu_ids

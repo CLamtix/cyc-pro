@@ -29,9 +29,12 @@ import cn.iocoder.yudao.module.booking.enums.PaymentStatusEnum;
 import cn.iocoder.yudao.module.booking.enums.RoomBusyStatusEnum;
 import cn.iocoder.yudao.module.booking.enums.RoomStatusEnum;
 import cn.iocoder.yudao.module.booking.event.OrderCancelledEvent;
+import cn.iocoder.yudao.module.booking.event.OrderEndedEvent;
 import cn.iocoder.yudao.module.booking.event.OrderPaidEvent;
+import cn.iocoder.yudao.module.booking.event.OrderStartedEvent;
 import cn.iocoder.yudao.module.booking.framework.config.BookingOrderProperties;
 import cn.iocoder.yudao.module.booking.service.idempotent.IdempotentService;
+import cn.iocoder.yudao.module.booking.service.iot.IotService;
 import cn.iocoder.yudao.module.booking.service.room.RoomLockService;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
 import cn.iocoder.yudao.module.booking.util.BookingDateTimes;
@@ -60,13 +63,15 @@ import java.util.stream.Collectors;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.ORDER_NOT_EXISTS;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.ORDER_NOT_OWNER;
+import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.ORDER_POWER_ON_TOO_EARLY;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.ORDER_STATUS_NOT_ALLOWED;
+import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.ORDER_USAGE_ENDED;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.ROOM_NOT_EXISTS;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.ROOM_NOT_ON_SALE;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.SLOT_NOT_AVAILABLE;
 
 /**
- * 订单服务：创建、取消、超时关单
+ * 订单服务：创建、取消、超时关单、开闸/关闸
  */
 @Service
 @Validated
@@ -94,6 +99,8 @@ public class OrderServiceImpl implements OrderService {
     private BookingOrderProperties bookingOrderProperties;
     @Resource
     private IdempotentService idempotentService;
+    @Resource
+    private IotService iotService;
     @Resource
     private StringRedisTemplate stringRedisTemplate;
     @Resource
@@ -206,6 +213,174 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public OrderDO getRequired(Long id) {
         OrderDO order = orderMapper.selectById(id);
+        if (order == null) {
+            throw exception(ORDER_NOT_EXISTS);
+        }
+        return order;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void start(Long orderId) {
+        OrderDO order = loadAcrossTenant(orderId);
+        assertOwner(order);
+        TenantUtils.execute(order.getTenantId(), () ->
+                roomLockService.execute(order.getRoomId(), () -> doStart(orderId, true)));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void finish(Long orderId) {
+        OrderDO order = loadAcrossTenant(orderId);
+        assertOwner(order);
+        TenantUtils.execute(order.getTenantId(), () ->
+                roomLockService.execute(order.getRoomId(), () -> {
+                    OrderDO latest = orderMapper.selectById(orderId);
+                    if (latest == null) {
+                        throw exception(ORDER_NOT_EXISTS);
+                    }
+                    if (!OrderStatusEnum.IN_USE.getStatus().equals(latest.getStatus())) {
+                        throw exception(ORDER_STATUS_NOT_ALLOWED);
+                    }
+                    doFinish(orderId);
+                }));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void merchantPowerOn(Long orderId, String reason) {
+        OrderDO order = getRequired(orderId);
+        log.info("[merchantPowerOn][orderId={} reason={}]", orderId, reason);
+        roomLockService.execute(order.getRoomId(), () -> doStart(orderId, true));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void merchantPowerOff(Long orderId, String reason) {
+        OrderDO order = getRequired(orderId);
+        log.info("[merchantPowerOff][orderId={} reason={}]", orderId, reason);
+        roomLockService.execute(order.getRoomId(), () -> {
+            OrderDO latest = orderMapper.selectById(orderId);
+            if (latest == null) {
+                throw exception(ORDER_NOT_EXISTS);
+            }
+            if (!OrderStatusEnum.IN_USE.getStatus().equals(latest.getStatus())
+                    && !OrderPowerStatusEnum.ON.getStatus().equals(latest.getPowerStatus())) {
+                throw exception(ORDER_STATUS_NOT_ALLOWED);
+            }
+            iotService.powerOff(latest);
+        });
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void autoPowerOn(Long orderId) {
+        OrderDO order = loadAcrossTenant(orderId);
+        TenantUtils.execute(order.getTenantId(), () ->
+                roomLockService.execute(order.getRoomId(), () -> doStart(orderId, false)));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void autoComplete(Long orderId) {
+        OrderDO order = loadAcrossTenant(orderId);
+        TenantUtils.execute(order.getTenantId(), () ->
+                roomLockService.execute(order.getRoomId(), () -> doFinish(orderId)));
+    }
+
+    /**
+     * 开闸：校验时段与状态，PAID → IN_USE，写指令
+     *
+     * @param orderId     订单
+     * @param checkWindow 是否校验 [startAt, endAt]
+     */
+    private void doStart(Long orderId, boolean checkWindow) {
+        // 1. 加载最新订单
+        OrderDO order = orderMapper.selectById(orderId);
+        if (order == null) {
+            throw exception(ORDER_NOT_EXISTS);
+        }
+        // 2. 校验可使用时段
+        if (checkWindow) {
+            assertPowerWindow(order);
+        }
+        // 3. 仅 PAID / IN_USE 可开闸
+        if (!OrderStatusEnum.PAID.getStatus().equals(order.getStatus())
+                && !OrderStatusEnum.IN_USE.getStatus().equals(order.getStatus())) {
+            throw exception(ORDER_STATUS_NOT_ALLOWED);
+        }
+        boolean firstStart = OrderStatusEnum.PAID.getStatus().equals(order.getStatus());
+        if (firstStart) {
+            OrderDO update = new OrderDO();
+            update.setId(orderId);
+            update.setStatus(OrderStatusEnum.IN_USE.getStatus());
+            update.setStartUseAt(LocalDateTime.now());
+            orderMapper.updateById(update);
+            order.setStatus(OrderStatusEnum.IN_USE.getStatus());
+        }
+        // 4. 写 command 并异步 SENT
+        iotService.powerOn(order);
+        if (firstStart) {
+            eventPublisher.publishEvent(new OrderStartedEvent(this, order.getId(), order.getTenantId(), order.getUserId()));
+        }
+    }
+
+    /**
+     * 关闸并完成订单
+     *
+     * @param orderId 订单
+     */
+    private void doFinish(Long orderId) {
+        // 1. 加载最新订单
+        OrderDO order = orderMapper.selectById(orderId);
+        if (order == null) {
+            throw exception(ORDER_NOT_EXISTS);
+        }
+        if (OrderStatusEnum.COMPLETED.getStatus().equals(order.getStatus())) {
+            return;
+        }
+        if (!OrderStatusEnum.PAID.getStatus().equals(order.getStatus())
+                && !OrderStatusEnum.IN_USE.getStatus().equals(order.getStatus())) {
+            throw exception(ORDER_STATUS_NOT_ALLOWED);
+        }
+        // 2. 关闸
+        iotService.powerOff(order);
+        // 3. 完成并释库存
+        OrderDO update = new OrderDO();
+        update.setId(orderId);
+        update.setStatus(OrderStatusEnum.COMPLETED.getStatus());
+        update.setEndUseAt(LocalDateTime.now());
+        if (!OrderPowerStatusEnum.ON.getStatus().equals(order.getPowerStatus())) {
+            update.setPowerStatus(OrderPowerStatusEnum.OFF.getStatus());
+        }
+        orderMapper.updateById(update);
+        roomBusyMapper.updateStatusByOrderId(orderId, RoomBusyStatusEnum.RELEASED.getStatus());
+        eventPublisher.publishEvent(new OrderEndedEvent(this, order.getId(), order.getTenantId(), order.getUserId()));
+    }
+
+    /**
+     * 仅有效时段可通电：now &lt; startAt → 22005；now &gt; endAt → 22006
+     *
+     * @param order 订单
+     */
+    private void assertPowerWindow(OrderDO order) {
+        LocalDateTime now = LocalDateTime.now();
+        if (now.isBefore(order.getStartAt())) {
+            throw exception(ORDER_POWER_ON_TOO_EARLY);
+        }
+        if (now.isAfter(order.getEndAt())) {
+            throw exception(ORDER_USAGE_ENDED);
+        }
+    }
+
+    /**
+     * 跨租户加载订单
+     *
+     * @param orderId 订单编号
+     * @return 订单
+     */
+    private OrderDO loadAcrossTenant(Long orderId) {
+        OrderDO order = TenantUtils.executeIgnore(() -> orderMapper.selectById(orderId));
         if (order == null) {
             throw exception(ORDER_NOT_EXISTS);
         }

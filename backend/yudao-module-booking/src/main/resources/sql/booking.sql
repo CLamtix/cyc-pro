@@ -409,3 +409,9 @@ DEALLOCATE PREPARE stmt;
 -- ('房间删除', 'booking:merchant-room:delete', 3, 3, <房间管理菜单ID>, '', '', '', 0);
 -- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
 -- VALUES ('订单管理', 'booking:merchant-order:query', 2, 3, <上一级ID>, 'order', 'ep:list', 'booking/order/index', 0);
+-- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status) VALUES
+-- ('代客开闸', 'booking:merchant-order:power', 3, 1, <订单管理菜单ID>, '', '', '', 0);
+-- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
+-- VALUES ('设备管理', 'booking:merchant-device:query', 2, 4, <上一级ID>, 'device', 'ep:cpu', 'booking/device/index', 0);
+-- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status) VALUES
+-- ('设备登记', 'booking:merchant-device:create', 3, 1, <设备管理菜单ID>, '', '', '', 0);

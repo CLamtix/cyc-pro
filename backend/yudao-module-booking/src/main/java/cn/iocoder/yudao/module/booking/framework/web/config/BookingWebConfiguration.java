@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.booking.framework.web.config;
 
+import cn.iocoder.yudao.module.booking.framework.config.BookingIotProperties;
 import cn.iocoder.yudao.module.booking.framework.config.BookingOrderProperties;
 import cn.iocoder.yudao.module.booking.framework.config.BookingWxPayProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -16,6 +17,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @Configuration
 @EnableScheduling
 @EnableAsync
-@EnableConfigurationProperties({BookingOrderProperties.class, BookingWxPayProperties.class})
+@EnableConfigurationProperties({BookingOrderProperties.class, BookingWxPayProperties.class, BookingIotProperties.class})
 public class BookingWebConfiguration {
 }

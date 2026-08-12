@@ -1,5 +1,5 @@
 <template>
-  <!-- 企业管理：订单只读列表（开闸见后续批次） -->
+  <!-- 企业管理：订单列表、代客开闸/关闸 -->
   <ContentWrap>
     <el-form
       class="-mb-15px"
@@ -53,15 +53,36 @@
           <el-tag :type="statusTag(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag>
         </template>
       </el-table-column>
+      <el-table-column label="电闸" align="center" prop="powerStatus" width="90">
+        <template #default="scope">
+          {{ powerLabel(scope.row.powerStatus) }}
+        </template>
+      </el-table-column>
       <el-table-column label="支付" align="center" prop="payStatus" width="100">
         <template #default="scope">
           {{ payLabel(scope.row.payStatus) }}
         </template>
       </el-table-column>
       <el-table-column label="创建时间" align="center" prop="createTime" min-width="170" />
-      <el-table-column label="操作" align="center" width="100" fixed="right">
+      <el-table-column label="操作" align="center" width="200" fixed="right">
         <template #default="scope">
           <el-button link type="primary" @click="openDetail(scope.row.id)">详情</el-button>
+          <el-button
+            v-if="canPowerOn(scope.row)"
+            link
+            type="success"
+            @click="handlePower(scope.row.id, true)"
+          >
+            开闸
+          </el-button>
+          <el-button
+            v-if="canPowerOff(scope.row)"
+            link
+            type="warning"
+            @click="handlePower(scope.row.id, false)"
+          >
+            关闸
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -86,23 +107,34 @@
         {{ fenToYuan(detail.payAmountFen) }} 元
       </el-descriptions-item>
       <el-descriptions-item label="状态">{{ statusLabel(detail.status) }}</el-descriptions-item>
+      <el-descriptions-item label="电闸">{{ powerLabel(detail.powerStatus) }}</el-descriptions-item>
       <el-descriptions-item label="支付状态">{{ payLabel(detail.payStatus) }}</el-descriptions-item>
       <el-descriptions-item label="联系手机">{{ detail.contactMobile || '-' }}</el-descriptions-item>
       <el-descriptions-item label="支付截止">{{ detail.payExpireAt || '-' }}</el-descriptions-item>
       <el-descriptions-item label="支付时间">{{ detail.paidAt || '-' }}</el-descriptions-item>
       <el-descriptions-item label="备注">{{ detail.remark || '-' }}</el-descriptions-item>
     </el-descriptions>
+    <div v-if="detail" class="mt-16px flex justify-end">
+      <el-button v-if="canPowerOn(detail)" type="success" @click="handlePower(detail.id, true)">
+        开闸
+      </el-button>
+      <el-button v-if="canPowerOff(detail)" type="warning" @click="handlePower(detail.id, false)">
+        关闸
+      </el-button>
+    </div>
   </el-drawer>
 </template>
 
 <script lang="ts" setup>
 /**
- * 企业管理：订单只读列表与详情
+ * 企业管理：订单列表、详情、代客开闸/关闸
  */
+import { ElMessageBox } from 'element-plus'
 import * as OrderApi from '@/api/booking/order'
 
 defineOptions({ name: 'BookingMerchantOrder' })
 
+const message = useMessage()
 const loading = ref(false)
 const total = ref(0)
 const list = ref<OrderApi.MerchantOrderVO[]>([])
@@ -145,6 +177,21 @@ const payLabel = (status?: string) => {
   return map[status || ''] || status || '-'
 }
 
+const powerLabel = (status?: string) => {
+  const map: Record<string, string> = { UNKNOWN: '未知', ON: '已通电', OFF: '已断电' }
+  return map[status || ''] || status || '-'
+}
+
+const canPowerOn = (row?: OrderApi.MerchantOrderVO) => {
+  if (!row) return false
+  return (row.status === 'PAID' || row.status === 'IN_USE') && row.powerStatus !== 'ON'
+}
+
+const canPowerOff = (row?: OrderApi.MerchantOrderVO) => {
+  if (!row) return false
+  return row.powerStatus === 'ON' || row.status === 'IN_USE'
+}
+
 const fenToYuan = (fen?: number) => ((fen || 0) / 100).toFixed(2)
 
 const formatRange = (start?: string, end?: string) => {
@@ -177,6 +224,32 @@ const openDetail = async (id?: number) => {
   if (!id) return
   detail.value = await OrderApi.getMerchantOrder(id)
   detailVisible.value = true
+}
+
+const handlePower = async (id?: number, on?: boolean) => {
+  if (!id) return
+  try {
+    const { value } = await ElMessageBox.prompt(
+      on ? '确认代客开闸？请填写原因' : '确认强制关闸？请填写原因',
+      on ? '代客开闸' : '强制关闸',
+      {
+        confirmButtonText: '确认',
+        cancelButtonText: '取消',
+        inputPlaceholder: '原因（必填）',
+        inputValidator: (v) => (!!v && v.trim().length > 0) || '请填写原因'
+      }
+    )
+    if (on) {
+      await OrderApi.powerOnMerchantOrder({ orderId: id, reason: value })
+    } else {
+      await OrderApi.powerOffMerchantOrder({ orderId: id, reason: value })
+    }
+    message.success('已提交')
+    await getList()
+    if (detailVisible.value && detail.value?.id === id) {
+      detail.value = await OrderApi.getMerchantOrder(id)
+    }
+  } catch {}
 }
 
 onMounted(() => {

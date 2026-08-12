@@ -35,3 +35,13 @@ export const getMerchantOrderPage = (params: PageParam) => {
 export const getMerchantOrder = (id: number) => {
   return request.get<MerchantOrderVO>({ url: '/booking/merchant/orders/get', params: { id } })
 }
+
+/** 代客开闸 */
+export const powerOnMerchantOrder = (data: { orderId: number; reason?: string }) => {
+  return request.post({ url: '/booking/merchant/orders/power-on', data })
+}
+
+/** 强制关闸 */
+export const powerOffMerchantOrder = (data: { orderId: number; reason?: string }) => {
+  return request.post({ url: '/booking/merchant/orders/power-off', data })
+}

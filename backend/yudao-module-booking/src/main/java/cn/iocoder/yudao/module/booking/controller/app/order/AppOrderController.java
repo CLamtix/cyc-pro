@@ -6,8 +6,10 @@ import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCancelReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCreateReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCreateRespVO;
+import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderFinishReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderPageReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderRespVO;
+import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderStartReqVO;
 import cn.iocoder.yudao.module.booking.service.order.OrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -26,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 /**
- * C 端 - 预约订单：创建、列表、详情、取消
+ * C 端 - 预约订单：创建、列表、详情、取消、开闸、结束
  */
 @Tag(name = "用户 App - 订单")
 @RestController
@@ -63,6 +65,20 @@ public class AppOrderController {
     @Operation(summary = "取消待支付订单")
     public CommonResult<Boolean> cancel(@Valid @RequestBody AppOrderCancelReqVO reqVO) {
         orderService.cancel(reqVO);
+        return success(true);
+    }
+
+    @PostMapping("/start")
+    @Operation(summary = "开始使用/开闸")
+    public CommonResult<Boolean> start(@Valid @RequestBody AppOrderStartReqVO reqVO) {
+        orderService.start(reqVO.getOrderId());
+        return success(true);
+    }
+
+    @PostMapping("/finish")
+    @Operation(summary = "提前结束")
+    public CommonResult<Boolean> finish(@Valid @RequestBody AppOrderFinishReqVO reqVO) {
+        orderService.finish(reqVO.getOrderId());
         return success(true);
     }
 

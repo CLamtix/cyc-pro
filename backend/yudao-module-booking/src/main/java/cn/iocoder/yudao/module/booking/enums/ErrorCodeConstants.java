@@ -9,6 +9,9 @@ import cn.iocoder.yudao.framework.common.exception.ErrorCode;
  */
 public interface ErrorCodeConstants {
 
+    // ========== 通用 10000–10999 ==========
+    ErrorCode SIGNATURE_INVALID = new ErrorCode(10_004, "签名错误");
+
     // ========== 租户 / 开业 20000–20999 ==========
     ErrorCode TENANT_NOT_EXISTS = new ErrorCode(20_001, "企业不存在");
     ErrorCode TENANT_NOT_OPEN = new ErrorCode(20_002, "企业未开业");

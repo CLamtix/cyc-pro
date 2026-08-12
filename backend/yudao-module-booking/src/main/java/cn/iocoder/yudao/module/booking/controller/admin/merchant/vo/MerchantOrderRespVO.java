@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
- * 管理端 - 企业订单 Response VO（只读）
+ * 管理端 - 企业订单 Response VO
  */
 @Schema(description = "管理端 - 企业订单 Response VO")
 @Data

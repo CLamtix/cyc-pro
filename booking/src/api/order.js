@@ -1,5 +1,5 @@
 /**
- * 订单：创建、列表、详情、取消
+ * 订单：创建、列表、详情、取消、开闸、结束
  */
 import { get, post } from '@/utils/request'
 
@@ -52,4 +52,22 @@ export function getOrder(id) {
  */
 export function cancelOrder(id, reason) {
   return post('/app-api/booking/orders/cancel', { id, reason })
+}
+
+/**
+ * 开始使用 / 开闸
+ *
+ * @param {number|string} orderId 订单编号
+ */
+export function startOrder(orderId) {
+  return post('/app-api/booking/orders/start', { orderId })
+}
+
+/**
+ * 提前结束 / 关闸
+ *
+ * @param {number|string} orderId 订单编号
+ */
+export function finishOrder(orderId) {
+  return post('/app-api/booking/orders/finish', { orderId })
 }

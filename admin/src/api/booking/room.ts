@@ -77,3 +77,8 @@ export const updateMerchantRoomImages = (id: number, imageUrls: string[]) => {
     data: { id, imageUrls }
   })
 }
+
+/** 绑定电闸到房间 */
+export const bindMerchantRoomDevice = (roomId: number, deviceId: number) => {
+  return request.post({ url: '/booking/merchant/rooms/bind-device', data: { roomId, deviceId } })
+}

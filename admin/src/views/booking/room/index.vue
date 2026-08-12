@@ -60,9 +60,10 @@
         </template>
       </el-table-column>
       <el-table-column label="排序" align="center" prop="sortNo" width="80" />
-      <el-table-column label="操作" align="center" width="240" fixed="right">
+      <el-table-column label="操作" align="center" width="300" fixed="right">
         <template #default="scope">
           <el-button link type="primary" @click="openForm('update', scope.row.id)">编辑</el-button>
+          <el-button link type="primary" @click="openBind(scope.row)">绑定电闸</el-button>
           <el-button
             v-if="scope.row.status !== 'ON_SHELF'"
             link
@@ -99,13 +100,30 @@
   </ContentWrap>
 
   <RoomForm ref="formRef" @success="getList" />
+
+  <Dialog v-model="bindVisible" title="绑定电闸" width="420px">
+    <el-form :model="bindForm" label-width="88px">
+      <el-form-item label="房间">{{ bindRoomName }}</el-form-item>
+      <el-form-item label="设备 SN" required>
+        <el-input v-model="bindForm.deviceSn" placeholder="设备序列号" maxlength="64" />
+      </el-form-item>
+      <el-form-item label="设备名称">
+        <el-input v-model="bindForm.deviceName" placeholder="可选" maxlength="64" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="bindVisible = false">取消</el-button>
+      <el-button type="primary" :loading="bindLoading" @click="submitBind">绑定</el-button>
+    </template>
+  </Dialog>
 </template>
 
 <script lang="ts" setup>
 /**
- * 企业管理：房间列表、上下架
+ * 企业管理：房间列表、上下架、绑定电闸
  */
 import * as RoomApi from '@/api/booking/room'
+import * as DeviceApi from '@/api/booking/device'
 import RoomForm from './RoomForm.vue'
 
 defineOptions({ name: 'BookingMerchantRoom' })
@@ -175,6 +193,45 @@ const handleDelete = async (id: number) => {
     message.success('删除成功')
     await getList()
   } catch {}
+}
+
+const bindVisible = ref(false)
+const bindLoading = ref(false)
+const bindRoomId = ref<number>()
+const bindRoomName = ref('')
+const bindForm = reactive({
+  deviceSn: '',
+  deviceName: ''
+})
+
+const openBind = (row: RoomApi.MerchantRoomVO) => {
+  bindRoomId.value = row.id
+  bindRoomName.value = row.name || ''
+  bindForm.deviceSn = ''
+  bindForm.deviceName = ''
+  bindVisible.value = true
+}
+
+const submitBind = async () => {
+  if (!bindRoomId.value || !bindForm.deviceSn.trim()) {
+    message.warning('请填写设备序列号')
+    return
+  }
+  bindLoading.value = true
+  try {
+    // 1. 登记设备（同 SN 幂等）
+    const deviceId = await DeviceApi.createMerchantDevice({
+      deviceSn: bindForm.deviceSn.trim(),
+      deviceName: bindForm.deviceName.trim() || undefined,
+      gatewayType: 'HTTP'
+    })
+    // 2. 绑定到房间
+    await RoomApi.bindMerchantRoomDevice(bindRoomId.value, deviceId)
+    message.success('绑定成功')
+    bindVisible.value = false
+  } finally {
+    bindLoading.value = false
+  }
 }
 
 onMounted(() => {

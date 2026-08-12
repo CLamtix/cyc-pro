@@ -11,7 +11,7 @@ import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderRespVO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.order.OrderDO;
 
 /**
- * 订单服务：创建、取消、超时关单、查询
+ * 订单服务：创建、取消、超时关单、开闸/关闸
  */
 public interface OrderService {
 
@@ -84,5 +84,49 @@ public interface OrderService {
      * @return 订单
      */
     OrderDO getRequired(Long id);
+
+    /**
+     * C 端开始使用 / 开闸（本人、PAID、有效时段）
+     *
+     * @param orderId 订单编号
+     */
+    void start(Long orderId);
+
+    /**
+     * C 端提前结束 / 关闸
+     *
+     * @param orderId 订单编号
+     */
+    void finish(Long orderId);
+
+    /**
+     * 商家代客开闸
+     *
+     * @param orderId 订单编号
+     * @param reason  原因
+     */
+    void merchantPowerOn(Long orderId, String reason);
+
+    /**
+     * 商家强制关闸（不结束订单）
+     *
+     * @param orderId 订单编号
+     * @param reason  原因
+     */
+    void merchantPowerOff(Long orderId, String reason);
+
+    /**
+     * 定时自动开闸：PAID 且已到 startAt
+     *
+     * @param orderId 订单编号
+     */
+    void autoPowerOn(Long orderId);
+
+    /**
+     * 定时自动完成：已过 endAt 的 PAID / IN_USE
+     *
+     * @param orderId 订单编号
+     */
+    void autoComplete(Long orderId);
 
 }

@@ -204,3 +204,10 @@ booking:
     mch-id: # 可空，下单优先用租户 wxMchId
     notify-url: http://127.0.0.1:48080/app-api/booking/payments/wx/notify
     refund-notify-url: http://127.0.0.1:48080/app-api/booking/payments/wx/refund-notify
+  iot:
+    mock: true
+    mock-auto-ack: true
+    http-base-url:
+    callback-secret: dev-iot-secret
+    max-retry: 3
+    sent-timeout-seconds: 60

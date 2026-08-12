@@ -9,7 +9,7 @@ import lombok.*;
 import java.math.BigDecimal;
 
 /**
- * 房间 DO：企业主页摘要与开业校验用
+ * 房间 DO
  */
 @TableName("rb_room")
 @KeySequence("rb_room_seq")

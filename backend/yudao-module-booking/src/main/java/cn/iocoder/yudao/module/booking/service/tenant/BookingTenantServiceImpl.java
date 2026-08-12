@@ -17,6 +17,7 @@ import cn.iocoder.yudao.module.booking.dal.mysql.room.RoomMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.room.RoomPriceRuleMapper;
 import cn.iocoder.yudao.module.booking.enums.BookingStatusEnum;
 import cn.iocoder.yudao.module.booking.enums.RoomStatusEnum;
+import cn.iocoder.yudao.module.booking.service.room.RoomTagUtils;
 import cn.iocoder.yudao.module.booking.service.tenant.event.TenantOpenedEvent;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import cn.iocoder.yudao.module.system.dal.mysql.tenant.TenantMapper;
@@ -278,7 +279,7 @@ public class BookingTenantServiceImpl implements BookingTenantService {
                 summary.setCoverUrl(room.getCoverUrl());
                 summary.setCapacity(room.getCapacity());
                 summary.setStartingPriceFen(startingPriceMap.getOrDefault(room.getId(), 0));
-                summary.setTags(parseTags(room.getTags()));
+                summary.setTags(RoomTagUtils.parseTags(room.getTags()));
                 list.add(summary);
             }
             return list;
@@ -304,27 +305,6 @@ public class BookingTenantServiceImpl implements BookingTenantService {
             map.merge(rule.getRoomId(), rule.getPriceFen(), Math::min);
         }
         return map;
-    }
-
-    /**
-     * 解析标签字符串
-     *
-     * @param tags 逗号分隔或 JSON 数组
-     * @return 标签列表
-     */
-    private List<String> parseTags(String tags) {
-        if (StrUtil.isBlank(tags)) {
-            return Collections.emptyList();
-        }
-        String trimmed = tags.trim();
-        if (trimmed.startsWith("[")) {
-            List<String> list = JsonUtils.parseArray(trimmed, String.class);
-            return list != null ? list : Collections.emptyList();
-        }
-        return Arrays.stream(trimmed.split(","))
-                .map(String::trim)
-                .filter(StrUtil::isNotBlank)
-                .collect(Collectors.toList());
     }
 
 }

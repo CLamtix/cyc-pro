@@ -6,8 +6,10 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 
+import java.time.LocalTime;
+
 /**
- * 房间价格规则 DO：用于计算起价
+ * 房间价格规则 DO
  */
 @TableName("rb_room_price_rule")
 @KeySequence("rb_room_price_rule_seq")
@@ -27,6 +29,12 @@ public class RoomPriceRuleDO extends TenantBaseDO {
     private String ruleType;
     /** 适用日类型 */
     private String dayType;
+    /** 规则开始时刻 */
+    private LocalTime startTime;
+    /** 规则结束时刻 */
+    private LocalTime endTime;
+    /** 时长（分钟） */
+    private Integer durationMinutes;
     /** 价格（分） */
     private Integer priceFen;
     /** 会员价（分） */

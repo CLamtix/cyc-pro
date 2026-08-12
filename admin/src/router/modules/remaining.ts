@@ -229,6 +229,16 @@ const remainingRouter: AppRouteRecordRaw[] = [
           icon: 'ep:shop',
           noCache: true
         }
+      },
+      {
+        path: 'room',
+        component: () => import('@/views/booking/room/index.vue'),
+        name: 'BookingMerchantRoom',
+        meta: {
+          title: '房间管理',
+          icon: 'ep:house',
+          noCache: true
+        }
       }
     ]
   },

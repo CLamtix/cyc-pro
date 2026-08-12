@@ -22,6 +22,9 @@ public interface ErrorCodeConstants {
     ErrorCode ROOM_NOT_ON_SALE = new ErrorCode(21_002, "房间未上架");
     ErrorCode SLOT_NOT_AVAILABLE = new ErrorCode(21_003, "时段不可预约");
     ErrorCode INVENTORY_LOCK_FAILED = new ErrorCode(21_004, "库存锁定失败");
+    ErrorCode ROOM_STATUS_NOT_ALLOWED = new ErrorCode(21_005, "房间状态不允许：{}");
+    ErrorCode ROOM_HAS_ACTIVE_BUSY = new ErrorCode(21_006, "房间存在占用记录，无法删除");
+    ErrorCode ROOM_PRICE_RULE_REQUIRED = new ErrorCode(21_007, "上架前请配置价格规则");
 
     // ========== 订单 22000–22999 ==========
     ErrorCode ORDER_NOT_EXISTS = new ErrorCode(22_001, "订单不存在");

@@ -19,6 +19,13 @@
         "navigationBarTitleText": "企业主页",
         "navigationStyle": "custom"
       }
+    },
+    {
+      "path": "pages/room/detail",
+      "style": {
+        "navigationBarTitleText": "房间详情",
+        "navigationStyle": "custom"
+      }
     }
   ],
   "globalStyle": {

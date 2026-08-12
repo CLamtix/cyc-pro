@@ -386,3 +386,9 @@ CREATE TABLE IF NOT EXISTS `rb_idempotent` (
 -- ('企业资料更新', 'booking:merchant-tenant:update', 3, 1, <企业信息菜单ID>, '', '', '', 0),
 -- ('企业开业', 'booking:merchant-tenant:open', 3, 2, <企业信息菜单ID>, '', '', '', 0),
 -- ('企业歇业', 'booking:merchant-tenant:close', 3, 3, <企业信息菜单ID>, '', '', '', 0);
+-- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
+-- VALUES ('房间管理', 'booking:merchant-room:query', 2, 2, <上一级ID>, 'room', 'ep:house', 'booking/room/index', 0);
+-- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status) VALUES
+-- ('房间创建', 'booking:merchant-room:create', 3, 1, <房间管理菜单ID>, '', '', '', 0),
+-- ('房间更新', 'booking:merchant-room:update', 3, 2, <房间管理菜单ID>, '', '', '', 0),
+-- ('房间删除', 'booking:merchant-room:delete', 3, 3, <房间管理菜单ID>, '', '', '', 0);

@@ -138,7 +138,7 @@ export default {
       }
     },
     onRoomTap(room) {
-      uni.showToast({ title: `房间 ${room.name}（下批开放详情）`, icon: 'none' })
+      uni.navigateTo({ url: `/pages/room/detail?id=${room.id}` })
     },
   },
 }

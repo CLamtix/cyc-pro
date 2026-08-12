@@ -35,6 +35,8 @@ import cn.iocoder.yudao.module.booking.event.OrderStartedEvent;
 import cn.iocoder.yudao.module.booking.framework.config.BookingOrderProperties;
 import cn.iocoder.yudao.module.booking.service.idempotent.IdempotentService;
 import cn.iocoder.yudao.module.booking.service.iot.IotService;
+import cn.iocoder.yudao.module.booking.service.member.BookingMemberService;
+import cn.iocoder.yudao.module.booking.service.point.PointService;
 import cn.iocoder.yudao.module.booking.service.room.RoomLockService;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
 import cn.iocoder.yudao.module.booking.util.BookingDateTimes;
@@ -102,6 +104,10 @@ public class OrderServiceImpl implements OrderService {
     @Resource
     private IotService iotService;
     @Resource
+    private BookingMemberService bookingMemberService;
+    @Resource
+    private PointService pointService;
+    @Resource
     private StringRedisTemplate stringRedisTemplate;
     @Resource
     private ApplicationEventPublisher eventPublisher;
@@ -122,9 +128,6 @@ public class OrderServiceImpl implements OrderService {
         LocalDateTime endAt = BookingDateTimes.parse(reqVO.getEndAt());
         if (startAt == null || endAt == null || !endAt.isAfter(startAt) || !startAt.isAfter(LocalDateTime.now())) {
             throw exception(SLOT_NOT_AVAILABLE);
-        }
-        if (reqVO.getPointDeduct() != null && reqVO.getPointDeduct() > 0) {
-            log.info("[create][本批忽略积分抵扣 userId={} pointDeduct={}]", userId, reqVO.getPointDeduct());
         }
         AppOrderCreateRespVO[] holder = new AppOrderCreateRespVO[1];
         TenantUtils.execute(tenant.getId(), () ->
@@ -411,7 +414,13 @@ public class OrderServiceImpl implements OrderService {
         if (CollUtil.isNotEmpty(roomBusyMapper.selectOverlap(room.getId(), startAt, endAt))) {
             throw exception(SLOT_NOT_AVAILABLE);
         }
-        OrderPriceCalculator.PriceResult price = orderPriceCalculator.calculate(room.getId(), startAt, endAt);
+        // 3.1 静默开会员 + 会员折扣算价
+        bookingMemberService.ensureMember(reqVO.getTenantCode(), userId);
+        OrderPriceCalculator.PriceResult price = orderPriceCalculator.calculate(room.getId(), startAt, endAt, userId);
+        // 3.2 积分抵扣预览
+        PointService.DeductPreview deduct = pointService.previewDeduct(userId, price.getPayAmountFen(), reqVO.getPointDeduct());
+        price.setPointDeductFen(deduct.getDeductFen());
+        price.setPayAmountFen(price.getPayAmountFen() - deduct.getDeductFen());
         LocalDateTime payExpireAt = LocalDateTime.now().plusMinutes(bookingOrderProperties.getPayExpireMinutes());
         // 4. 写 order(CREATED) 与 pay_expire_at
         OrderDO order = new OrderDO();
@@ -440,6 +449,10 @@ public class OrderServiceImpl implements OrderService {
         busy.setOrderId(order.getId());
         busy.setStatus(RoomBusyStatusEnum.HOLD.getStatus());
         roomBusyMapper.insert(busy);
+        // 6. 预扣积分
+        if (deduct.getPoints() > 0) {
+            pointService.freezeOnCreate(userId, order.getId(), deduct.getPoints());
+        }
         if (price.getPayAmountFen() <= 0) {
             doConfirmPaid(order.getId());
         }
@@ -470,6 +483,8 @@ public class OrderServiceImpl implements OrderService {
         update.setPaidAt(LocalDateTime.now());
         orderMapper.updateById(update);
         roomBusyMapper.updateStatusByOrderId(order.getId(), RoomBusyStatusEnum.CONFIRMED.getStatus());
+        // 确认预扣积分
+        pointService.confirmDeduct(order.getId());
         eventPublisher.publishEvent(new OrderPaidEvent(this, order.getId(), order.getTenantId(), order.getUserId()));
     }
 
@@ -504,6 +519,7 @@ public class OrderServiceImpl implements OrderService {
             update.setCancelReason(reason);
             orderMapper.updateById(update);
             roomBusyMapper.updateStatusByOrderId(orderId, RoomBusyStatusEnum.RELEASED.getStatus());
+            pointService.rollbackDeduct(orderId);
             PaymentDO payment = paymentMapper.selectByOrderId(orderId);
             if (payment != null && PaymentStatusEnum.INIT.getStatus().equals(payment.getStatus())) {
                 PaymentDO payUpdate = new PaymentDO();

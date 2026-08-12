@@ -7,16 +7,12 @@ import cn.iocoder.yudao.framework.common.biz.system.oauth2.dto.OAuth2AccessToken
 import cn.iocoder.yudao.framework.common.biz.system.oauth2.dto.OAuth2AccessTokenRespDTO;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
-import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.booking.controller.app.auth.vo.AppAuthLoginRespVO;
 import cn.iocoder.yudao.module.booking.controller.app.auth.vo.AppAuthWxLoginReqVO;
-import cn.iocoder.yudao.module.booking.dal.dataobject.member.MemberDO;
-import cn.iocoder.yudao.module.booking.dal.mysql.member.MemberMapper;
-import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
+import cn.iocoder.yudao.module.booking.service.member.BookingMemberService;
 import cn.iocoder.yudao.module.system.api.social.SocialUserApi;
 import cn.iocoder.yudao.module.system.api.social.dto.SocialUserBindReqDTO;
 import cn.iocoder.yudao.module.system.api.social.dto.SocialUserRespDTO;
-import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import cn.iocoder.yudao.module.system.enums.oauth2.OAuth2ClientConstants;
 import cn.iocoder.yudao.module.system.enums.social.SocialTypeEnum;
 import jakarta.annotation.Resource;
@@ -29,7 +25,6 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.TENANT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.WX_LOGIN_FAILED;
 
 /**
@@ -48,9 +43,7 @@ public class BookingAuthServiceImpl implements BookingAuthService {
     @Resource
     private OAuth2TokenCommonApi oauth2TokenApi;
     @Resource
-    private BookingTenantService bookingTenantService;
-    @Resource
-    private MemberMapper memberMapper;
+    private BookingMemberService bookingMemberService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -82,9 +75,9 @@ public class BookingAuthServiceImpl implements BookingAuthService {
                     reqVO.getCode(),
                     state));
         }
-        // 3. 可选：按 tenantCode 静默开会员
+        // 3. 可选：按 tenantCode 静默开会员与积分账户
         if (StrUtil.isNotBlank(reqVO.getTenantCode())) {
-            ensureMember(reqVO.getTenantCode(), userId);
+            bookingMemberService.ensureMember(reqVO.getTenantCode(), userId);
         }
         // 4. 签发 Token
         OAuth2AccessTokenCreateReqDTO tokenReq = new OAuth2AccessTokenCreateReqDTO();
@@ -124,31 +117,6 @@ public class BookingAuthServiceImpl implements BookingAuthService {
                 UserTypeEnum.MEMBER.getValue(), userId,
                 SocialTypeEnum.WECHAT_MINI_PROGRAM.getType());
         return buildUserInfo(userId, socialUser);
-    }
-
-    /**
-     * 静默确保 rb_member 存在
-     *
-     * @param tenantCode 企业 code
-     * @param userId     C 端用户编号
-     */
-    private void ensureMember(String tenantCode, Long userId) {
-        TenantDO tenant = bookingTenantService.getByTenantCode(tenantCode);
-        if (tenant == null) {
-            throw exception(TENANT_NOT_EXISTS);
-        }
-        TenantUtils.execute(tenant.getId(), () -> {
-            MemberDO exists = memberMapper.selectByTenantIdAndUserId(tenant.getId(), userId);
-            if (exists != null) {
-                return;
-            }
-            MemberDO member = new MemberDO();
-            member.setTenantId(tenant.getId());
-            member.setUserId(userId);
-            member.setStatus("ENABLE");
-            member.setJoinedAt(LocalDateTime.now());
-            memberMapper.insert(member);
-        });
     }
 
     /**

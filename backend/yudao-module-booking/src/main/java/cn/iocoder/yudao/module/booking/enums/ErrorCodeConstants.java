@@ -47,6 +47,7 @@ public interface ErrorCodeConstants {
     ErrorCode MEMBER_NOT_AVAILABLE = new ErrorCode(24_001, "会员不可用");
     ErrorCode POINT_NOT_ENOUGH = new ErrorCode(24_002, "积分不足");
     ErrorCode POINT_DEDUCT_EXCEED_LIMIT = new ErrorCode(24_003, "积分抵扣超限");
+    ErrorCode POINT_ADJUST_INVALID = new ErrorCode(24_004, "调账数量不能为 0");
 
     // ========== 短信 25000–25999 ==========
     ErrorCode SMS_CODE_ERROR = new ErrorCode(25_001, "验证码错误");

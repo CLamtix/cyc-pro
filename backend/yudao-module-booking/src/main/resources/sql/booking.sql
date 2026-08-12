@@ -258,6 +258,7 @@ CREATE TABLE IF NOT EXISTS `rb_point_ledger` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_tenant_biz` (`tenant_id`, `biz_type`, `biz_id`) USING BTREE,
   INDEX `idx_account` (`account_id`, `create_time`) USING BTREE,
   INDEX `idx_user` (`tenant_id`, `user_id`, `create_time`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '积分流水';
@@ -415,3 +416,17 @@ DEALLOCATE PREPARE stmt;
 -- VALUES ('设备管理', 'booking:merchant-device:query', 2, 4, <上一级ID>, 'device', 'ep:cpu', 'booking/device/index', 0);
 -- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status) VALUES
 -- ('设备登记', 'booking:merchant-device:create', 3, 1, <设备管理菜单ID>, '', '', '', 0);
+-- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
+-- VALUES ('积分调账', 'booking:merchant-point:adjust', 2, 5, <上一级ID>, 'point', 'ep:coin', 'booking/point/index', 0);
+
+-- 07: 已有库补流水唯一索引（新建库 CREATE 已含 uk_tenant_biz）
+SET @exist := (
+  SELECT COUNT(1) FROM information_schema.statistics
+  WHERE table_schema = DATABASE() AND table_name = 'rb_point_ledger' AND index_name = 'uk_tenant_biz'
+);
+SET @sqlstmt := IF(@exist = 0,
+  'ALTER TABLE `rb_point_ledger` ADD UNIQUE INDEX `uk_tenant_biz` (`tenant_id`, `biz_type`, `biz_id`)',
+  'SELECT 1');
+PREPARE stmt FROM @sqlstmt;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;

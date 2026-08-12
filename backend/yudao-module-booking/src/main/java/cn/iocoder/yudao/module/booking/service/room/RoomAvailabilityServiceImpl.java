@@ -101,7 +101,9 @@ public class RoomAvailabilityServiceImpl implements RoomAvailabilityService {
             AppRoomAvailabilityRespVO.Slot slot = new AppRoomAvailabilityRespVO.Slot();
             slot.setStartAt(formatOffset(cursor));
             slot.setEndAt(formatOffset(slotEnd));
-            slot.setPriceFen(roomPriceService.matchPriceFen(rules, cursor, slotEnd));
+            RoomPriceRuleDO matched = roomPriceService.matchRule(rules, cursor, slotEnd);
+            slot.setPriceFen(matched != null && matched.getPriceFen() != null ? matched.getPriceFen() : 0);
+            slot.setMemberPriceFen(matched != null ? matched.getMemberPriceFen() : null);
             if (overlapsBusy(busyList, cursor, slotEnd)) {
                 slot.setStatus(RoomSlotStatusEnum.SOLD.getStatus());
             } else if (!cursor.isAfter(now)) {

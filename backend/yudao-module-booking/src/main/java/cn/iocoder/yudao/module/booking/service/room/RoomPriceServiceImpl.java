@@ -92,9 +92,9 @@ public class RoomPriceServiceImpl implements RoomPriceService {
     }
 
     @Override
-    public int matchPriceFen(List<RoomPriceRuleDO> rules, LocalDateTime startAt, LocalDateTime endAt) {
+    public RoomPriceRuleDO matchRule(List<RoomPriceRuleDO> rules, LocalDateTime startAt, LocalDateTime endAt) {
         if (CollUtil.isEmpty(rules) || startAt == null || endAt == null) {
-            return 0;
+            return null;
         }
         RoomPriceRuleDO matched = null;
         for (RoomPriceRuleDO rule : rules) {
@@ -111,6 +111,12 @@ public class RoomPriceServiceImpl implements RoomPriceService {
                 matched = rule;
             }
         }
+        return matched;
+    }
+
+    @Override
+    public int matchPriceFen(List<RoomPriceRuleDO> rules, LocalDateTime startAt, LocalDateTime endAt) {
+        RoomPriceRuleDO matched = matchRule(rules, startAt, endAt);
         return matched != null && matched.getPriceFen() != null ? matched.getPriceFen() : 0;
     }
 

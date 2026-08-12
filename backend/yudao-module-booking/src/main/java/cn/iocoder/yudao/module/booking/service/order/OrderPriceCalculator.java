@@ -1,7 +1,10 @@
 package cn.iocoder.yudao.module.booking.service.order;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
+import cn.iocoder.yudao.module.booking.dal.dataobject.member.MemberDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomPriceRuleDO;
+import cn.iocoder.yudao.module.booking.service.member.BookingMemberService;
 import cn.iocoder.yudao.module.booking.service.room.RoomPriceService;
 import jakarta.annotation.Resource;
 import lombok.Data;
@@ -16,16 +19,20 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.SLOT_NOT_AVAILABLE;
 
 /**
- * 订单算价：按时段切 slot 累加价格规则；会员折扣/积分抵扣本批为 0
+ * 订单算价：按时段切 slot 累加；会员价优先于等级折扣基点
  */
 @Component
 public class OrderPriceCalculator {
 
+    private static final int NO_DISCOUNT_BP = 10000;
+
     @Resource
     private RoomPriceService roomPriceService;
+    @Resource
+    private BookingMemberService bookingMemberService;
 
     /**
-     * 计算应付、实付、押金
+     * 计算原价（不含会员折扣）
      *
      * @param roomId  房间编号
      * @param startAt 开始
@@ -33,6 +40,19 @@ public class OrderPriceCalculator {
      * @return 价格结果
      */
     public PriceResult calculate(Long roomId, LocalDateTime startAt, LocalDateTime endAt) {
+        return calculate(roomId, startAt, endAt, null);
+    }
+
+    /**
+     * 计算应付、会员折扣、押金（积分抵扣由 PointService.previewDeduct 叠加）
+     *
+     * @param roomId  房间编号
+     * @param startAt 开始
+     * @param endAt   结束
+     * @param userId  C 端用户，可空
+     * @return 价格结果
+     */
+    public PriceResult calculate(Long roomId, LocalDateTime startAt, LocalDateTime endAt, Long userId) {
         // 1. 加载启用规则
         List<RoomPriceRuleDO> rules = roomPriceService.listEnableByRoomIds(Collections.singleton(roomId));
         if (CollUtil.isEmpty(rules)) {
@@ -43,31 +63,61 @@ public class OrderPriceCalculator {
         if (minutes <= 0 || minutes % slotMinutes != 0) {
             throw exception(SLOT_NOT_AVAILABLE);
         }
-        // 2. 按 slot 累加
+        // 2. 会员折扣
+        MemberDO member = userId == null ? null
+                : bookingMemberService.getUsable(TenantContextHolder.getTenantId(), userId);
+        int discountBp = bookingMemberService.resolveDiscountBp(member);
+        boolean memberOk = member != null;
+        // 3. 按 slot 累加原价与会员价
         int amountFen = 0;
+        int memberAmountFen = 0;
         int depositFen = 0;
         LocalDateTime cursor = startAt;
         while (cursor.isBefore(endAt)) {
             LocalDateTime slotEnd = cursor.plusMinutes(slotMinutes);
-            int fen = roomPriceService.matchPriceFen(rules, cursor, slotEnd);
-            if (fen <= 0) {
+            RoomPriceRuleDO rule = roomPriceService.matchRule(rules, cursor, slotEnd);
+            int listFen = rule != null && rule.getPriceFen() != null ? rule.getPriceFen() : 0;
+            if (listFen <= 0) {
                 throw exception(SLOT_NOT_AVAILABLE);
             }
-            amountFen += fen;
+            amountFen += listFen;
+            memberAmountFen += resolveMemberFen(rule, listFen, memberOk, discountBp);
             Integer slotDeposit = matchDepositFen(rules, cursor, slotEnd);
             if (slotDeposit != null && slotDeposit > depositFen) {
                 depositFen = slotDeposit;
             }
             cursor = slotEnd;
         }
-        // 3. 本批不计算会员折扣与积分
+        int discountFen = Math.max(amountFen - memberAmountFen, 0);
         PriceResult result = new PriceResult();
         result.setAmountFen(amountFen);
-        result.setDiscountFen(0);
+        result.setDiscountFen(discountFen);
         result.setPointDeductFen(0);
-        result.setPayAmountFen(amountFen);
+        result.setPayAmountFen(amountFen - discountFen);
         result.setDepositFen(depositFen);
         return result;
+    }
+
+    /**
+     * 会员时段价：规则会员价优先，否则按等级基点
+     *
+     * @param rule       命中规则
+     * @param listFen    原价
+     * @param memberOk   是否可用会员
+     * @param discountBp 折扣基点
+     * @return 会员应付分
+     */
+    private int resolveMemberFen(RoomPriceRuleDO rule, int listFen, boolean memberOk, int discountBp) {
+        if (!memberOk) {
+            return listFen;
+        }
+        if (rule != null && rule.getMemberPriceFen() != null && rule.getMemberPriceFen() > 0) {
+            return rule.getMemberPriceFen();
+        }
+        if (discountBp > 0 && discountBp < NO_DISCOUNT_BP) {
+            return (int) ((long) listFen * discountBp / NO_DISCOUNT_BP);
+        }
+        return listFen;
     }
 
     /**

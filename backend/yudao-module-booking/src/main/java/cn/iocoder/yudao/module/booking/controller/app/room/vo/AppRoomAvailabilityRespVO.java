@@ -33,6 +33,8 @@ public class AppRoomAvailabilityRespVO {
         private String status;
         @Schema(description = "价格（分）", example = "3000")
         private Integer priceFen;
+        @Schema(description = "会员价（分）")
+        private Integer memberPriceFen;
     }
 
 }

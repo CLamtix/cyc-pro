@@ -249,6 +249,16 @@ const remainingRouter: AppRouteRecordRaw[] = [
           icon: 'ep:list',
           noCache: true
         }
+      },
+      {
+        path: 'point',
+        component: () => import('@/views/booking/point/index.vue'),
+        name: 'BookingMerchantPoint',
+        meta: {
+          title: '积分调账',
+          icon: 'ep:coin',
+          noCache: true
+        }
       }
     ]
   },

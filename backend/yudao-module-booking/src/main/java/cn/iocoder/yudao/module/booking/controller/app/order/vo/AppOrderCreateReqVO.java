@@ -30,7 +30,7 @@ public class AppOrderCreateReqVO {
     @NotEmpty(message = "结束时间不能为空")
     private String endAt;
 
-    @Schema(description = "积分抵扣（本批忽略，07 批生效）", example = "100")
+    @Schema(description = "积分抵扣数量", example = "100")
     private Integer pointDeduct;
 
     @Schema(description = "联系手机", example = "13800138000")

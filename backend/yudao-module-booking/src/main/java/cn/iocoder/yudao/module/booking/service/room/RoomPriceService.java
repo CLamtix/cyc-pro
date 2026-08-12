@@ -46,6 +46,16 @@ public interface RoomPriceService {
     Map<Long, Integer> buildStartingPriceMap(Collection<Long> roomIds);
 
     /**
+     * 按优先级匹配时段规则
+     *
+     * @param rules   启用规则
+     * @param startAt 时段开始
+     * @param endAt   时段结束
+     * @return 命中规则，无匹配返回 null
+     */
+    RoomPriceRuleDO matchRule(List<RoomPriceRuleDO> rules, LocalDateTime startAt, LocalDateTime endAt);
+
+    /**
      * 按优先级匹配时段价格（分）
      *
      * @param rules   启用规则

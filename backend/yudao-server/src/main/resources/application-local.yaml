@@ -198,6 +198,10 @@ justauth:
 booking:
   order:
     pay-expire-minutes: 15
+  point:
+    fen-per-point: 1
+    max-deduct-bp: 10000
+    reward-fen-per-point: 100
   wx-pay:
     mock: true # 本地不请求微信；回调 POST 明文 {out_trade_no, transaction_id, trade_state, amount.total}
     app-id: ${wx.miniapp.appid}

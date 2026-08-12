@@ -1,0 +1,70 @@
+package cn.iocoder.yudao.module.booking.controller.app.room;
+
+import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
+import cn.iocoder.yudao.module.booking.controller.app.room.vo.AppRoomAvailabilityRespVO;
+import cn.iocoder.yudao.module.booking.controller.app.room.vo.AppRoomRespVO;
+import cn.iocoder.yudao.module.booking.service.room.RoomAvailabilityService;
+import cn.iocoder.yudao.module.booking.service.room.RoomService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.Resource;
+import jakarta.annotation.security.PermitAll;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+import java.util.List;
+
+import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+
+/**
+ * C 端 - 房间列表、详情、可约时段
+ */
+@Tag(name = "用户 App - 房间")
+@RestController
+@RequestMapping("/booking/rooms")
+@Validated
+public class AppRoomController {
+
+    @Resource
+    private RoomService roomService;
+    @Resource
+    private RoomAvailabilityService roomAvailabilityService;
+
+    @GetMapping
+    @PermitAll
+    @TenantIgnore
+    @Operation(summary = "上架房间列表")
+    @Parameter(name = "tenantCode", description = "企业 tenantCode", required = true)
+    public CommonResult<List<AppRoomRespVO>> list(@RequestParam("tenantCode") @NotEmpty String tenantCode) {
+        return success(roomService.getAppRoomList(tenantCode));
+    }
+
+    @GetMapping("/get")
+    @PermitAll
+    @TenantIgnore
+    @Operation(summary = "房间详情")
+    @Parameter(name = "id", description = "房间编号", required = true)
+    public CommonResult<AppRoomRespVO> get(@RequestParam("id") @NotNull Long id) {
+        return success(roomService.getAppRoom(id));
+    }
+
+    @GetMapping("/availability")
+    @PermitAll
+    @TenantIgnore
+    @Operation(summary = "某日可约时段")
+    public CommonResult<AppRoomAvailabilityRespVO> availability(
+            @RequestParam("roomId") @NotNull Long roomId,
+            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return success(roomAvailabilityService.getAvailability(roomId, date));
+    }
+
+}

@@ -1,0 +1,24 @@
+package cn.iocoder.yudao.module.booking.controller.admin.merchant.vo;
+
+import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
+
+/**
+ * 管理端 - 房间分页 Request VO
+ */
+@Schema(description = "管理端 - 房间分页 Request VO")
+@Data
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true)
+public class MerchantRoomPageReqVO extends PageParam {
+
+    @Schema(description = "房间名称", example = "阳光房")
+    private String name;
+
+    @Schema(description = "状态 DRAFT/ON_SHELF/OFF_SHELF", example = "ON_SHELF")
+    private String status;
+
+}

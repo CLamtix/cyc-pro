@@ -38,6 +38,7 @@
     <el-table v-loading="loading" :data="list">
       <el-table-column label="单号" align="center" prop="orderNo" min-width="160" />
       <el-table-column label="房间" align="center" prop="roomName" min-width="120" />
+      <el-table-column label="手机" align="center" prop="contactMobile" width="120" />
       <el-table-column label="时段" align="center" min-width="220">
         <template #default="scope">
           {{ formatRange(scope.row.startAt, scope.row.endAt) }}
@@ -71,6 +72,7 @@
             v-if="canPowerOn(scope.row)"
             link
             type="success"
+            v-hasPermi="['booking:merchant-order:power']"
             @click="handlePower(scope.row.id, true)"
           >
             开闸
@@ -79,6 +81,7 @@
             v-if="canPowerOff(scope.row)"
             link
             type="warning"
+            v-hasPermi="['booking:merchant-order:power']"
             @click="handlePower(scope.row.id, false)"
           >
             关闸
@@ -115,10 +118,20 @@
       <el-descriptions-item label="备注">{{ detail.remark || '-' }}</el-descriptions-item>
     </el-descriptions>
     <div v-if="detail" class="mt-16px flex justify-end">
-      <el-button v-if="canPowerOn(detail)" type="success" @click="handlePower(detail.id, true)">
+      <el-button
+        v-if="canPowerOn(detail)"
+        type="success"
+        v-hasPermi="['booking:merchant-order:power']"
+        @click="handlePower(detail.id, true)"
+      >
         开闸
       </el-button>
-      <el-button v-if="canPowerOff(detail)" type="warning" @click="handlePower(detail.id, false)">
+      <el-button
+        v-if="canPowerOff(detail)"
+        type="warning"
+        v-hasPermi="['booking:merchant-order:power']"
+        @click="handlePower(detail.id, false)"
+      >
         关闸
       </el-button>
     </div>
@@ -239,10 +252,11 @@ const handlePower = async (id?: number, on?: boolean) => {
         inputValidator: (v) => (!!v && v.trim().length > 0) || '请填写原因'
       }
     )
+    const reason = (value || '').trim()
     if (on) {
-      await OrderApi.powerOnMerchantOrder({ orderId: id, reason: value })
+      await OrderApi.powerOnMerchantOrder({ orderId: id, reason })
     } else {
-      await OrderApi.powerOffMerchantOrder({ orderId: id, reason: value })
+      await OrderApi.powerOffMerchantOrder({ orderId: id, reason })
     }
     message.success('已提交')
     await getList()

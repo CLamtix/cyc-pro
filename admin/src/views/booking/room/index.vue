@@ -27,7 +27,12 @@
       <el-form-item>
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" />搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" />重置</el-button>
-        <el-button type="primary" plain @click="openForm('create')">
+        <el-button
+          type="primary"
+          plain
+          v-hasPermi="['booking:merchant-room:create']"
+          @click="openForm('create')"
+        >
           <Icon icon="ep:plus" class="mr-5px" />新建
         </el-button>
       </el-form-item>
@@ -62,12 +67,27 @@
       <el-table-column label="排序" align="center" prop="sortNo" width="80" />
       <el-table-column label="操作" align="center" width="300" fixed="right">
         <template #default="scope">
-          <el-button link type="primary" @click="openForm('update', scope.row.id)">编辑</el-button>
-          <el-button link type="primary" @click="openBind(scope.row)">绑定电闸</el-button>
+          <el-button
+            link
+            type="primary"
+            v-hasPermi="['booking:merchant-room:update']"
+            @click="openForm('update', scope.row.id)"
+          >
+            编辑
+          </el-button>
+          <el-button
+            link
+            type="primary"
+            v-hasPermi="['booking:merchant-device:create']"
+            @click="openBind(scope.row)"
+          >
+            绑定电闸
+          </el-button>
           <el-button
             v-if="scope.row.status !== 'ON_SHELF'"
             link
             type="success"
+            v-hasPermi="['booking:merchant-room:update']"
             @click="handleStatus(scope.row.id, 'ON_SHELF')"
           >
             上架
@@ -76,6 +96,7 @@
             v-if="scope.row.status === 'ON_SHELF'"
             link
             type="warning"
+            v-hasPermi="['booking:merchant-room:update']"
             @click="handleStatus(scope.row.id, 'OFF_SHELF')"
           >
             下架
@@ -84,6 +105,7 @@
             v-if="scope.row.status !== 'ON_SHELF'"
             link
             type="danger"
+            v-hasPermi="['booking:merchant-room:delete']"
             @click="handleDelete(scope.row.id)"
           >
             删除

@@ -1,4 +1,5 @@
 import { Layout } from '@/utils/routerHelper'
+import bookingRouter from './booking'
 
 const { t } = useI18n()
 /**
@@ -210,68 +211,7 @@ const remainingRouter: AppRouteRecordRaw[] = [
       noTagsView: true
     }
   },
-  {
-    path: '/booking',
-    component: Layout,
-    name: 'Booking',
-    meta: {
-      title: '房间预约',
-      icon: 'ep:office-building',
-      alwaysShow: true
-    },
-    children: [
-      {
-        path: 'tenant',
-        component: () => import('@/views/booking/tenant/index.vue'),
-        name: 'BookingMerchantTenant',
-        meta: {
-          title: '企业信息',
-          icon: 'ep:shop',
-          noCache: true
-        }
-      },
-      {
-        path: 'room',
-        component: () => import('@/views/booking/room/index.vue'),
-        name: 'BookingMerchantRoom',
-        meta: {
-          title: '房间管理',
-          icon: 'ep:house',
-          noCache: true
-        }
-      },
-      {
-        path: 'order',
-        component: () => import('@/views/booking/order/index.vue'),
-        name: 'BookingMerchantOrder',
-        meta: {
-          title: '订单管理',
-          icon: 'ep:list',
-          noCache: true
-        }
-      },
-      {
-        path: 'point',
-        component: () => import('@/views/booking/point/index.vue'),
-        name: 'BookingMerchantPoint',
-        meta: {
-          title: '积分调账',
-          icon: 'ep:coin',
-          noCache: true
-        }
-      },
-      {
-        path: 'cs',
-        component: () => import('@/views/booking/cs/index.vue'),
-        name: 'BookingMerchantCs',
-        meta: {
-          title: '客服会话',
-          icon: 'ep:chat-dot-round',
-          noCache: true
-        }
-      }
-    ]
-  },
+  ...bookingRouter,
   {
     path: '/:pathMatch(.*)*',
     component: () => import('@/views/Error/404.vue'),

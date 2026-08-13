@@ -1,5 +1,8 @@
 package cn.iocoder.yudao.module.booking.service.member;
 
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantMemberPageReqVO;
+import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantMemberRespVO;
 import cn.iocoder.yudao.module.booking.controller.app.member.vo.AppMemberRespVO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.member.MemberDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.member.MemberLevelDO;
@@ -51,5 +54,13 @@ public interface BookingMemberService {
      * @return 基点
      */
     int resolveDiscountBp(MemberDO member);
+
+    /**
+     * 管理端本企业会员分页
+     *
+     * @param reqVO 筛选
+     * @return 分页
+     */
+    PageResult<MerchantMemberRespVO> getMerchantPage(MerchantMemberPageReqVO reqVO);
 
 }

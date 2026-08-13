@@ -30,7 +30,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="Logo" prop="logoUrl">
-        <el-input v-model="form.logoUrl" placeholder="图片 URL" />
+        <UploadImg v-model="form.logoUrl" height="96px" width="96px" />
       </el-form-item>
       <el-form-item label="地址" prop="address">
         <el-input v-model="form.address" maxlength="256" />
@@ -62,20 +62,23 @@
       <el-form-item label="客服开关">
         <el-switch v-model="homeConfig.csEnabled" />
       </el-form-item>
-      <el-form-item label="Banner（每行一条 URL）">
-        <el-input
-          v-model="bannersText"
-          type="textarea"
-          :rows="3"
-          placeholder="https://..."
-        />
+      <el-form-item label="Banner">
+        <UploadImgs v-model="homeConfig.banners" :limit="6" />
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" :loading="saving" @click="handleSave">保存资料</el-button>
+        <el-button
+          type="primary"
+          :loading="saving"
+          v-hasPermi="['booking:merchant-tenant:update']"
+          @click="handleSave"
+        >
+          保存资料
+        </el-button>
         <el-button
           type="success"
           :disabled="form.bookingStatus === 'OPEN'"
           :loading="opening"
+          v-hasPermi="['booking:merchant-tenant:open']"
           @click="handleOpen"
         >
           开业
@@ -84,6 +87,7 @@
           type="warning"
           :disabled="form.bookingStatus !== 'OPEN'"
           :loading="closing"
+          v-hasPermi="['booking:merchant-tenant:close']"
           @click="handleClose"
         >
           歇业
@@ -130,7 +134,6 @@ const homeConfig = reactive({
   businessHours: '',
   csEnabled: false
 })
-const bannersText = ref('')
 const openResult = ref<MerchantTenantOpenVO | null>(null)
 
 const rules: FormRules = {
@@ -158,6 +161,9 @@ const load = async () => {
   try {
     const data = await getMerchantTenant()
     Object.assign(form, data || {})
+    if (!form.logoUrl) {
+      form.logoUrl = ''
+    }
     parseConfigJson(data?.configJson)
   } finally {
     loading.value = false
@@ -171,7 +177,6 @@ const parseConfigJson = (configJson?: string) => {
   homeConfig.themeColor = '#1F6FEB'
   homeConfig.businessHours = ''
   homeConfig.csEnabled = false
-  bannersText.value = ''
   if (!configJson) return
   try {
     const parsed = JSON.parse(configJson)
@@ -180,7 +185,6 @@ const parseConfigJson = (configJson?: string) => {
     homeConfig.themeColor = parsed.themeColor || '#1F6FEB'
     homeConfig.businessHours = parsed.businessHours || ''
     homeConfig.csEnabled = !!parsed.csEnabled
-    bannersText.value = (homeConfig.banners || []).join('\n')
   } catch {
     // ignore invalid json
   }
@@ -188,12 +192,8 @@ const parseConfigJson = (configJson?: string) => {
 
 /** 组装 configJson */
 const buildConfigJson = () => {
-  const banners = bannersText.value
-    .split('\n')
-    .map((s) => s.trim())
-    .filter(Boolean)
   return JSON.stringify({
-    banners,
+    banners: (homeConfig.banners || []).filter(Boolean),
     notice: homeConfig.notice,
     themeColor: homeConfig.themeColor,
     businessHours: homeConfig.businessHours,
@@ -228,12 +228,19 @@ const handleSave = async () => {
 
 /** 开业 */
 const handleOpen = async () => {
-  await ElMessageBox.confirm('确认开业？需已配置商户号且至少上架 1 个房间。', '开业确认')
+  try {
+    await ElMessageBox.confirm('确认开业？需已配置商户号且至少上架 1 个房间。', '开业确认')
+  } catch {
+    return
+  }
   opening.value = true
   try {
+    // 1. 调开业接口（失败时 axios 展示 20004 缺项文案）
     openResult.value = await openMerchantTenant()
     ElMessage.success('开业成功')
     await load()
+  } catch {
+    // 缺项已由拦截器提示
   } finally {
     opening.value = false
   }
@@ -241,15 +248,21 @@ const handleOpen = async () => {
 
 /** 歇业 */
 const handleClose = async () => {
-  await ElMessageBox.confirm('确认歇业？歇业后 C 端主页将不可用。', '歇业确认', {
-    type: 'warning'
-  })
+  try {
+    await ElMessageBox.confirm('确认歇业？歇业后 C 端主页将不可用。', '歇业确认', {
+      type: 'warning'
+    })
+  } catch {
+    return
+  }
   closing.value = true
   try {
     await closeMerchantTenant()
     ElMessage.success('已歇业')
     openResult.value = null
     await load()
+  } catch {
+    // 拦截器已提示
   } finally {
     closing.value = false
   }

@@ -34,7 +34,9 @@ export interface MerchantDeviceCommandResultVO {
 }
 
 /** 设备分页 */
-export const getMerchantDevicePage = (params: PageParam) => {
+export const getMerchantDevicePage = (
+  params: PageParam & { deviceSn?: string; deviceName?: string; onlineStatus?: string }
+) => {
   return request.get({ url: '/booking/merchant/devices/page', params })
 }
 
@@ -70,6 +72,8 @@ export const sendMerchantDeviceCommand = (data: {
 }
 
 /** 指令记录分页 */
-export const getMerchantIotCommandPage = (params: PageParam) => {
+export const getMerchantIotCommandPage = (
+  params: PageParam & { deviceId?: number; orderId?: number; command?: string; status?: string }
+) => {
   return request.get({ url: '/booking/merchant/iot/commands/page', params })
 }

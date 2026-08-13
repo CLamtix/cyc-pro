@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,7 +18,7 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 /**
  * 管理端 - 企业资料 / 开业歇业。
  * <p>
- * 权限标识预留：booking:merchant-tenant:query/update/open/close（菜单 SQL 见 booking.sql，09 批接入套餐）
+ * 权限：booking:merchant-tenant:query/update/open/close
  */
 @Tag(name = "管理端 - 企业租户")
 @RestController
@@ -28,27 +29,52 @@ public class MerchantTenantController {
     @Resource
     private BookingTenantService bookingTenantService;
 
+    /**
+     * 获取本企业资料
+     *
+     * @return 企业资料
+     */
     @GetMapping("/get")
     @Operation(summary = "获取本企业资料")
+    @PreAuthorize("@ss.hasPermission('booking:merchant-tenant:query')")
     public CommonResult<MerchantTenantRespVO> get() {
         return success(bookingTenantService.getProfile());
     }
 
+    /**
+     * 更新企业资料与主页配置
+     *
+     * @param reqVO 资料
+     * @return 是否成功
+     */
     @PostMapping("/update-profile")
     @Operation(summary = "更新企业资料与主页配置")
+    @PreAuthorize("@ss.hasPermission('booking:merchant-tenant:update')")
     public CommonResult<Boolean> updateProfile(@Valid @RequestBody MerchantTenantUpdateProfileReqVO reqVO) {
         bookingTenantService.updateProfile(reqVO);
         return success(true);
     }
 
+    /**
+     * 开业
+     *
+     * @return tenantCode 与小程序路径
+     */
     @PostMapping("/open")
     @Operation(summary = "开业")
+    @PreAuthorize("@ss.hasPermission('booking:merchant-tenant:open')")
     public CommonResult<MerchantTenantOpenRespVO> open() {
         return success(bookingTenantService.open());
     }
 
+    /**
+     * 歇业
+     *
+     * @return 是否成功
+     */
     @PostMapping("/close")
     @Operation(summary = "歇业")
+    @PreAuthorize("@ss.hasPermission('booking:merchant-tenant:close')")
     public CommonResult<Boolean> close() {
         bookingTenantService.close();
         return success(true);

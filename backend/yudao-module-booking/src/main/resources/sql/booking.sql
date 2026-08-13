@@ -392,36 +392,105 @@ EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
 -- ----------------------------
--- 8. 菜单权限（企业管理 · 企业信息；按需挂到租户套餐，ID 请按环境环境调整）
+-- 8. 菜单权限（企业管理后台；ID 5100–5117，挂到租户套餐与 tenant_admin）
+-- 目录/页面 visible=0：侧边栏由 admin remaining.ts 静态路由提供，避免与动态菜单重复。
+-- 本段用于 @PreAuthorize、v-hasPermi、租户套餐；执行后需重新登录（权限缓存）。
 -- ----------------------------
--- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
--- VALUES ('房间预约', '', 1, 90, 0, '/booking', 'ep:office-building', NULL, 0);
--- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
--- VALUES ('企业信息', 'booking:merchant-tenant:query', 2, 1, <上一级ID>, 'tenant', 'ep:shop', 'booking/tenant/index', 0);
--- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status) VALUES
--- ('企业资料更新', 'booking:merchant-tenant:update', 3, 1, <企业信息菜单ID>, '', '', '', 0),
--- ('企业开业', 'booking:merchant-tenant:open', 3, 2, <企业信息菜单ID>, '', '', '', 0),
--- ('企业歇业', 'booking:merchant-tenant:close', 3, 3, <企业信息菜单ID>, '', '', '', 0);
--- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
--- VALUES ('房间管理', 'booking:merchant-room:query', 2, 2, <上一级ID>, 'room', 'ep:house', 'booking/room/index', 0);
--- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status) VALUES
--- ('房间创建', 'booking:merchant-room:create', 3, 1, <房间管理菜单ID>, '', '', '', 0),
--- ('房间更新', 'booking:merchant-room:update', 3, 2, <房间管理菜单ID>, '', '', '', 0),
--- ('房间删除', 'booking:merchant-room:delete', 3, 3, <房间管理菜单ID>, '', '', '', 0);
--- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
--- VALUES ('订单管理', 'booking:merchant-order:query', 2, 3, <上一级ID>, 'order', 'ep:list', 'booking/order/index', 0);
--- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status) VALUES
--- ('代客开闸', 'booking:merchant-order:power', 3, 1, <订单管理菜单ID>, '', '', '', 0);
--- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
--- VALUES ('设备管理', 'booking:merchant-device:query', 2, 4, <上一级ID>, 'device', 'ep:cpu', 'booking/device/index', 0);
--- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status) VALUES
--- ('设备登记', 'booking:merchant-device:create', 3, 1, <设备管理菜单ID>, '', '', '', 0);
--- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
--- VALUES ('积分调账', 'booking:merchant-point:adjust', 2, 5, <上一级ID>, 'point', 'ep:coin', 'booking/point/index', 0);
--- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
--- VALUES ('客服会话', 'booking:merchant-cs:query', 2, 6, <上一级ID>, 'cs', 'ep:chat-dot-round', 'booking/cs/index', 0);
--- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status) VALUES
--- ('客服回复', 'booking:merchant-cs:reply', 3, 1, <客服会话菜单ID>, '', '', '', 0);
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5100, '房间预约', '', 1, 90, 0, '/booking-perm', 'ep:office-building', NULL, NULL, 0, b'0', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5100);
+
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5101, '企业信息', 'booking:merchant-tenant:query', 2, 1, 5100, 'tenant', 'ep:shop', 'booking/tenant/index', NULL, 0, b'0', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5101);
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5102, '企业资料更新', 'booking:merchant-tenant:update', 3, 1, 5101, '', '', '', NULL, 0, b'1', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5102);
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5103, '企业开业', 'booking:merchant-tenant:open', 3, 2, 5101, '', '', '', NULL, 0, b'1', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5103);
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5104, '企业歇业', 'booking:merchant-tenant:close', 3, 3, 5101, '', '', '', NULL, 0, b'1', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5104);
+
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5105, '房间管理', 'booking:merchant-room:query', 2, 2, 5100, 'room', 'ep:house', 'booking/room/index', NULL, 0, b'0', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5105);
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5106, '房间创建', 'booking:merchant-room:create', 3, 1, 5105, '', '', '', NULL, 0, b'1', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5106);
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5107, '房间更新', 'booking:merchant-room:update', 3, 2, 5105, '', '', '', NULL, 0, b'1', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5107);
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5108, '房间删除', 'booking:merchant-room:delete', 3, 3, 5105, '', '', '', NULL, 0, b'1', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5108);
+
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5109, '订单管理', 'booking:merchant-order:query', 2, 3, 5100, 'order', 'ep:list', 'booking/order/index', NULL, 0, b'0', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5109);
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5110, '代客开闸', 'booking:merchant-order:power', 3, 1, 5109, '', '', '', NULL, 0, b'1', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5110);
+
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5111, '设备管理', 'booking:merchant-device:query', 2, 4, 5100, 'device', 'ep:cpu', 'booking/device/index', NULL, 0, b'0', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5111);
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5112, '设备登记', 'booking:merchant-device:create', 3, 1, 5111, '', '', '', NULL, 0, b'1', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5112);
+
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5113, '会员积分', 'booking:merchant-point:query', 2, 5, 5100, 'point', 'ep:coin', 'booking/point/index', NULL, 0, b'0', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5113);
+
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5114, '客服会话', 'booking:merchant-cs:query', 2, 6, 5100, 'cs', 'ep:chat-dot-round', 'booking/cs/index', NULL, 0, b'0', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5114);
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5115, '客服回复', 'booking:merchant-cs:reply', 3, 1, 5114, '', '', '', NULL, 0, b'1', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5115);
+
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5116, '短信记录', 'booking:merchant-sms:query', 2, 7, 5100, 'sms', 'ep:message', 'booking/sms/index', NULL, 0, b'0', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5116);
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5117, '积分调账', 'booking:merchant-point:adjust', 3, 1, 5113, '', '', '', NULL, 0, b'1', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5117);
+
+-- 若 5113 已按旧脚本写入，纠正名称与查询权限
+UPDATE `system_menu`
+SET `name` = '会员积分', `permission` = 'booking:merchant-point:query', `updater` = '1', `update_time` = NOW()
+WHERE `id` = 5113 AND `deleted` = b'0';
+
+-- 套餐追加企业管理菜单（已含 5100 则跳过）
+UPDATE `system_tenant_package`
+SET `menu_ids` = CASE
+  WHEN `menu_ids` IS NULL OR `menu_ids` IN ('', '[]') THEN
+    '[5100,5101,5102,5103,5104,5105,5106,5107,5108,5109,5110,5111,5112,5113,5114,5115,5116,5117]'
+  ELSE
+    CONCAT(TRIM(TRAILING ']' FROM `menu_ids`), ',5100,5101,5102,5103,5104,5105,5106,5107,5108,5109,5110,5111,5112,5113,5114,5115,5116,5117]')
+END
+WHERE `deleted` = b'0'
+  AND `menu_ids` NOT LIKE '%5100%';
+
+-- 已含 5100 的套餐补 5116/5117
+UPDATE `system_tenant_package`
+SET `menu_ids` = CONCAT(TRIM(TRAILING ']' FROM `menu_ids`), ',5116,5117]')
+WHERE `deleted` = b'0'
+  AND `menu_ids` LIKE '%5100%'
+  AND `menu_ids` NOT LIKE '%5116%';
+
+-- 租户管理员补齐角色菜单
+INSERT INTO `system_role_menu` (`role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT r.`id`, m.`id`, '1', NOW(), '1', NOW(), b'0', r.`tenant_id`
+FROM `system_role` r
+INNER JOIN `system_menu` m ON m.`id` BETWEEN 5100 AND 5117 AND m.`deleted` = b'0'
+WHERE r.`code` = 'tenant_admin' AND r.`deleted` = b'0'
+  AND NOT EXISTS (
+    SELECT 1 FROM `system_role_menu` rm
+    WHERE rm.`role_id` = r.`id` AND rm.`menu_id` = m.`id` AND rm.`deleted` = b'0'
+  );
 
 -- 08: 预约成功短信模板（渠道取已有第一条；管理端可再改 channel / api_template_id）
 INSERT INTO `system_sms_template` (

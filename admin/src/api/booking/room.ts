@@ -33,7 +33,7 @@ export interface MerchantRoomVO {
 }
 
 /** 房间分页 */
-export const getMerchantRoomPage = (params: PageParam) => {
+export const getMerchantRoomPage = (params: PageParam & { name?: string; status?: string }) => {
   return request.get({ url: '/booking/merchant/rooms/page', params })
 }
 

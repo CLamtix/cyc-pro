@@ -1,5 +1,5 @@
 <template>
-  <!-- 企业管理：客服会话列表与回复（完整 UI 见 09 批） -->
+  <!-- 企业管理：客服会话列表与回复 -->
   <ContentWrap>
     <el-form
       class="-mb-15px"
@@ -46,11 +46,19 @@
       <el-table-column label="创建时间" align="center" prop="createTime" min-width="170" />
       <el-table-column label="操作" align="center" width="160" fixed="right">
         <template #default="scope">
-          <el-button link type="primary" @click="openChat(scope.row)">消息</el-button>
+          <el-button
+            link
+            type="primary"
+            v-hasPermi="['booking:merchant-cs:query']"
+            @click="openChat(scope.row)"
+          >
+            消息
+          </el-button>
           <el-button
             v-if="scope.row.status === 'OPEN'"
             link
             type="warning"
+            v-hasPermi="['booking:merchant-cs:reply']"
             @click="handleClose(scope.row.id)"
           >
             关闭
@@ -92,7 +100,14 @@
         placeholder="回复用户"
       />
       <div class="mt-12px flex justify-end">
-        <el-button type="primary" :loading="replying" @click="handleReply">发送</el-button>
+        <el-button
+          type="primary"
+          :loading="replying"
+          v-hasPermi="['booking:merchant-cs:reply']"
+          @click="handleReply"
+        >
+          发送
+        </el-button>
       </div>
     </div>
   </el-drawer>
@@ -204,12 +219,15 @@ const handleReply = async () => {
 
 const handleClose = async (sessionId?: number) => {
   if (!sessionId) return
-  await CsApi.closeMerchantCsSession({ sessionId })
-  message.success('已关闭')
-  await getList()
-  if (current.value?.id === sessionId) {
-    current.value = { ...current.value, status: 'CLOSED' }
-  }
+  try {
+    await message.confirm('确认关闭该会话？关闭后不可再回复。')
+    await CsApi.closeMerchantCsSession({ sessionId })
+    message.success('已关闭')
+    await getList()
+    if (current.value?.id === sessionId) {
+      current.value = { ...current.value, status: 'CLOSED' }
+    }
+  } catch {}
 }
 
 onMounted(() => {

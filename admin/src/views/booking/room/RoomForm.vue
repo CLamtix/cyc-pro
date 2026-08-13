@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model="dialogVisible" :title="dialogTitle" width="720px">
+  <Dialog v-model="dialogVisible" :title="dialogTitle" width="920px">
     <el-form
       ref="formRef"
       v-loading="formLoading"
@@ -25,16 +25,11 @@
       <el-form-item label="标签" prop="tagsText">
         <el-input v-model="tagsText" placeholder="逗号分隔，如：空调,白板" />
       </el-form-item>
-      <el-form-item label="封面 URL" prop="coverUrl">
-        <el-input v-model="formData.coverUrl" placeholder="https://..." />
+      <el-form-item label="封面" prop="coverUrl">
+        <UploadImg v-model="formData.coverUrl" height="96px" width="96px" />
       </el-form-item>
-      <el-form-item label="相册 URL" prop="imagesText">
-        <el-input
-          v-model="imagesText"
-          type="textarea"
-          :rows="3"
-          placeholder="每行一个图片 URL"
-        />
+      <el-form-item label="相册" prop="imageUrls">
+        <UploadImgs v-model="formData.imageUrls" :limit="9" />
       </el-form-item>
       <el-form-item label="价格规则">
         <el-button size="small" @click="addRule">添加规则</el-button>
@@ -55,6 +50,28 @@
                 <el-option label="工作日" value="WEEKDAY" />
                 <el-option label="周末" value="WEEKEND" />
               </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="开始" width="120">
+            <template #default="scope">
+              <el-time-picker
+                v-model="scope.row.startTime"
+                value-format="HH:mm:ss"
+                format="HH:mm"
+                placeholder="可选"
+                class="!w-110px"
+              />
+            </template>
+          </el-table-column>
+          <el-table-column label="结束" width="120">
+            <template #default="scope">
+              <el-time-picker
+                v-model="scope.row.endTime"
+                value-format="HH:mm:ss"
+                format="HH:mm"
+                placeholder="可选"
+                class="!w-110px"
+              />
             </template>
           </el-table-column>
           <el-table-column label="时长分" width="90">
@@ -127,7 +144,6 @@ const formLoading = ref(false)
 const formType = ref('')
 const formRef = ref()
 const tagsText = ref('')
-const imagesText = ref('')
 
 const emptyRule = (): RoomApi.MerchantRoomPriceRuleVO => ({
   ruleType: 'HOURLY',
@@ -144,6 +160,7 @@ const formData = ref<RoomApi.MerchantRoomVO>({
   name: '',
   description: '',
   coverUrl: '',
+  imageUrls: [],
   capacity: 1,
   areaSqm: undefined,
   sortNo: 0,
@@ -175,13 +192,13 @@ const resetForm = () => {
     name: '',
     description: '',
     coverUrl: '',
+    imageUrls: [],
     capacity: 1,
     areaSqm: undefined,
     sortNo: 0,
     priceRules: [emptyRule()]
   }
   tagsText.value = ''
-  imagesText.value = ''
   formRef.value?.resetFields()
 }
 
@@ -196,10 +213,11 @@ const open = async (type: string, id?: number) => {
       const data = await RoomApi.getMerchantRoom(id)
       formData.value = {
         ...data,
+        coverUrl: data.coverUrl || '',
+        imageUrls: data.imageUrls || [],
         priceRules: data.priceRules?.length ? data.priceRules : [emptyRule()]
       }
       tagsText.value = (data.tags || []).join(',')
-      imagesText.value = (data.imageUrls || []).join('\n')
     } finally {
       formLoading.value = false
     }
@@ -214,14 +232,16 @@ const submitForm = async () => {
   if (!valid) return
   formLoading.value = true
   try {
+    // 1. 组装标签、相册、价格规则
     const tags = splitLines(tagsText.value.replace(/，/g, ','))
-    const imageUrls = splitLines(imagesText.value)
+    const imageUrls = (formData.value.imageUrls || []).filter(Boolean)
     const priceRules = (formData.value.priceRules || []).map((r, idx) => ({
       ...r,
       priority: r.priority ?? idx,
       status: r.status || 'ENABLE'
     }))
     if (formType.value === 'create') {
+      // 2. 新建（草稿，含相册与价格）
       await RoomApi.createMerchantRoom({
         name: formData.value.name,
         description: formData.value.description,
@@ -235,6 +255,7 @@ const submitForm = async () => {
       })
       message.success('创建成功')
     } else {
+      // 3. 更新基础信息 + 相册 + 价格规则
       const id = formData.value.id!
       await RoomApi.updateMerchantRoom({
         id,

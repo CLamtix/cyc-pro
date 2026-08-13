@@ -27,7 +27,9 @@ export interface MerchantOrderVO {
 }
 
 /** 订单分页 */
-export const getMerchantOrderPage = (params: PageParam) => {
+export const getMerchantOrderPage = (
+  params: PageParam & { orderNo?: string; status?: string; roomId?: number }
+) => {
   return request.get({ url: '/booking/merchant/orders/page', params })
 }
 
@@ -37,11 +39,11 @@ export const getMerchantOrder = (id: number) => {
 }
 
 /** 代客开闸 */
-export const powerOnMerchantOrder = (data: { orderId: number; reason?: string }) => {
+export const powerOnMerchantOrder = (data: { orderId: number; reason: string }) => {
   return request.post({ url: '/booking/merchant/orders/power-on', data })
 }
 
 /** 强制关闸 */
-export const powerOffMerchantOrder = (data: { orderId: number; reason?: string }) => {
+export const powerOffMerchantOrder = (data: { orderId: number; reason: string }) => {
   return request.post({ url: '/booking/merchant/orders/power-off', data })
 }

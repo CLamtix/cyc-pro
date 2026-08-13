@@ -57,6 +57,8 @@ service.interceptors.request.use(
     if (getAccessToken() && isToken) {
       config.headers.Authorization = 'Bearer ' + getAccessToken() // 让每个请求携带自定义 token
     }
+    // 管理端标识，便于后端区分 merchant / ops
+    config.headers['X-Client'] = 'merchant'
     // 设置租户
     if (tenantEnable && tenantEnable === 'true') {
       const tenantId = getTenantId()

@@ -1,12 +1,17 @@
 package cn.iocoder.yudao.module.booking.service.sms;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.DesensitizedUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.core.KeyValue;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.servlet.ServletUtils;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
+import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantSmsLogPageReqVO;
+import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantSmsLogRespVO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomDO;
 import cn.iocoder.yudao.module.booking.dal.mysql.order.OrderMapper;
@@ -132,6 +137,9 @@ public class BookingSmsServiceImpl implements BookingSmsService {
         params.put("startAt", formatTime(order.getStartAt()));
         params.put("endAt", formatTime(order.getEndAt()));
         params.put("orderNo", StrUtil.blankToDefault(order.getOrderNo(), String.valueOf(order.getId())));
+        if (order.getTenantId() != null) {
+            params.put("tenantId", String.valueOf(order.getTenantId()));
+        }
         // 3. 频控后异步发送
         sendNotify(order.getContactMobile(), order.getUserId(), UserTypeEnum.MEMBER.getValue(),
                 TEMPLATE_ORDER_PAID, params);
@@ -168,6 +176,58 @@ public class BookingSmsServiceImpl implements BookingSmsService {
         return retried;
     }
 
+    @Override
+    public PageResult<MerchantSmsLogRespVO> getMerchantLogPage(MerchantSmsLogPageReqVO reqVO) {
+        // 1. 当前租户；system_sms_log 无租户字段，用参数 / 会员 / 订单手机收口
+        Long tenantId = TenantContextHolder.getRequiredTenantId();
+        String tenantToken = "\"tenantId\":\"" + tenantId + "\"";
+        PageResult<SmsLogDO> page = smsLogMapper.selectPage(reqVO, new LambdaQueryWrapperX<SmsLogDO>()
+                .likeRightIfPresent(SmsLogDO::getTemplateCode, "booking-")
+                .likeIfPresent(SmsLogDO::getMobile, reqVO.getMobile())
+                .eqIfPresent(SmsLogDO::getTemplateCode, reqVO.getTemplateCode())
+                .eqIfPresent(SmsLogDO::getSendStatus, reqVO.getSendStatus())
+                .betweenIfPresent(SmsLogDO::getCreateTime, reqVO.getCreateTime())
+                .and(w -> w.like(SmsLogDO::getTemplateParams, tenantToken)
+                        .or().apply("user_id IN (SELECT user_id FROM rb_member WHERE tenant_id = {0} AND deleted = 0)",
+                                tenantId)
+                        .or().apply("mobile IN (SELECT DISTINCT contact_mobile FROM rb_order"
+                                + " WHERE tenant_id = {0} AND deleted = 0 AND contact_mobile IS NOT NULL"
+                                + " AND contact_mobile <> '')", tenantId))
+                .orderByDesc(SmsLogDO::getId));
+        if (CollUtil.isEmpty(page.getList())) {
+            return PageResult.empty(page.getTotal());
+        }
+        // 2. 脱敏后返回
+        List<MerchantSmsLogRespVO> list = new ArrayList<>(page.getList().size());
+        for (SmsLogDO smsLog : page.getList()) {
+            list.add(toMerchantLogResp(smsLog));
+        }
+        return new PageResult<>(list, page.getTotal());
+    }
+
+    /**
+     * 短信日志转管理端 VO
+     *
+     * @param smsLog 日志
+     * @return VO
+     */
+    private MerchantSmsLogRespVO toMerchantLogResp(SmsLogDO smsLog) {
+        MerchantSmsLogRespVO respVO = new MerchantSmsLogRespVO();
+        respVO.setId(smsLog.getId());
+        respVO.setMobileMasked(StrUtil.isBlank(smsLog.getMobile())
+                ? null : DesensitizedUtil.mobilePhone(smsLog.getMobile()));
+        respVO.setUserId(smsLog.getUserId());
+        respVO.setTemplateCode(smsLog.getTemplateCode());
+        respVO.setTemplateContent(smsLog.getTemplateContent());
+        respVO.setSendStatus(smsLog.getSendStatus());
+        respVO.setSendTime(smsLog.getSendTime());
+        respVO.setReceiveStatus(smsLog.getReceiveStatus());
+        respVO.setReceiveTime(smsLog.getReceiveTime());
+        respVO.setApiSendMsg(smsLog.getApiSendMsg());
+        respVO.setCreateTime(smsLog.getCreateTime());
+        return respVO;
+    }
+
     /**
      * 频控后异步发送业务短信
      *
@@ -185,6 +245,12 @@ public class BookingSmsServiceImpl implements BookingSmsService {
         if (Boolean.FALSE.equals(first)) {
             log.warn("[sendNotify][频控跳过 mobile={} template={}]", mobile, templateCode);
             return;
+        }
+        if (templateParams != null && !templateParams.containsKey("tenantId")) {
+            Long tenantId = TenantContextHolder.getTenantId();
+            if (tenantId != null) {
+                templateParams.put("tenantId", String.valueOf(tenantId));
+            }
         }
         bookingSmsExecutor.sendAsync(mobile, userId, userType, templateCode, templateParams);
     }

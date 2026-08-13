@@ -4,7 +4,7 @@ import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
 /**
- * 订单支付成功事件（积分赠送、短信 listener）
+ * 订单支付成功事件（积分赠送、预约成功短信）
  */
 @Getter
 public class OrderPaidEvent extends ApplicationEvent {

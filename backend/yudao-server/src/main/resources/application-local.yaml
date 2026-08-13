@@ -215,3 +215,7 @@ booking:
     callback-secret: dev-iot-secret
     max-retry: 3
     sent-timeout-seconds: 60
+  sms:
+    freq-seconds: 60
+    max-retry: 3
+    retry-init-seconds: 120

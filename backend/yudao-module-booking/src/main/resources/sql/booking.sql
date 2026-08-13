@@ -418,6 +418,28 @@ DEALLOCATE PREPARE stmt;
 -- ('设备登记', 'booking:merchant-device:create', 3, 1, <设备管理菜单ID>, '', '', '', 0);
 -- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
 -- VALUES ('积分调账', 'booking:merchant-point:adjust', 2, 5, <上一级ID>, 'point', 'ep:coin', 'booking/point/index', 0);
+-- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status)
+-- VALUES ('客服会话', 'booking:merchant-cs:query', 2, 6, <上一级ID>, 'cs', 'ep:chat-dot-round', 'booking/cs/index', 0);
+-- INSERT INTO system_menu (name, permission, type, sort, parent_id, path, icon, component, status) VALUES
+-- ('客服回复', 'booking:merchant-cs:reply', 3, 1, <客服会话菜单ID>, '', '', '', 0);
+
+-- 08: 预约成功短信模板（渠道取已有第一条；管理端可再改 channel / api_template_id）
+INSERT INTO `system_sms_template` (
+  `type`, `status`, `code`, `name`, `content`, `params`, `remark`,
+  `api_template_id`, `channel_id`, `channel_code`, `creator`, `create_time`, `updater`, `update_time`, `deleted`
+)
+SELECT 2, 0, 'booking-order-paid', '预约支付成功',
+  '您预约的{roomName}已支付成功，时段{startAt}至{endAt}，单号{orderNo}。',
+  '["roomName","startAt","endAt","orderNo"]',
+  'booking 08 批业务通知',
+  'booking-order-paid', c.`id`, c.`code`, '1', NOW(), '1', NOW(), b'0'
+FROM `system_sms_channel` c
+WHERE c.`deleted` = b'0'
+  AND NOT EXISTS (
+    SELECT 1 FROM `system_sms_template` t WHERE t.`code` = 'booking-order-paid' AND t.`deleted` = b'0'
+  )
+ORDER BY c.`id`
+LIMIT 1;
 
 -- 07: 已有库补流水唯一索引（新建库 CREATE 已含 uk_tenant_biz）
 SET @exist := (

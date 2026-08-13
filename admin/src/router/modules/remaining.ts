@@ -259,6 +259,16 @@ const remainingRouter: AppRouteRecordRaw[] = [
           icon: 'ep:coin',
           noCache: true
         }
+      },
+      {
+        path: 'cs',
+        component: () => import('@/views/booking/cs/index.vue'),
+        name: 'BookingMerchantCs',
+        meta: {
+          title: '客服会话',
+          icon: 'ep:chat-dot-round',
+          noCache: true
+        }
       }
     ]
   },

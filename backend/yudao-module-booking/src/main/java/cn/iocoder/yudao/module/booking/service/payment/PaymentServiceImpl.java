@@ -162,7 +162,66 @@ public class PaymentServiceImpl implements PaymentService {
         respVO.setPackageValue(wxResp.getPackageValue());
         respVO.setSignType(wxResp.getSignType());
         respVO.setPaySign(wxResp.getPaySign());
+        respVO.setMock(wxPayProperties.isMock());
         return respVO;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void mockConfirm(Long orderId) {
+        // 1. 仅 mock 开关打开时可用
+        if (!wxPayProperties.isMock()) {
+            throw exception(PAYMENT_CREATE_FAILED);
+        }
+        OrderDO order = TenantUtils.executeIgnore(() -> orderMapper.selectById(orderId));
+        if (order == null) {
+            throw exception(ORDER_NOT_EXISTS);
+        }
+        Long userId = SecurityFrameworkUtils.getLoginUserId();
+        if (userId == null || !Objects.equals(userId, order.getUserId())) {
+            throw exception(ORDER_NOT_OWNER);
+        }
+        if (order.getPayExpireAt() != null && order.getPayExpireAt().isBefore(LocalDateTime.now())) {
+            orderService.closeTimeout(order.getId());
+            throw exception(ORDER_TIMEOUT_CLOSED);
+        }
+        if (!OrderStatusEnum.CREATED.getStatus().equals(order.getStatus())) {
+            throw exception(ORDER_STATUS_NOT_ALLOWED);
+        }
+        // 2. 租户上下文内写支付单并模拟回调
+        TenantUtils.execute(order.getTenantId(), () -> doMockConfirm(order));
+    }
+
+    /**
+     * mock 确认：保证有 INIT 支付单后走与微信回调相同的成功路径
+     *
+     * @param order 订单
+     */
+    private void doMockConfirm(OrderDO order) {
+        // 1. 没有支付单则补一条 INIT
+        PaymentDO payment = paymentMapper.selectByOrderId(order.getId());
+        if (payment == null) {
+            payment = new PaymentDO();
+            payment.setOrderId(order.getId());
+            payment.setOrderNo(order.getOrderNo());
+            payment.setPayNo("P" + order.getOrderNo());
+            payment.setChannel(PaymentChannelEnum.WECHAT.getChannel());
+            payment.setAmountFen(order.getPayAmountFen());
+            payment.setStatus(PaymentStatusEnum.INIT.getStatus());
+            paymentMapper.insert(payment);
+        }
+        if (PaymentStatusEnum.SUCCESS.getStatus().equals(payment.getStatus())) {
+            // 2. 已成功则幂等返回
+            return;
+        }
+        // 3. 模拟微信支付成功回调
+        WxPayNotifyResult notify = new WxPayNotifyResult();
+        notify.setPayNo(payment.getPayNo());
+        notify.setTransactionId("mock_" + payment.getPayNo());
+        notify.setAmountFen(payment.getAmountFen());
+        notify.setSuccess(true);
+        notify.setRawBody("{\"mock\":true}");
+        handlePaySuccess(notify);
     }
 
     /**

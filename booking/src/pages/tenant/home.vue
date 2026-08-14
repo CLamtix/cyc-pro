@@ -67,13 +67,17 @@
             <text class="home__room-name">{{ room.name }}</text>
             <text class="home__room-sub">
               {{ room.capacity ? `${room.capacity}人` : '' }}
-              <text v-if="room.startingPriceFen"> · 起 ¥{{ (room.startingPriceFen / 100).toFixed(2) }}</text>
+              <text v-if="room.startingPriceFen"> · 起 ¥{{ fenToYuan(room.startingPriceFen) }}</text>
             </text>
             <view v-if="room.tags?.length" class="home__tags">
               <text v-for="tag in room.tags" :key="tag" class="home__tag">{{ tag }}</text>
             </view>
           </view>
         </view>
+      </view>
+
+      <view v-if="home.tenant?.contactMobile" class="home__footer">
+        <bk-button type="default" block :text="`联系 ${home.tenant.contactMobile}`" @click="onCall" />
       </view>
     </view>
 
@@ -87,6 +91,7 @@
  */
 import { getTenantHome } from '@/api/tenant'
 import { useTenantStore } from '@/store/tenant'
+import { errorMessage, fenToYuan, parseTenantCode } from '@/utils/format'
 
 export default {
   data() {
@@ -110,8 +115,8 @@ export default {
     },
   },
   onLoad(query) {
-    // 1. 解析 code 并缓存
-    const code = query?.code || ''
+    // 1. 解析 code / scene 并缓存
+    const code = parseTenantCode(query)
     const tenantStore = useTenantStore()
     if (code) {
       tenantStore.setTenantCode(code)
@@ -125,7 +130,24 @@ export default {
     // 2. 拉取主页
     this.fetchHome(tenantCode)
   },
+  onShareAppMessage() {
+    const code = useTenantStore().tenantCode
+    return {
+      title: this.tenantName,
+      path: `pages/tenant/home?code=${code || ''}`,
+      imageUrl: this.home?.tenant?.logoUrl || '',
+    }
+  },
+  onShareTimeline() {
+    const code = useTenantStore().tenantCode
+    return {
+      title: this.tenantName,
+      query: `code=${code || ''}`,
+      imageUrl: this.home?.tenant?.logoUrl || '',
+    }
+  },
   methods: {
+    fenToYuan,
     /**
      * 拉取企业主页
      *
@@ -153,7 +175,7 @@ export default {
           this.errorMsg = '企业未开业'
         } else {
           this.notOpen = true
-          this.errorMsg = err?.message || '加载失败'
+          this.errorMsg = errorMessage(err, '加载失败')
         }
       } finally {
         this.loading = false
@@ -161,6 +183,11 @@ export default {
     },
     onRoomTap(room) {
       uni.navigateTo({ url: `/pages/room/detail?id=${room.id}` })
+    },
+    onCall() {
+      const phone = this.home?.tenant?.contactMobile
+      if (!phone) return
+      uni.makePhoneCall({ phoneNumber: phone })
     },
   },
 }
@@ -286,6 +313,10 @@ export default {
 
   &__empty {
     padding-top: 160rpx;
+  }
+
+  &__footer {
+    margin: 24rpx 32rpx 0;
   }
 
   &__closed {

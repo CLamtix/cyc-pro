@@ -5,6 +5,7 @@ export interface OpsTenantVO {
   id?: number
   name?: string
   tenantCode?: string
+  miniProgramPath?: string
   bookingStatus?: string
   openedAt?: string
   category?: string

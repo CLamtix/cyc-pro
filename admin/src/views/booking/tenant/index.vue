@@ -15,6 +15,18 @@
           code：{{ form.tenantCode }}
         </span>
       </el-form-item>
+      <el-form-item v-if="miniProgramPath" label="门店码">
+        <div class="flex items-start gap-16px">
+          <Qrcode :text="miniProgramPath" :width="132" tag="img" />
+          <div>
+            <div class="mb-8px break-all">{{ miniProgramPath }}</div>
+            <el-button size="small" @click="copyPath">复制路径</el-button>
+            <div class="mt-8px text-13px text-gray-400">
+              将此 path 做成微信小程序码，用户扫码进入企业主页
+            </div>
+          </div>
+        </div>
+      </el-form-item>
       <el-form-item label="企业名称" prop="name">
         <el-input v-model="form.name" maxlength="30" show-word-limit />
       </el-form-item>
@@ -110,6 +122,8 @@
  */
 import { reactive, ref, computed, onMounted } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
+import { useClipboard } from '@vueuse/core'
+import { Qrcode } from '@/components/Qrcode'
 import {
   getMerchantTenant,
   updateMerchantTenantProfile,
@@ -135,6 +149,13 @@ const homeConfig = reactive({
   csEnabled: false
 })
 const openResult = ref<MerchantTenantOpenVO | null>(null)
+const { copy } = useClipboard({ legacy: true })
+
+const miniProgramPath = computed(() => {
+  if (form.miniProgramPath) return form.miniProgramPath
+  if (form.tenantCode) return `pages/tenant/home?code=${form.tenantCode}`
+  return ''
+})
 
 const rules: FormRules = {
   name: [{ required: true, message: '请输入企业名称', trigger: 'blur' }]
@@ -154,6 +175,13 @@ const statusTagType = computed(() => {
   if (form.bookingStatus === 'CLOSED') return 'warning'
   return 'info'
 })
+
+/** 复制小程序主页路径 */
+const copyPath = async () => {
+  if (!miniProgramPath.value) return
+  await copy(miniProgramPath.value)
+  ElMessage.success('已复制小程序路径')
+}
 
 /** 加载企业资料 */
 const load = async () => {

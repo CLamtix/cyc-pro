@@ -1,7 +1,8 @@
 /**
- * 支付：预下单（小程序页 11 批接入 wx.requestPayment）
+ * 支付：预下单、mock 确认
  */
 import { post } from '@/utils/request'
+import { newIdempotencyKey } from '@/utils/id'
 
 /**
  * 获取小程序支付参数
@@ -9,5 +10,22 @@ import { post } from '@/utils/request'
  * @param {number|string} orderId 订单编号
  */
 export function prepay(orderId) {
-  return post('/app-api/booking/payments/prepay', { orderId })
+  return post(
+    '/app-api/booking/payments/prepay',
+    { orderId: Number(orderId) },
+    { header: { 'Idempotency-Key': newIdempotencyKey() } },
+  )
+}
+
+/**
+ * mock 支付确认（booking.wx-pay.mock=true）
+ *
+ * @param {number|string} orderId 订单编号
+ */
+export function mockConfirmPay(orderId) {
+  return post(
+    '/app-api/booking/payments/mock-confirm',
+    { orderId: Number(orderId) },
+    { header: { 'Idempotency-Key': newIdempotencyKey() } },
+  )
 }

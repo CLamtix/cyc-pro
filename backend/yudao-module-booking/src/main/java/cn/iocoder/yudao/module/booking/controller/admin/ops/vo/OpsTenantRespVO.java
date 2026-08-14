@@ -21,6 +21,9 @@ public class OpsTenantRespVO {
     @Schema(description = "小程序入口 code")
     private String tenantCode;
 
+    @Schema(description = "小程序主页路径", example = "pages/tenant/home?code=abc123")
+    private String miniProgramPath;
+
     @Schema(description = "开业状态 DRAFT/OPEN/CLOSED")
     private String bookingStatus;
 

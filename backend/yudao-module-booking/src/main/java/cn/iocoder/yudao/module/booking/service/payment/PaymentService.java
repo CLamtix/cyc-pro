@@ -23,4 +23,11 @@ public interface PaymentService {
      */
     void handlePaySuccess(WxPayNotifyResult notify);
 
+    /**
+     * mock 环境确认支付成功（本地联调，不请求微信）
+     *
+     * @param orderId 订单编号
+     */
+    void mockConfirm(Long orderId);
+
 }

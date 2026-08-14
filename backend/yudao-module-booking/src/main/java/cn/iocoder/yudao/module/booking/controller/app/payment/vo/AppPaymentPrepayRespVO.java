@@ -22,5 +22,7 @@ public class AppPaymentPrepayRespVO {
     private String signType;
     @Schema(description = "支付签名")
     private String paySign;
+    @Schema(description = "是否 mock 支付（本地联调，前端走 mock-confirm）")
+    private Boolean mock;
 
 }

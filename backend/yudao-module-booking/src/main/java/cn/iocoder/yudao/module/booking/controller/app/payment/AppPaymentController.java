@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.booking.controller.app.payment;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
+import cn.iocoder.yudao.module.booking.controller.app.payment.vo.AppPaymentMockConfirmReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.payment.vo.AppPaymentPrepayReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.payment.vo.AppPaymentPrepayRespVO;
 import cn.iocoder.yudao.module.booking.controller.app.payment.vo.WxPayNotifyAckVO;
@@ -36,10 +37,29 @@ public class AppPaymentController {
     @Resource
     private WxPayNotifyHandler wxPayNotifyHandler;
 
+    /**
+     * 获取小程序支付参数
+     *
+     * @param reqVO 订单编号
+     * @return 调起参数
+     */
     @PostMapping("/prepay")
     @Operation(summary = "获取小程序支付参数")
     public CommonResult<AppPaymentPrepayRespVO> prepay(@Valid @RequestBody AppPaymentPrepayReqVO reqVO) {
         return success(paymentService.prepay(reqVO.getOrderId()));
+    }
+
+    /**
+     * mock 支付确认（booking.wx-pay.mock=true 时可用）
+     *
+     * @param reqVO 订单编号
+     * @return 是否成功
+     */
+    @PostMapping("/mock-confirm")
+    @Operation(summary = "mock 支付确认（仅本地联调）")
+    public CommonResult<Boolean> mockConfirm(@Valid @RequestBody AppPaymentMockConfirmReqVO reqVO) {
+        paymentService.mockConfirm(reqVO.getOrderId());
+        return success(true);
     }
 
     @PostMapping("/wx/notify")

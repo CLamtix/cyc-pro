@@ -55,6 +55,23 @@
           {{ scope.row.tenantCode || '-' }}
         </template>
       </el-table-column>
+      <el-table-column label="小程序路径" align="center" min-width="220">
+        <template #default="scope">
+          <span v-if="scope.row.miniProgramPath || scope.row.tenantCode">
+            {{ scope.row.miniProgramPath || `pages/tenant/home?code=${scope.row.tenantCode}` }}
+          </span>
+          <span v-else>-</span>
+          <el-button
+            v-if="scope.row.tenantCode"
+            class="ml-4px"
+            link
+            type="primary"
+            @click="copyPath(scope.row)"
+          >
+            复制
+          </el-button>
+        </template>
+      </el-table-column>
       <el-table-column label="开业状态" align="center" prop="bookingStatus" width="110">
         <template #default="scope">
           <el-tag :type="statusTag(scope.row.bookingStatus)">
@@ -106,6 +123,7 @@
  * 运营：租户 booking 状态列表、强制歇业
  */
 import { ElMessageBox } from 'element-plus'
+import { useClipboard } from '@vueuse/core'
 import {
   getOpsTenantBookingPage,
   forceCloseOpsTenant,
@@ -115,6 +133,7 @@ import {
 defineOptions({ name: 'BookingOpsTenant' })
 
 const message = useMessage()
+const { copy } = useClipboard({ legacy: true })
 const loading = ref(false)
 const total = ref(0)
 const list = ref<OpsTenantVO[]>([])
@@ -162,6 +181,14 @@ const handleQuery = () => {
 const resetQuery = () => {
   queryFormRef.value?.resetFields()
   handleQuery()
+}
+
+/** 复制小程序主页路径 */
+const copyPath = async (row: OpsTenantVO) => {
+  const path = row.miniProgramPath || (row.tenantCode ? `pages/tenant/home?code=${row.tenantCode}` : '')
+  if (!path) return
+  await copy(path)
+  message.success('已复制小程序路径')
 }
 
 /** 强制歇业 */

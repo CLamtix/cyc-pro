@@ -63,7 +63,10 @@ public class BookingTenantServiceImpl implements BookingTenantService {
     public MerchantTenantRespVO getProfile() {
         // 1. 取当前租户
         TenantDO tenant = getRequiredCurrentTenant();
-        return BeanUtils.toBean(tenant, MerchantTenantRespVO.class);
+        MerchantTenantRespVO respVO = BeanUtils.toBean(tenant, MerchantTenantRespVO.class);
+        // 2. 已有 tenantCode 时附带小程序主页路径，供门店码展示
+        fillMiniProgramPath(respVO, tenant.getTenantCode());
+        return respVO;
     }
 
     @Override
@@ -204,8 +207,14 @@ public class BookingTenantServiceImpl implements BookingTenantService {
                         .eqIfPresent(TenantDO::getBookingStatus, reqVO.getBookingStatus())
                         .ne(TenantDO::getPackageId, TenantDO.PACKAGE_ID_SYSTEM)
                         .orderByDesc(TenantDO::getId)));
-        // 2. 转 VO
-        return BeanUtils.toBean(page, OpsTenantRespVO.class);
+        // 2. 转 VO，并补小程序主页路径
+        PageResult<OpsTenantRespVO> result = BeanUtils.toBean(page, OpsTenantRespVO.class);
+        if (result.getList() != null) {
+            for (OpsTenantRespVO item : result.getList()) {
+                fillMiniProgramPath(item, item.getTenantCode());
+            }
+        }
+        return result;
     }
 
     @Override
@@ -277,7 +286,32 @@ public class BookingTenantServiceImpl implements BookingTenantService {
         info.setAddress(tenant.getAddress());
         info.setLatitude(tenant.getLatitude());
         info.setLongitude(tenant.getLongitude());
+        info.setContactMobile(tenant.getContactMobile());
         return info;
+    }
+
+    /**
+     * 按 tenantCode 写入小程序主页路径
+     *
+     * @param target     带 setter 的 VO
+     * @param tenantCode 企业 code
+     */
+    private void fillMiniProgramPath(MerchantTenantRespVO target, String tenantCode) {
+        if (target != null && StrUtil.isNotBlank(tenantCode)) {
+            target.setMiniProgramPath(MINI_PROGRAM_PATH_PREFIX + tenantCode);
+        }
+    }
+
+    /**
+     * 按 tenantCode 写入小程序主页路径
+     *
+     * @param target     带 setter 的 VO
+     * @param tenantCode 企业 code
+     */
+    private void fillMiniProgramPath(OpsTenantRespVO target, String tenantCode) {
+        if (target != null && StrUtil.isNotBlank(tenantCode)) {
+            target.setMiniProgramPath(MINI_PROGRAM_PATH_PREFIX + tenantCode);
+        }
     }
 
     /**

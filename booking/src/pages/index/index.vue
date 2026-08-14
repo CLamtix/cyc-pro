@@ -5,33 +5,54 @@
     <view class="page__hero">
       <image class="page__logo" src="/static/logo.png" mode="aspectFit" />
       <text class="page__title">房间预约</text>
-      <text class="page__desc">uni-app 脚手架已就绪，可直接开发业务页面。</text>
+      <text class="page__desc">扫码或输入企业 code 进入主页</text>
     </view>
 
     <view class="page__section">
-      <bk-button text="进入企业主页（示例 code）" block @click="goTenantHome" />
+      <input
+        class="page__input"
+        :value="code"
+        placeholder="输入企业 code"
+        @input="onCodeInput"
+      />
+      <bk-button text="进入企业主页" block @click="goTenantHome" />
     </view>
-
-    <bk-loading v-if="loading" text="加载中" />
-    <bk-empty v-else text="扫码或分享链接带 ?code= 进入企业主页" />
   </view>
 </template>
 
 <script>
 /**
- * 预约首页入口
+ * 平台入口：?code= 直接进企业主页；也可手动输入 code
  */
 import { useTenantStore } from '@/store/tenant'
+import { parseTenantCode } from '@/utils/format'
 
 export default {
   data() {
     return {
-      loading: false,
+      code: '',
+    }
+  },
+  onLoad(query) {
+    const parsed = parseTenantCode(query)
+    const stored = useTenantStore().tenantCode
+    this.code = parsed || stored || ''
+    if (parsed) {
+      useTenantStore().setTenantCode(parsed)
+      uni.redirectTo({ url: `/pages/tenant/home?code=${parsed}` })
     }
   },
   methods: {
+    onCodeInput(e) {
+      this.code = (e.detail?.value || '').trim()
+    },
     goTenantHome() {
-      const code = useTenantStore().tenantCode || 'demo'
+      const code = this.code || useTenantStore().tenantCode
+      if (!code) {
+        uni.showToast({ title: '请输入企业 code', icon: 'none' })
+        return
+      }
+      useTenantStore().setTenantCode(code)
       uni.navigateTo({ url: `/pages/tenant/home?code=${code}` })
     },
   },
@@ -70,6 +91,14 @@ export default {
 
   &__section {
     margin: 24rpx 0 8rpx;
+  }
+
+  &__input {
+    margin-bottom: 24rpx;
+    padding: 20rpx 24rpx;
+    background: #fff;
+    border-radius: 12rpx;
+    font-size: 28rpx;
   }
 }
 </style>

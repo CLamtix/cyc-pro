@@ -26,6 +26,7 @@ export default {
   /** 本地存储 key */
   storageKeys: {
     token: 'BOOKING_TOKEN',
+    refreshToken: 'BOOKING_REFRESH_TOKEN',
     user: 'BOOKING_USER',
     tenantCode: 'BOOKING_TENANT_CODE',
   },

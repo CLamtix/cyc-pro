@@ -28,7 +28,7 @@
       <view class="detail__card">
         <text class="detail__name">{{ room.name }}</text>
         <text class="detail__price">
-          起 ¥{{ ((room.startingPriceFen || 0) / 100).toFixed(2) }}
+          起 ¥{{ fenToYuan(room.startingPriceFen) }}
         </text>
         <text v-if="room.capacity" class="detail__meta">容纳 {{ room.capacity }} 人</text>
         <view v-if="room.tags?.length" class="detail__tags">
@@ -67,7 +67,7 @@
             @click="onSlotTap(slot, idx)"
           >
             <text class="detail__slot-time">{{ formatHm(slot.startAt) }}</text>
-            <text class="detail__slot-price">¥{{ ((slot.memberPriceFen || slot.priceFen || 0) / 100).toFixed(0) }}</text>
+            <text class="detail__slot-price">¥{{ fenToYuan(slot.memberPriceFen || slot.priceFen || 0, 0) }}</text>
             <text v-if="slot.memberPriceFen && slot.memberPriceFen < slot.priceFen" class="detail__slot-flag">会员</text>
             <text v-if="slot.status === 'SOLD'" class="detail__slot-flag">已满</text>
           </view>
@@ -78,20 +78,11 @@
         <view class="detail__bar-info">
           <text>{{ selectedRange }}</text>
           <text v-if="selectedDiscountFen > 0" class="detail__bar-sub">
-            原价 ¥{{ (selectedSumFen / 100).toFixed(2) }} · 会员优惠 ¥{{ (selectedDiscountFen / 100).toFixed(2) }}
+            原价 ¥{{ fenToYuan(selectedSumFen) }} · 会员优惠 ¥{{ fenToYuan(selectedDiscountFen) }}
           </text>
-          <text v-if="pointBalance > 0" class="detail__bar-sub">
-            积分 {{ pointBalance }}，抵扣
-            <input
-              class="detail__point-input"
-              type="number"
-              :value="pointDeduct"
-              @input="onPointInput"
-            />
-          </text>
-          <text class="detail__bar-sum">实付 ¥{{ (payPreviewFen / 100).toFixed(2) }}</text>
+          <text class="detail__bar-sum">实付 ¥{{ fenToYuan(selectedMemberSumFen) }}</text>
         </view>
-        <bk-button :text="booking ? '提交中' : '确认下单'" :disabled="booking" @click="onBookTap" />
+        <bk-button text="去预约" @click="onBookTap" />
       </view>
     </view>
 
@@ -101,13 +92,12 @@
 
 <script>
 /**
- * 房间详情：选时段、会员价、积分抵扣预览与下单
+ * 房间详情：选连续时段后进入确认订单
  */
 import { getRoom, getRoomAvailability } from '@/api/room'
-import { createOrder } from '@/api/order'
-import { getPointAccount } from '@/api/point'
+import { useBookingStore } from '@/store/booking'
 import { useTenantStore } from '@/store/tenant'
-import { useUserStore } from '@/store/user'
+import { errorMessage, fenToYuan, formatHm } from '@/utils/format'
 
 function pad(n) {
   return n < 10 ? `0${n}` : `${n}`
@@ -129,11 +119,6 @@ export default {
       dateOptions: [],
       slots: [],
       selectedIndexes: [],
-      pointBalance: 0,
-      fenPerPoint: 1,
-      maxDeductBp: 10000,
-      pointDeduct: 0,
-      booking: false,
     }
   },
   computed: {
@@ -147,7 +132,7 @@ export default {
       const first = this.slots[this.selectedIndexes[0]]
       const last = this.slots[this.selectedIndexes[this.selectedIndexes.length - 1]]
       if (!first || !last) return ''
-      return `${this.formatHm(first.startAt)}–${this.formatHm(last.endAt)}`
+      return `${formatHm(first.startAt)}–${formatHm(last.endAt)}`
     },
     selectedSumFen() {
       return this.selectedIndexes.reduce((sum, i) => sum + (this.slots[i]?.priceFen || 0), 0)
@@ -163,19 +148,6 @@ export default {
     selectedDiscountFen() {
       return Math.max(this.selectedSumFen - this.selectedMemberSumFen, 0)
     },
-    maxPointDeduct() {
-      const payable = this.selectedMemberSumFen
-      const fen = Math.max(1, this.fenPerPoint || 1)
-      const bp = this.maxDeductBp > 0 ? this.maxDeductBp : 10000
-      const byAmount = Math.floor(payable / fen)
-      const byRatio = Math.floor((payable * bp) / 10000 / fen)
-      return Math.max(0, Math.min(this.pointBalance || 0, byAmount, byRatio))
-    },
-    payPreviewFen() {
-      const fen = Math.max(1, this.fenPerPoint || 1)
-      const deductFen = Math.min(this.pointDeduct || 0, this.maxPointDeduct) * fen
-      return Math.max(this.selectedMemberSumFen - deductFen, 0)
-    },
   },
   onLoad(query) {
     this.roomId = query?.id || ''
@@ -189,6 +161,8 @@ export default {
     this.fetchAll()
   },
   methods: {
+    fenToYuan,
+    formatHm,
     /**
      * 拉取详情与可约
      */
@@ -198,10 +172,9 @@ export default {
       try {
         this.room = await getRoom(this.roomId)
         await this.fetchAvailability()
-        await this.fetchPoints()
       } catch (err) {
         this.notOpen = true
-        this.errorMsg = err?.message || '加载失败'
+        this.errorMsg = errorMessage(err, '加载失败')
       } finally {
         this.loading = false
       }
@@ -213,23 +186,6 @@ export default {
       this.selectedIndexes = []
       const data = await getRoomAvailability(this.roomId, this.selectedDate)
       this.slots = data?.slots || []
-    },
-    /**
-     * 登录后拉取积分余额
-     */
-    async fetchPoints() {
-      if (!useUserStore().isLogin) {
-        this.pointBalance = 0
-        return
-      }
-      try {
-        const data = await getPointAccount(useTenantStore().tenantCode)
-        this.pointBalance = data?.balance || 0
-        this.fenPerPoint = data?.fenPerPoint || 1
-        this.maxDeductBp = data?.maxDeductBp || 10000
-      } catch (e) {
-        this.pointBalance = 0
-      }
     },
     /**
      * 近 7 天日期选项
@@ -269,6 +225,9 @@ export default {
         return
       }
       if (selected.includes(idx)) {
+        const min = selected[0]
+        const max = selected[selected.length - 1]
+        if (idx !== min && idx !== max) return
         this.selectedIndexes = selected.filter((i) => i !== idx).sort((a, b) => a - b)
         return
       }
@@ -288,56 +247,32 @@ export default {
       }
     },
     /**
-     * 从 ISO 时间取 HH:mm
-     *
-     * @param {string} iso
+     * 进入确认订单页
      */
-    formatHm(iso) {
-      if (!iso) return ''
-      const m = String(iso).match(/T(\d{2}:\d{2})/)
-      return m ? m[1] : iso
-    },
-    onPointInput(e) {
-      const raw = Number(e.detail?.value || 0)
-      const n = Number.isFinite(raw) ? Math.floor(raw) : 0
-      this.pointDeduct = Math.max(0, Math.min(n, this.maxPointDeduct))
-    },
-    /**
-     * 创建订单，带积分抵扣
-     */
-    async onBookTap() {
-      if (this.booking) return
-      if (!useUserStore().isLogin) {
-        uni.showToast({ title: '请先登录', icon: 'none' })
-        return
-      }
+    onBookTap() {
+      const first = this.slots[this.selectedIndexes[0]]
+      const last = this.slots[this.selectedIndexes[this.selectedIndexes.length - 1]]
+      if (!first || !last) return
       const tenantCode = useTenantStore().tenantCode
       if (!tenantCode) {
         uni.showToast({ title: '缺少企业 code', icon: 'none' })
         return
       }
-      const first = this.slots[this.selectedIndexes[0]]
-      const last = this.slots[this.selectedIndexes[this.selectedIndexes.length - 1]]
-      if (!first || !last) return
-      this.booking = true
-      try {
-        const data = await createOrder({
-          tenantCode,
-          roomId: Number(this.roomId),
-          startAt: first.startAt,
-          endAt: last.endAt,
-          pointDeduct: this.pointDeduct > 0 ? this.pointDeduct : undefined,
-        })
-        const payYuan = ((data?.payAmountFen || 0) / 100).toFixed(2)
-        uni.showToast({
-          title: `下单成功 实付¥${payYuan}`,
-          icon: 'none',
-        })
-      } catch (err) {
-        uni.showToast({ title: err?.msg || err?.message || '下单失败', icon: 'none' })
-      } finally {
-        this.booking = false
-      }
+      useBookingStore().setDraft({
+        roomId: Number(this.roomId),
+        roomName: this.room?.name || '',
+        coverUrl: this.room?.coverUrl || '',
+        tenantCode,
+        startAt: first.startAt,
+        endAt: last.endAt,
+        amountFen: this.selectedSumFen,
+        memberAmountFen: this.selectedMemberSumFen,
+      })
+      const startAt = encodeURIComponent(first.startAt)
+      const endAt = encodeURIComponent(last.endAt)
+      uni.navigateTo({
+        url: `/pages/order/create?roomId=${this.roomId}&startAt=${startAt}&endAt=${endAt}`,
+      })
     },
   },
 }

@@ -5,6 +5,7 @@ export interface MerchantTenantVO {
   id?: number
   name?: string
   tenantCode?: string
+  miniProgramPath?: string
   shortName?: string
   logoUrl?: string
   category?: string

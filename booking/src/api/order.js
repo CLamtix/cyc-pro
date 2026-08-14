@@ -2,18 +2,7 @@
  * 订单：创建、列表、详情、取消、开闸、结束
  */
 import { get, post } from '@/utils/request'
-
-/**
- * 生成 Idempotency-Key
- *
- * @returns {string} UUID
- */
-function newIdempotencyKey() {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-    return crypto.randomUUID()
-  }
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`
-}
+import { newIdempotencyKey } from '@/utils/id'
 
 /**
  * 创建订单
@@ -51,7 +40,7 @@ export function getOrder(id) {
  * @param {string} [reason] 原因
  */
 export function cancelOrder(id, reason) {
-  return post('/app-api/booking/orders/cancel', { id, reason })
+  return post('/app-api/booking/orders/cancel', { id, reason }, { idempotent: true })
 }
 
 /**
@@ -60,7 +49,7 @@ export function cancelOrder(id, reason) {
  * @param {number|string} orderId 订单编号
  */
 export function startOrder(orderId) {
-  return post('/app-api/booking/orders/start', { orderId })
+  return post('/app-api/booking/orders/start', { orderId }, { idempotent: true })
 }
 
 /**
@@ -69,5 +58,5 @@ export function startOrder(orderId) {
  * @param {number|string} orderId 订单编号
  */
 export function finishOrder(orderId) {
-  return post('/app-api/booking/orders/finish', { orderId })
+  return post('/app-api/booking/orders/finish', { orderId }, { idempotent: true })
 }

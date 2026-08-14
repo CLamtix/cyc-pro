@@ -10,6 +10,10 @@ export const useTenantStore = defineStore('tenant', {
     tenantCode: getStorage(config.storageKeys.tenantCode, ''),
     home: null,
   }),
+  getters: {
+    /** 当前企业 tenantCode */
+    currentTenantCode: (state) => state.tenantCode,
+  },
   actions: {
     /**
      * 设置当前企业 code

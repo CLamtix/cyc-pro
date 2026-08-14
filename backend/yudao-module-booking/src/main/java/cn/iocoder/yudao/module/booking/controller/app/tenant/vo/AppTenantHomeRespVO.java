@@ -39,6 +39,8 @@ public class AppTenantHomeRespVO {
         private BigDecimal latitude;
         @Schema(description = "经度")
         private BigDecimal longitude;
+        @Schema(description = "联系电话")
+        private String contactMobile;
     }
 
     @Schema(description = "主页配置")

@@ -17,3 +17,4 @@
 # Env / secrets（按需）
 **/.env.local
 **/application-local.yaml
+mall-uniapp/.codegraph/codegraph.db

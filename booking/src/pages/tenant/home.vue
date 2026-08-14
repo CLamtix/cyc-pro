@@ -76,8 +76,29 @@
         </view>
       </view>
 
-      <view v-if="home.tenant?.contactMobile" class="home__footer">
-        <bk-button type="default" block :text="`联系 ${home.tenant.contactMobile}`" @click="onCall" />
+      <view class="home__footer">
+        <bk-button
+          v-if="csEnabled"
+          class="home__footer-btn"
+          type="default"
+          block
+          text="在线客服"
+          @click="goCs"
+        />
+        <bk-button
+          class="home__footer-btn"
+          type="default"
+          block
+          text="个人中心"
+          @click="goUser"
+        />
+        <bk-button
+          v-if="home.tenant?.contactMobile"
+          type="default"
+          block
+          :text="`联系 ${home.tenant.contactMobile}`"
+          @click="onCall"
+        />
       </view>
     </view>
 
@@ -112,6 +133,9 @@ export default {
     },
     rooms() {
       return this.home?.rooms || []
+    },
+    csEnabled() {
+      return !!this.home?.home?.csEnabled
     },
   },
   onLoad(query) {
@@ -188,6 +212,12 @@ export default {
       const phone = this.home?.tenant?.contactMobile
       if (!phone) return
       uni.makePhoneCall({ phoneNumber: phone })
+    },
+    goCs() {
+      uni.navigateTo({ url: '/pages/cs/chat' })
+    },
+    goUser() {
+      uni.navigateTo({ url: '/pages/user/index' })
     },
   },
 }
@@ -317,6 +347,10 @@ export default {
 
   &__footer {
     margin: 24rpx 32rpx 0;
+  }
+
+  &__footer-btn {
+    margin-bottom: 16rpx;
   }
 
   &__closed {

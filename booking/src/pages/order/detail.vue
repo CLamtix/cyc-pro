@@ -1,5 +1,5 @@
 <template>
-  <!-- 订单详情（本批不含开闸） -->
+  <!-- 订单详情：待支付 / 开闸 / 结束 -->
   <view class="bk-page detail">
     <bk-navbar title="订单详情" />
 
@@ -11,6 +11,7 @@
       <view class="detail__card">
         <text class="detail__status">{{ statusLabel }}</text>
         <text class="detail__no">单号 {{ order.orderNo }}</text>
+        <text v-if="powerHint" class="detail__power">{{ powerHint }}</text>
       </view>
 
       <view class="detail__card">
@@ -48,13 +49,37 @@
           @click="goPay"
         />
         <bk-button
+          v-if="canStart"
+          text="开启电源"
+          block
+          :loading="acting"
+          :disabled="acting"
+          @click="onStart"
+        />
+        <bk-button
+          v-if="canFinish"
+          text="结束使用"
+          block
+          type="warn"
+          :loading="acting"
+          :disabled="acting"
+          @click="onFinish"
+        />
+        <bk-button
           v-if="canCancel"
-          class="detail__cancel"
+          class="detail__secondary"
           type="default"
           text="取消订单"
           block
-          :disabled="cancelling"
+          :disabled="cancelling || acting"
           @click="onCancel"
+        />
+        <bk-button
+          class="detail__secondary"
+          type="default"
+          text="联系客服"
+          block
+          @click="goCs"
         />
       </view>
     </view>
@@ -65,9 +90,9 @@
 
 <script>
 /**
- * 订单详情：展示状态与金额；待支付可继续支付或取消。不含开闸。
+ * 订单详情：支付/取消；PAID 时段内开闸；IN_USE 结束；26002 引导客服
  */
-import { cancelOrder, getOrder } from '@/api/order'
+import { cancelOrder, finishOrder, getOrder, startOrder } from '@/api/order'
 import { useUserStore } from '@/store/user'
 import { ensureLogin } from '@/utils/auth'
 import { errorMessage, fenToYuan, formatDateTime, formatHm } from '@/utils/format'
@@ -81,16 +106,22 @@ const STATUS_MAP = {
   CLOSED: '已关闭',
 }
 
+/** 设备离线，引导客服 */
+const IOT_OFFLINE_CODE = 26002
+
 export default {
   data() {
     return {
       loading: false,
       cancelling: false,
+      acting: false,
       orderId: '',
       order: null,
       loadError: '',
       fromPay: false,
       pollTimer: null,
+      nowTick: Date.now(),
+      tickTimer: null,
     }
   },
   computed: {
@@ -102,11 +133,36 @@ export default {
       const day = formatDateTime(this.order.startAt).slice(0, 10)
       return `${day} ${formatHm(this.order.startAt)}–${formatHm(this.order.endAt)}`
     },
+    inWindow() {
+      if (!this.order?.startAt || !this.order?.endAt) return false
+      const now = this.nowTick
+      const start = new Date(this.order.startAt).getTime()
+      const end = new Date(this.order.endAt).getTime()
+      if (Number.isNaN(start) || Number.isNaN(end)) return false
+      return now >= start && now <= end
+    },
     canPay() {
       return this.order?.status === 'CREATED'
     },
     canCancel() {
       return this.order?.status === 'CREATED'
+    },
+    canStart() {
+      return this.order?.status === 'PAID' && this.inWindow
+    },
+    canFinish() {
+      return this.order?.status === 'IN_USE'
+    },
+    powerHint() {
+      if (!this.order) return ''
+      if (this.order.powerStatus === 'ON') return '电源已开'
+      if (this.order.status === 'PAID' && !this.inWindow) {
+        const now = this.nowTick
+        const start = new Date(this.order.startAt).getTime()
+        if (!Number.isNaN(start) && now < start) return '未到预约开始时间'
+        return '已过预约结束时间'
+      }
+      return ''
     },
   },
   async onLoad(query) {
@@ -118,6 +174,9 @@ export default {
       this.loadError = '缺少订单编号'
       return
     }
+    this.tickTimer = setInterval(() => {
+      this.nowTick = Date.now()
+    }, 30000)
     await this.fetchOrder()
     if (this.fromPay && this.order?.status === 'CREATED') {
       this.pollPaid()
@@ -130,6 +189,7 @@ export default {
   },
   onUnload() {
     if (this.pollTimer) clearTimeout(this.pollTimer)
+    if (this.tickTimer) clearInterval(this.tickTimer)
   },
   methods: {
     fenToYuan,
@@ -165,6 +225,71 @@ export default {
     },
     goPay() {
       uni.navigateTo({ url: `/pages/order/pay?id=${this.orderId}` })
+    },
+    goCs() {
+      uni.navigateTo({ url: '/pages/cs/chat' })
+    },
+    /**
+     * 开闸失败：26002 引导客服
+     *
+     * @param {any} err
+     */
+    handleStartError(err) {
+      const msg = errorMessage(err, '开闸失败')
+      if (err && err.code === IOT_OFFLINE_CODE) {
+        uni.showModal({
+          title: '设备离线',
+          content: `${msg}，是否联系客服？`,
+          confirmText: '联系客服',
+          success: (r) => {
+            if (r.confirm) this.goCs()
+          },
+        })
+        return
+      }
+      uni.showToast({ title: msg, icon: 'none' })
+    },
+    /**
+     * 开启电源
+     */
+    async onStart() {
+      if (this.acting || !this.canStart) return
+      this.acting = true
+      try {
+        // 1. 调用开闸；成功刷新状态
+        await startOrder(this.orderId)
+        uni.showToast({ title: '电源已开', icon: 'none' })
+        await this.fetchOrder()
+      } catch (err) {
+        this.handleStartError(err)
+      } finally {
+        this.acting = false
+      }
+    },
+    /**
+     * 提前结束
+     */
+    async onFinish() {
+      if (this.acting || !this.canFinish) return
+      const ok = await new Promise((resolve) => {
+        uni.showModal({
+          title: '结束使用',
+          content: '确认提前结束并关闸？',
+          success: (r) => resolve(r.confirm),
+          fail: () => resolve(false),
+        })
+      })
+      if (!ok) return
+      this.acting = true
+      try {
+        await finishOrder(this.orderId)
+        uni.showToast({ title: '已结束', icon: 'none' })
+        await this.fetchOrder()
+      } catch (err) {
+        uni.showToast({ title: errorMessage(err, '结束失败'), icon: 'none' })
+      } finally {
+        this.acting = false
+      }
     },
     /**
      * 取消待支付订单
@@ -219,6 +344,13 @@ export default {
     color: #888;
   }
 
+  &__power {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 26rpx;
+    color: $uni-color-primary;
+  }
+
   &__row {
     display: flex;
     justify-content: space-between;
@@ -241,7 +373,7 @@ export default {
     margin: 40rpx 32rpx 0;
   }
 
-  &__cancel {
+  &__secondary {
     margin-top: 20rpx;
   }
 

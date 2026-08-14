@@ -16,6 +16,7 @@
         @input="onCodeInput"
       />
       <bk-button text="进入企业主页" block @click="goTenantHome" />
+      <bk-button class="page__user" type="default" text="个人中心" block @click="goUser" />
     </view>
   </view>
 </template>
@@ -54,6 +55,9 @@ export default {
       }
       useTenantStore().setTenantCode(code)
       uni.navigateTo({ url: `/pages/tenant/home?code=${code}` })
+    },
+    goUser() {
+      uni.navigateTo({ url: '/pages/user/index' })
     },
   },
 }
@@ -99,6 +103,10 @@ export default {
     background: #fff;
     border-radius: 12rpx;
     font-size: 28rpx;
+  }
+
+  &__user {
+    margin-top: 20rpx;
   }
 }
 </style>

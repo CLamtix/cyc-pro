@@ -49,7 +49,8 @@ export function cancelOrder(id, reason) {
  * @param {number|string} orderId 订单编号
  */
 export function startOrder(orderId) {
-  return post('/app-api/booking/orders/start', { orderId }, { idempotent: true })
+  // showError:false 由页面处理 26002 等引导客服
+  return post('/app-api/booking/orders/start', { orderId }, { idempotent: true, showError: false })
 }
 
 /**

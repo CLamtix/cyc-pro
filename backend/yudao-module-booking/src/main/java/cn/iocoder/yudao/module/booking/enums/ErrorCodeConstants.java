@@ -18,6 +18,7 @@ public interface ErrorCodeConstants {
     ErrorCode TENANT_CLOSED = new ErrorCode(20_003, "企业已歇业");
     ErrorCode TENANT_OPEN_CONDITION_NOT_MET = new ErrorCode(20_004, "开业条件不满足：{}");
     ErrorCode TENANT_ALREADY_OPEN = new ErrorCode(20_005, "企业已开业");
+    ErrorCode TENANT_FORCE_CLOSE_NOT_ALLOWED = new ErrorCode(20_006, "系统租户不可强制歇业");
     ErrorCode WX_LOGIN_FAILED = new ErrorCode(40_102, "微信登录失败");
 
     // ========== 房间 / 库存 21000–21999 ==========

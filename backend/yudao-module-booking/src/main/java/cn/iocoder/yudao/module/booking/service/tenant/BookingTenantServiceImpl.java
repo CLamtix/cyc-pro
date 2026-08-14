@@ -3,13 +3,17 @@ package cn.iocoder.yudao.module.booking.service.tenant;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantTenantOpenRespVO;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantTenantRespVO;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantTenantUpdateProfileReqVO;
+import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsTenantPageReqVO;
+import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsTenantRespVO;
 import cn.iocoder.yudao.module.booking.controller.app.tenant.vo.AppTenantHomeRespVO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomPriceRuleDO;
@@ -150,9 +154,17 @@ public class BookingTenantServiceImpl implements BookingTenantService {
         if (tenant == null) {
             throw exception(TENANT_NOT_EXISTS);
         }
-        // 2. 未开业明确报错
+        // 2. 已歇业：返回主页歇业态（不抛错，C 端展示歇业 UI）
+        if (BookingStatusEnum.CLOSED.getStatus().equals(tenant.getBookingStatus())) {
+            AppTenantHomeRespVO closed = new AppTenantHomeRespVO();
+            closed.setTenant(buildTenantInfo(tenant));
+            closed.setHome(parseHomeConfig(tenant.getConfigJson()));
+            closed.setRooms(Collections.emptyList());
+            return closed;
+        }
+        // 3. 未开业明确报错
         validateOpen(tenant);
-        // 3. 聚合主页配置与上架房间摘要
+        // 4. 聚合主页配置与上架房间摘要
         AppTenantHomeRespVO respVO = new AppTenantHomeRespVO();
         respVO.setTenant(buildTenantInfo(tenant));
         respVO.setHome(parseHomeConfig(tenant.getConfigJson()));
@@ -180,6 +192,44 @@ public class BookingTenantServiceImpl implements BookingTenantService {
         if (!BookingStatusEnum.OPEN.getStatus().equals(status)) {
             throw exception(TENANT_NOT_OPEN);
         }
+    }
+
+    @Override
+    public PageResult<OpsTenantRespVO> getOpsBookingPage(OpsTenantPageReqVO reqVO) {
+        // 1. 跨租户查询 system_tenant（排除系统套餐租户）
+        PageResult<TenantDO> page = TenantUtils.executeIgnore(() -> tenantMapper.selectPage(reqVO,
+                new LambdaQueryWrapperX<TenantDO>()
+                        .likeIfPresent(TenantDO::getName, reqVO.getName())
+                        .likeIfPresent(TenantDO::getTenantCode, reqVO.getTenantCode())
+                        .eqIfPresent(TenantDO::getBookingStatus, reqVO.getBookingStatus())
+                        .ne(TenantDO::getPackageId, TenantDO.PACKAGE_ID_SYSTEM)
+                        .orderByDesc(TenantDO::getId)));
+        // 2. 转 VO
+        return BeanUtils.toBean(page, OpsTenantRespVO.class);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void forceClose(Long tenantId) {
+        // 1. 加载目标租户
+        TenantDO tenant = TenantUtils.executeIgnore(() -> tenantMapper.selectById(tenantId));
+        if (tenant == null) {
+            throw exception(TENANT_NOT_EXISTS);
+        }
+        // 2. 系统租户不可歇业
+        if (TenantDO.PACKAGE_ID_SYSTEM.equals(tenant.getPackageId())) {
+            throw exception(TENANT_FORCE_CLOSE_NOT_ALLOWED);
+        }
+        // 3. 仅已开业可强制歇业
+        if (!BookingStatusEnum.OPEN.getStatus().equals(tenant.getBookingStatus())) {
+            throw exception(TENANT_NOT_OPEN);
+        }
+        // 4. 更新为 CLOSED
+        TenantDO update = new TenantDO();
+        update.setId(tenant.getId());
+        update.setBookingStatus(BookingStatusEnum.CLOSED.getStatus());
+        TenantUtils.executeIgnore(() -> tenantMapper.updateById(update));
+        log.info("[forceClose][tenantId={}] 运营强制歇业", tenantId);
     }
 
     /**

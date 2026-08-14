@@ -79,6 +79,23 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
     }
 
     /**
+     * 运营端跨租户订单分页（调用方须忽略租户隔离）
+     *
+     * @param pageParam 分页
+     * @param tenantId  租户，可空
+     * @param status    状态，可空
+     * @param orderNo   单号，可空
+     * @return 分页
+     */
+    default PageResult<OrderDO> selectOpsPage(PageParam pageParam, Long tenantId, String status, String orderNo) {
+        return selectPage(pageParam, new LambdaQueryWrapperX<OrderDO>()
+                .eqIfPresent(OrderDO::getTenantId, tenantId)
+                .eqIfPresent(OrderDO::getStatus, status)
+                .likeIfPresent(OrderDO::getOrderNo, orderNo)
+                .orderByDesc(OrderDO::getId));
+    }
+
+    /**
      * 已到开始时间、未结束、待开闸的 PAID 订单
      *
      * @param now   当前时间

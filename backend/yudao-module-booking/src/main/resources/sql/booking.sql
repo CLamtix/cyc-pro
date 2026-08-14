@@ -521,3 +521,33 @@ SET @sqlstmt := IF(@exist = 0,
 PREPARE stmt FROM @sqlstmt;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+
+-- ----------------------------
+-- 10. 运营后台 booking 扩展菜单（ID 5200–5203）
+-- 不写入租户套餐：仅平台 super_admin 可见权限；侧边栏由 remaining.ts 静态路由提供。
+-- ----------------------------
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5200, '运营后台', '', 1, 91, 0, '/booking-ops-perm', 'ep:monitor', NULL, NULL, 0, b'0', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5200);
+
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5201, '企业管理', 'booking:ops-tenant:query', 2, 1, 5200, 'tenant', 'ep:office-building', 'booking/ops/tenant/index', NULL, 0, b'0', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5201);
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5202, '强制歇业', 'booking:ops-tenant:force-close', 3, 1, 5201, '', '', '', NULL, 0, b'1', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5202);
+
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5203, '订单巡检', 'booking:ops-order:query', 2, 2, 5200, 'order', 'ep:search', 'booking/ops/order/index', NULL, 0, b'0', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5203);
+
+-- 平台超级管理员补齐运营菜单（不写入租户套餐，避免企业账号获得强制歇业）
+INSERT INTO `system_role_menu` (`role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT r.`id`, m.`id`, '1', NOW(), '1', NOW(), b'0', r.`tenant_id`
+FROM `system_role` r
+INNER JOIN `system_menu` m ON m.`id` BETWEEN 5200 AND 5203 AND m.`deleted` = b'0'
+WHERE r.`code` = 'super_admin' AND r.`deleted` = b'0'
+  AND NOT EXISTS (
+    SELECT 1 FROM `system_role_menu` rm
+    WHERE rm.`role_id` = r.`id` AND rm.`menu_id` = m.`id` AND rm.`deleted` = b'0'
+  );

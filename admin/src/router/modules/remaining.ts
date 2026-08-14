@@ -1,5 +1,6 @@
 import { Layout } from '@/utils/routerHelper'
 import bookingRouter from './booking'
+import bookingOpsRouter from './booking-ops'
 
 const { t } = useI18n()
 /**
@@ -212,6 +213,7 @@ const remainingRouter: AppRouteRecordRaw[] = [
     }
   },
   ...bookingRouter,
+  ...bookingOpsRouter,
   {
     path: '/:pathMatch(.*)*',
     component: () => import('@/views/Error/404.vue'),

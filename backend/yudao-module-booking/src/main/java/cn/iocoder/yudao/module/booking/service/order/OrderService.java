@@ -3,6 +3,8 @@ package cn.iocoder.yudao.module.booking.service.order;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantOrderPageReqVO;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantOrderRespVO;
+import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsOrderPageReqVO;
+import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsOrderRespVO;
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCancelReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCreateReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCreateRespVO;
@@ -76,6 +78,22 @@ public interface OrderService {
      * @return 详情
      */
     MerchantOrderRespVO getMerchantOrder(Long id);
+
+    /**
+     * 运营端跨租户订单分页（只读、手机脱敏）
+     *
+     * @param reqVO 查询
+     * @return 分页
+     */
+    PageResult<OpsOrderRespVO> getOpsOrderPage(OpsOrderPageReqVO reqVO);
+
+    /**
+     * 运营端跨租户订单详情（只读、手机脱敏）
+     *
+     * @param id 订单编号
+     * @return 详情
+     */
+    OpsOrderRespVO getOpsOrder(Long id);
 
     /**
      * 按编号加载订单（当前租户上下文）

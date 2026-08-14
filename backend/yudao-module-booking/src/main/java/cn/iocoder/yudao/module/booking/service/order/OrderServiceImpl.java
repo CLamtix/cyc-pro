@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.booking.service.order;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.DesensitizedUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
@@ -8,6 +9,8 @@ import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantOrderPageReqVO;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantOrderRespVO;
+import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsOrderPageReqVO;
+import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsOrderRespVO;
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCancelReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCreateReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCreateRespVO;
@@ -41,6 +44,7 @@ import cn.iocoder.yudao.module.booking.service.room.RoomLockService;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
 import cn.iocoder.yudao.module.booking.util.BookingDateTimes;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
+import cn.iocoder.yudao.module.system.dal.mysql.tenant.TenantMapper;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -97,6 +101,8 @@ public class OrderServiceImpl implements OrderService {
     private OrderPriceCalculator orderPriceCalculator;
     @Resource
     private BookingTenantService bookingTenantService;
+    @Resource
+    private TenantMapper tenantMapper;
     @Resource
     private BookingOrderProperties bookingOrderProperties;
     @Resource
@@ -211,6 +217,24 @@ public class OrderServiceImpl implements OrderService {
     public MerchantOrderRespVO getMerchantOrder(Long id) {
         OrderDO order = getRequired(id);
         return toMerchantResp(order, loadRoomName(order.getRoomId()));
+    }
+
+    @Override
+    public PageResult<OpsOrderRespVO> getOpsOrderPage(OpsOrderPageReqVO reqVO) {
+        // 1. 忽略租户隔离查订单
+        PageResult<OrderDO> page = TenantUtils.executeIgnore(() -> orderMapper.selectOpsPage(reqVO,
+                reqVO.getTenantId(), reqVO.getStatus(), reqVO.getOrderNo()));
+        return new PageResult<>(toOpsList(page.getList()), page.getTotal());
+    }
+
+    @Override
+    public OpsOrderRespVO getOpsOrder(Long id) {
+        // 1. 跨租户加载
+        OrderDO order = TenantUtils.executeIgnore(() -> orderMapper.selectById(id));
+        if (order == null) {
+            throw exception(ORDER_NOT_EXISTS);
+        }
+        return toOpsResp(order, loadRoomName(order.getRoomId()), loadTenant(order.getTenantId()));
     }
 
     @Override
@@ -693,6 +717,105 @@ public class OrderServiceImpl implements OrderService {
         respVO.setCancelReason(order.getCancelReason());
         respVO.setCreateTime(BookingDateTimes.format(order.getCreateTime()));
         return respVO;
+    }
+
+    /**
+     * 运营巡检列表
+     *
+     * @param orders 订单
+     * @return VO 列表
+     */
+    private List<OpsOrderRespVO> toOpsList(List<OrderDO> orders) {
+        if (CollUtil.isEmpty(orders)) {
+            return Collections.emptyList();
+        }
+        Map<Long, String> roomNames = loadRoomNameMap(orders);
+        Map<Long, TenantDO> tenantMap = loadTenantMap(orders);
+        List<OpsOrderRespVO> list = new ArrayList<>(orders.size());
+        for (OrderDO order : orders) {
+            list.add(toOpsResp(order, roomNames.get(order.getRoomId()), tenantMap.get(order.getTenantId())));
+        }
+        return list;
+    }
+
+    /**
+     * 运营巡检单条（手机脱敏）
+     *
+     * @param order    订单
+     * @param roomName 房间名
+     * @param tenant   租户
+     * @return VO
+     */
+    private OpsOrderRespVO toOpsResp(OrderDO order, String roomName, TenantDO tenant) {
+        OpsOrderRespVO respVO = new OpsOrderRespVO();
+        respVO.setId(order.getId());
+        respVO.setOrderNo(order.getOrderNo());
+        respVO.setTenantId(order.getTenantId());
+        if (tenant != null) {
+            respVO.setTenantName(tenant.getName());
+            respVO.setTenantCode(tenant.getTenantCode());
+        }
+        respVO.setRoomName(roomName);
+        respVO.setStartAt(BookingDateTimes.format(order.getStartAt()));
+        respVO.setEndAt(BookingDateTimes.format(order.getEndAt()));
+        respVO.setPayAmountFen(order.getPayAmountFen());
+        respVO.setStatus(order.getStatus());
+        respVO.setPayStatus(order.getPayStatus());
+        respVO.setPowerStatus(order.getPowerStatus());
+        respVO.setMobileMasked(maskMobile(order.getContactMobile()));
+        respVO.setCreateTime(BookingDateTimes.format(order.getCreateTime()));
+        return respVO;
+    }
+
+    /**
+     * 批量加载租户
+     *
+     * @param orders 订单
+     * @return tenantId → 租户
+     */
+    private Map<Long, TenantDO> loadTenantMap(List<OrderDO> orders) {
+        if (CollUtil.isEmpty(orders)) {
+            return Collections.emptyMap();
+        }
+        Set<Long> ids = orders.stream().map(OrderDO::getTenantId).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (CollUtil.isEmpty(ids)) {
+            return Collections.emptyMap();
+        }
+        List<TenantDO> tenants = TenantUtils.executeIgnore(() -> tenantMapper.selectList(TenantDO::getId, ids));
+        Map<Long, TenantDO> map = new HashMap<>();
+        if (CollUtil.isEmpty(tenants)) {
+            return map;
+        }
+        for (TenantDO tenant : tenants) {
+            map.put(tenant.getId(), tenant);
+        }
+        return map;
+    }
+
+    /**
+     * 按编号加载租户
+     *
+     * @param tenantId 租户编号
+     * @return 租户，可空
+     */
+    private TenantDO loadTenant(Long tenantId) {
+        if (tenantId == null) {
+            return null;
+        }
+        return TenantUtils.executeIgnore(() -> tenantMapper.selectById(tenantId));
+    }
+
+    /**
+     * 手机号脱敏
+     *
+     * @param mobile 明文
+     * @return 脱敏
+     */
+    private String maskMobile(String mobile) {
+        if (StrUtil.isBlank(mobile)) {
+            return null;
+        }
+        return DesensitizedUtil.mobilePhone(mobile);
     }
 
 }

@@ -3,8 +3,20 @@
   <view class="bk-page home">
     <bk-navbar :title="tenantName" />
 
-    <view v-if="notOpen" class="home__empty">
-      <bk-empty text="企业未开业或已歇业" />
+    <view v-if="closed" class="home__closed">
+      <image
+        v-if="home?.tenant?.logoUrl"
+        class="home__closed-logo"
+        :src="home.tenant.logoUrl"
+        mode="aspectFill"
+      />
+      <text class="home__closed-name">{{ tenantName }}</text>
+      <text class="home__closed-title">本店已歇业</text>
+      <text class="home__closed-desc">暂时无法预约，请稍后再来</text>
+    </view>
+
+    <view v-else-if="notOpen" class="home__empty">
+      <bk-empty :text="errorMsg || '企业未开业'" />
     </view>
 
     <view v-else-if="home" class="home__body">
@@ -81,13 +93,14 @@ export default {
     return {
       loading: false,
       notOpen: false,
+      closed: false,
       home: null,
       errorMsg: '',
     }
   },
   computed: {
     tenantName() {
-      return this.home?.tenant?.name || '企业主页'
+      return this.home?.tenant?.name || (this.closed ? '本店' : '企业主页')
     },
     banners() {
       return this.home?.home?.banners || []
@@ -121,14 +134,23 @@ export default {
     async fetchHome(code) {
       this.loading = true
       this.notOpen = false
+      this.closed = false
+      this.errorMsg = ''
       try {
+        // 1. 拉取主页；CLOSED 时后端仍返回企业信息
         const data = await getTenantHome(code)
         this.home = data
         useTenantStore().setHome(data)
+        if (data?.tenant?.status === 'CLOSED') {
+          this.closed = true
+        }
       } catch (err) {
-        // 20002 / 20003 未开业占位
-        if (err && (err.code === 20002 || err.code === 20003)) {
+        // 2. 20003 歇业；20002 未开业
+        if (err && err.code === 20003) {
+          this.closed = true
+        } else if (err && err.code === 20002) {
           this.notOpen = true
+          this.errorMsg = '企业未开业'
         } else {
           this.notOpen = true
           this.errorMsg = err?.message || '加载失败'
@@ -264,6 +286,40 @@ export default {
 
   &__empty {
     padding-top: 160rpx;
+  }
+
+  &__closed {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 160rpx 48rpx 0;
+  }
+
+  &__closed-logo {
+    width: 144rpx;
+    height: 144rpx;
+    border-radius: 24rpx;
+    margin-bottom: 24rpx;
+    background: #eee;
+  }
+
+  &__closed-name {
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+
+  &__closed-title {
+    margin-top: 24rpx;
+    font-size: 40rpx;
+    font-weight: 600;
+    color: #333;
+  }
+
+  &__closed-desc {
+    margin-top: 12rpx;
+    font-size: 26rpx;
+    color: #888;
   }
 }
 </style>

@@ -9,5 +9,5 @@ import { get } from '@/utils/request'
  * @param {string} code 企业 tenantCode
  */
 export function getTenantHome(code) {
-  return get('/app-api/booking/tenant/home', { code }, { auth: false })
+  return get('/app-api/booking/tenant/home', { code }, { auth: false, showError: false })
 }

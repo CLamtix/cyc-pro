@@ -15,6 +15,7 @@ public class YudaoServerApplication {
 
     public static void main(String[] args) {
         log.info("开始部署!");
+
         SpringApplication.run(YudaoServerApplication.class, args);
 
     }

@@ -45,7 +45,7 @@ stages:
     name: ""
     displayName: 主机部署
     deployArtifact:
-    - name: reservation
+    - name: main-reservation
       target: "~/gitee_go/deploy"
       source: build
       dependArtifact: BUILD_ARTIFACT

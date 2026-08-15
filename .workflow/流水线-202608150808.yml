@@ -13,15 +13,14 @@ stages:
     jdkVersion: "21"
     mavenVersion: 3.9.12
     commands:
-    - '# 功能：打包'
-    - '# 直接构建 yudao-server 子模块'
-    - mvn -f backend/yudao-server/pom.xml clean package -Dmaven.test.skip=true -U -e -X -B
-    - '# 确认产物已生成'
+    - '# 从根 pom 构建 yudao-server，并连带编译其依赖模块（-am）'
+    - mvn -f backend/pom.xml clean package -pl yudao-server -am -Dmaven.test.skip=true -U -B
+    - '# 确认产物'
     - ls -la backend/yudao-server/target/
     artifacts:
     - name: BUILD_ARTIFACT
       path:
-      - ./backend/yudao-server/target
+      - ./backend/yudao-server/target/yudao-server.jar
       type: .tar.gz
     settings: []
     caches:
@@ -30,8 +29,8 @@ stages:
     strategy:
       retry: "0"
       resource:
-        cpu: "2"
-        memory: "4"
+        cpu: "4"
+        memory: "8"
 - name: 部署
   displayName: 部署
   strategy: naturally
@@ -49,10 +48,15 @@ stages:
       artifactName: output
       artifactVersion: latest
     script:
-      - cd backend/yudao-server    # 进入真正的部署模块
-      - ls -la                    # 查看解压后的文件
-      - '# 启动 Spring Boot 应用'
-      - nohup java -jar target/*.jar > app.log 2>&1 &
+      - mkdir -p ~/app/yudao-server
+      - tar -zxvf ~/gitee_go/deploy/reservation.tar.gz -C ~/app/yudao-server
+      - cd ~/app/yudao-server
+      - ls -la
+      - '# 停止旧进程（没有也无所谓）'
+      - pkill -f 'yudao-server.jar' || true
+      - sleep 2
+      - '# 启动 Spring Boot（jar 名来自 finalName）'
+      - nohup java -jar yudao-server.jar > app.log 2>&1 &
       - echo 'Deploy completed!'
     hostGroupID:
       ID: 4c4g

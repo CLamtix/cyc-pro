@@ -14,6 +14,8 @@ stages:
     mavenVersion: 3.9.12
     commands:
     - '# 功能：打包'
+    - '# 进入后端代码目录'
+    - cd backend
     - '# 参数说明：'
     - '#    -Dmaven.test.skip=true：跳过单元测试'
     - '#    -U：每次构建检查依赖更新，可避免缓存中快照版本依赖不更新问题，但会牺牲部分性能'
@@ -29,7 +31,7 @@ stages:
     artifacts:
     - name: BUILD_ARTIFACT
       path:
-      - ./target
+      - ./backend/target   # ← 关键修改：因为 cd 进了 backend，所以产物路径变为 backend/target
       type: .tar.gz
     settings: []
     caches:
@@ -56,9 +58,10 @@ stages:
       artifactRepository: default
       artifactName: output
       artifactVersion: latest
-    script: |-
+    script:
+      - cd backend          # 部署时也进入 backend 目录（你的原有逻辑）
       # 请在此输入部署脚本，如启动Java应用如下
-      # nohup java -jar test.jar &gt; nohup.out &amp;
+      # nohup java -jar test.jar > nohup.out &
        echo 'Hello Gitee!'
     hostGroupID:
       ID: 4c4g

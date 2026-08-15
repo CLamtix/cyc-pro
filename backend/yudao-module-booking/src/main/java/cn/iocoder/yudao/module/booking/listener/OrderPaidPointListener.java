@@ -28,7 +28,6 @@ public class OrderPaidPointListener {
      */
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    @Transactional(rollbackFor = Exception.class)
     public void onPaid(OrderPaidEvent event) {
         log.info("[onPaid][赠送积分 orderId={} tenantId={} userId={}]",
                 event.getOrderId(), event.getTenantId(), event.getUserId());

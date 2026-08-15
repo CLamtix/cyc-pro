@@ -59,10 +59,7 @@ stages:
       artifactName: output
       artifactVersion: latest
     script:
-      - cd backend          # 部署时也进入 backend 目录（你的原有逻辑）
-      # 请在此输入部署脚本，如启动Java应用如下
-      # nohup java -jar test.jar > nohup.out &
-       echo 'Hello Gitee!'
+      - cd backend
     hostGroupID:
       ID: 4c4g
       hostID:

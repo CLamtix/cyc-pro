@@ -1,9 +1,6 @@
 export type UserLoginVO = {
   username: string
   password: string
-  socialType?: string
-  socialCode?: string
-  socialState?: string
 }
 
 export type TokenType = {
@@ -32,5 +29,6 @@ export type UserVO = {
 export type RegisterVO = {
   tenantName: string
   username: string
+  nickname: string
   password: string
 }

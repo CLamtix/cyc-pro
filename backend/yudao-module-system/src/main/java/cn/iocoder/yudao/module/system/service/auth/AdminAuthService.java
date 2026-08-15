@@ -55,14 +55,6 @@ public interface AdminAuthService {
     AuthLoginRespVO smsLogin(AuthSmsLoginReqVO reqVO);
 
     /**
-     * 社交快捷登录，使用 code 授权码
-     *
-     * @param reqVO 登录信息
-     * @return 登录结果
-     */
-    AuthLoginRespVO socialLogin(@Valid AuthSocialLoginReqVO reqVO);
-
-    /**
      * 刷新访问令牌
      *
      * @param refreshToken 刷新令牌
@@ -77,12 +69,5 @@ public interface AdminAuthService {
      * @return 注册结果
      */
     AuthLoginRespVO register(AuthRegisterReqVO createReqVO);
-
-    /**
-     * 重置密码
-     *
-     * @param reqVO 验证码信息
-     */
-    void resetPassword(AuthResetPasswordReqVO reqVO);
 
 }

@@ -45,7 +45,7 @@ stages:
     name: ""
     displayName: 主机部署
     deployArtifact:
-    - name: main-reservation
+    - name: reservation
       target: "~/gitee_go/deploy"
       source: build
       dependArtifact: BUILD_ARTIFACT
@@ -77,7 +77,7 @@ triggers:
   push:
     branches:
       precise:
-      - reservation
+      - main-reservation
 notify: []
 strategy:
   blocking: true

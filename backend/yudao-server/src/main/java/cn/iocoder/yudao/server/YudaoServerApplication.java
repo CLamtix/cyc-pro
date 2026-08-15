@@ -10,14 +10,11 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication(scanBasePackages = {
         "${yudao.info.base-package}.server",
         "${yudao.info.base-package}.module"})
-@Slf4j
 public class YudaoServerApplication {
 
     public static void main(String[] args) {
-        log.info("开始部署!");
-
         SpringApplication.run(YudaoServerApplication.class, args);
-
+        System.out.println("开始执行");
     }
 
 }

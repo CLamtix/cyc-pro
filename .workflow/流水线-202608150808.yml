@@ -14,7 +14,8 @@ stages:
     mavenVersion: 3.9.12
     commands:
     - '# 从根 pom 构建 yudao-server，并连带编译其依赖模块（-am）'
-    - mvn -f backend/pom.xml clean package -pl yudao-server -am -Dmaven.test.skip=true -U -B
+    - mvn -f backend/pom.xml clean package -pl yudao-server -am -Dmaven.test.skip=true
+      -U -B
     - '# 组装 Docker 部署目录（jar + Dockerfile + entrypoint + compose）'
     - mkdir -p backend/deploy/dist
     - cp backend/yudao-server/target/yudao-server.jar backend/deploy/dist/
@@ -42,7 +43,7 @@ stages:
   trigger: auto
   steps:
   - step: deploy@agent
-    name: ""
+    name: _1
     displayName: 主机部署
     deployArtifact:
     - name: reservation
@@ -52,20 +53,20 @@ stages:
       artifactRepository: default
       artifactName: output
       artifactVersion: latest
-    script:
-      - mkdir -p ~/app/yudao-server/logs/history
-      - tar -zxvf ~/gitee_go/deploy/reservation.tar.gz -C ~/app/yudao-server
-      - '# 制品可能带路径前缀，把部署文件摊平到 ~/app/yudao-server'
-      - find ~/app/yudao-server -type f \( -name 'yudao-server.jar' -o -name 'Dockerfile' -o -name 'docker-entrypoint.sh' -o -name 'docker-compose.yml' \) -exec cp -f {} ~/app/yudao-server/ \;
-      - cd ~/app/yudao-server
-      - chmod +x docker-entrypoint.sh
-      - ls -la
-      - '# 停止旧的裸 jar 进程（如有）'
-      - pkill -f 'yudao-server.jar' || true
-      - '# Docker 构建并启动（prod + host 网络连本机 MySQL/Redis）'
-      - docker compose -f docker-compose.yml up -d --build
-      - docker ps | grep yudao-server || true
-      - echo 'Deploy completed!'
+    script: |-
+      mkdir -p ~/app/yudao-server/logs/history
+      tar -zxvf ~/gitee_go/deploy/reservation.tar.gz -C ~/app/yudao-server
+      # 制品可能带路径前缀，把部署文件摊平到 ~/app/yudao-server
+      find ~/app/yudao-server -type f \( -name 'yudao-server.jar' -o -name 'Dockerfile' -o -name 'docker-entrypoint.sh' -o -name 'docker-compose.yml' \) -exec cp -f {} ~/app/yudao-server/ \;
+      cd ~/app/yudao-server
+      chmod +x docker-entrypoint.sh
+      ls -la
+      # 停止旧的裸 jar 进程（如有）
+      pkill -f 'yudao-server.jar' || true
+      # Docker 构建并启动（prod + host 网络连本机 MySQL/Redis）
+      docker compose -f docker-compose.yml up -d --build
+      docker ps | grep yudao-server || true
+      echo 'Deploy completed!'
     hostGroupID:
       ID: 4c4g
       hostID:

@@ -14,15 +14,14 @@ stages:
     mavenVersion: 3.9.12
     commands:
     - '# 功能：打包'
-    - '# 使用 -f 指定 pom.xml 路径，避免切换目录影响产物收集'
-    - mvn -f backend/pom.xml clean package -Dmaven.test.skip=true -U -e -X -B
-    - ""
-    - '# 功能：自定义settings配置（可选）'
-    - '# mvn -U clean package -s ./settings.xml'
+    - '# 直接构建 yudao-server 子模块'
+    - mvn -f backend/yudao-server/pom.xml clean package -Dmaven.test.skip=true -U -e -X -B
+    - '# 确认产物已生成'
+    - ls -la backend/yudao-server/target/
     artifacts:
     - name: BUILD_ARTIFACT
       path:
-      - ./backend/target    # 保持不变
+      - ./backend/yudao-server/target
       type: .tar.gz
     settings: []
     caches:
@@ -50,7 +49,11 @@ stages:
       artifactName: output
       artifactVersion: latest
     script:
-      - cd backend
+      - cd backend/yudao-server    # 进入真正的部署模块
+      - ls -la                    # 查看解压后的文件
+      - '# 启动 Spring Boot 应用'
+      - nohup java -jar target/*.jar > app.log 2>&1 &
+      - echo 'Deploy completed!'
     hostGroupID:
       ID: 4c4g
       hostID:

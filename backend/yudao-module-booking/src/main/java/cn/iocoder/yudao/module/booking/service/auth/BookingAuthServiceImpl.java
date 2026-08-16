@@ -83,7 +83,7 @@ public class BookingAuthServiceImpl implements BookingAuthService {
         OAuth2AccessTokenCreateReqDTO tokenReq = new OAuth2AccessTokenCreateReqDTO();
         tokenReq.setUserId(userId);
         tokenReq.setUserType(UserTypeEnum.MEMBER.getValue());
-        tokenReq.setClientId(OAuth2ClientConstants.CLIENT_ID_DEFAULT);
+        tokenReq.setClientId(OAuth2ClientConstants.CLIENT_ID);
         OAuth2AccessTokenRespDTO token = oauth2TokenApi.createAccessToken(tokenReq);
         return buildLoginResp(token, socialUser, userId);
     }
@@ -92,7 +92,7 @@ public class BookingAuthServiceImpl implements BookingAuthService {
     public AppAuthLoginRespVO refresh(String refreshToken) {
         // 1. 刷新令牌
         OAuth2AccessTokenRespDTO token = oauth2TokenApi.refreshAccessToken(
-                refreshToken, OAuth2ClientConstants.CLIENT_ID_DEFAULT);
+                refreshToken, OAuth2ClientConstants.CLIENT_ID);
         AppAuthLoginRespVO respVO = new AppAuthLoginRespVO();
         respVO.setToken(token.getAccessToken());
         respVO.setRefreshToken(token.getRefreshToken());

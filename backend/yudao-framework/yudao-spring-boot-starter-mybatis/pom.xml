@@ -96,6 +96,10 @@
             <groupId>com.github.yulichang</groupId>
             <artifactId>mybatis-plus-join-boot-starter</artifactId> <!-- MyBatis 联表查询 -->
         </dependency>
+        <dependency>
+            <groupId>p6spy</groupId>
+            <artifactId>p6spy</artifactId> <!-- SQL 分析打印（参数填充后的完整 SQL） -->
+        </dependency>
 
         <!-- Test 测试相关 -->
         <dependency>

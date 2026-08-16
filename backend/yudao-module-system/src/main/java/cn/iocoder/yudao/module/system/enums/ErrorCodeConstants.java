@@ -44,6 +44,9 @@ public interface ErrorCodeConstants {
     ErrorCode USER_IMPORT_INIT_PASSWORD = new ErrorCode(1_002_003_009, "初始密码不能为空");
     ErrorCode USER_MOBILE_NOT_EXISTS = new ErrorCode(1_002_003_010, "该手机号尚未注册");
     ErrorCode USER_REGISTER_DISABLED = new ErrorCode(1_002_003_011, "注册功能已关闭");
+    ErrorCode TENANT_ADMIN_ALREADY_EXISTS = new ErrorCode(1_002_003_012, "每个租户只能有一名租户管理员");
+    ErrorCode USER_MERCHANT_ID_REQUIRED = new ErrorCode(1_002_003_013, "商户管理员必须绑定商户");
+    ErrorCode USER_SHOP_ID_REQUIRED = new ErrorCode(1_002_003_014, "店长必须绑定店铺");
 
     // ========== 部门模块 1-002-004-000 ==========
     ErrorCode DEPT_NAME_DUPLICATE = new ErrorCode(1_002_004_000, "已经存在该名字的部门");

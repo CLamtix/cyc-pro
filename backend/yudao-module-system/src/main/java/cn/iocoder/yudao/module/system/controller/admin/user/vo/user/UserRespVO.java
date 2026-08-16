@@ -36,6 +36,12 @@ public class UserRespVO{
     @ExcelProperty("部门名称")
     private String deptName;
 
+    @Schema(description = "绑定商户编号", example = "1")
+    private Long merchantId;
+
+    @Schema(description = "绑定店铺编号", example = "1")
+    private Long shopId;
+
     @Schema(description = "用户邮箱", example = "yudao@iocoder.cn")
     @ExcelProperty("用户邮箱")
     private String email;

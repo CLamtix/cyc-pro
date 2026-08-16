@@ -21,6 +21,7 @@ import cn.iocoder.yudao.module.booking.dal.mysql.member.MemberMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.member.PointAccountMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.order.OrderMapper;
 import cn.iocoder.yudao.module.booking.enums.MemberStatusEnum;
+import cn.iocoder.yudao.module.booking.framework.scope.StaffScopeService;
 import cn.iocoder.yudao.module.booking.service.point.PointService;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
 import cn.iocoder.yudao.module.system.api.social.SocialUserApi;
@@ -74,6 +75,8 @@ public class BookingMemberServiceImpl implements BookingMemberService {
     private PointService pointService;
     @Resource
     private SocialUserApi socialUserApi;
+    @Resource
+    private StaffScopeService staffScopeService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -143,6 +146,9 @@ public class BookingMemberServiceImpl implements BookingMemberService {
 
     @Override
     public PageResult<MerchantMemberRespVO> getMerchantPage(MerchantMemberPageReqVO reqVO) {
+        // 0. StaffScope：会员按商户共享，店长也看本商户会员
+        Long[] filter = staffScopeService.applyFilter(reqVO.getMerchantId(), null);
+        reqVO.setMerchantId(filter[0]);
         // 1. 手机号走本企业订单联系方式反查 userId
         Collection<Long> mobileUserIds = null;
         if (StrUtil.isNotBlank(reqVO.getMobile())) {

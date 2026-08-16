@@ -38,6 +38,7 @@ import cn.iocoder.yudao.module.booking.event.OrderEndedEvent;
 import cn.iocoder.yudao.module.booking.event.OrderPaidEvent;
 import cn.iocoder.yudao.module.booking.event.OrderStartedEvent;
 import cn.iocoder.yudao.module.booking.framework.config.BookingOrderProperties;
+import cn.iocoder.yudao.module.booking.framework.scope.StaffScopeService;
 import cn.iocoder.yudao.module.booking.service.idempotent.IdempotentService;
 import cn.iocoder.yudao.module.booking.service.iot.IotService;
 import cn.iocoder.yudao.module.booking.service.member.BookingMemberService;
@@ -126,6 +127,8 @@ public class OrderServiceImpl implements OrderService {
     private StringRedisTemplate stringRedisTemplate;
     @Resource
     private ApplicationEventPublisher eventPublisher;
+    @Resource
+    private StaffScopeService staffScopeService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -223,14 +226,16 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public PageResult<MerchantOrderRespVO> getMerchantOrderPage(MerchantOrderPageReqVO reqVO) {
-        PageResult<OrderDO> page = orderMapper.selectMerchantPage(reqVO, reqVO.getStatus(),
-                reqVO.getRoomId(), reqVO.getOrderNo());
+        Long[] filter = staffScopeService.applyFilter(reqVO.getMerchantId(), reqVO.getShopId());
+        PageResult<OrderDO> page = orderMapper.selectMerchantPage(reqVO, filter[0], filter[1],
+                reqVO.getStatus(), reqVO.getRoomId(), reqVO.getOrderNo());
         return new PageResult<>(toMerchantList(page.getList()), page.getTotal());
     }
 
     @Override
     public MerchantOrderRespVO getMerchantOrder(Long id) {
         OrderDO order = getRequired(id);
+        staffScopeService.assertShopAccessible(order.getMerchantId(), order.getShopId());
         return toMerchantResp(order, loadRoomName(order.getRoomId()));
     }
 
@@ -293,6 +298,7 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(rollbackFor = Exception.class)
     public void merchantPowerOn(Long orderId, String reason) {
         OrderDO order = getRequired(orderId);
+        staffScopeService.assertShopAccessible(order.getMerchantId(), order.getShopId());
         log.info("[merchantPowerOn][orderId={} reason={}]", orderId, reason);
         roomLockService.execute(order.getRoomId(), () -> doStart(orderId, true));
     }
@@ -301,6 +307,7 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(rollbackFor = Exception.class)
     public void merchantPowerOff(Long orderId, String reason) {
         OrderDO order = getRequired(orderId);
+        staffScopeService.assertShopAccessible(order.getMerchantId(), order.getShopId());
         log.info("[merchantPowerOff][orderId={} reason={}]", orderId, reason);
         roomLockService.execute(order.getRoomId(), () -> {
             OrderDO latest = orderMapper.selectById(orderId);

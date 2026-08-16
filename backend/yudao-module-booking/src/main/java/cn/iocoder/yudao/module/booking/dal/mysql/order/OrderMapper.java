@@ -62,16 +62,21 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
     }
 
     /**
-     * 管理端企业订单分页
+     * 管理端订单分页
      *
-     * @param pageParam 分页
-     * @param status    状态，可空
-     * @param roomId    房间，可空
-     * @param orderNo   单号，可空
+     * @param pageParam  分页
+     * @param merchantId 商户，可空
+     * @param shopId     店铺，可空
+     * @param status     状态，可空
+     * @param roomId     房间，可空
+     * @param orderNo    单号，可空
      * @return 分页
      */
-    default PageResult<OrderDO> selectMerchantPage(PageParam pageParam, String status, Long roomId, String orderNo) {
+    default PageResult<OrderDO> selectMerchantPage(PageParam pageParam, Long merchantId, Long shopId,
+                                                   String status, Long roomId, String orderNo) {
         return selectPage(pageParam, new LambdaQueryWrapperX<OrderDO>()
+                .eqIfPresent(OrderDO::getMerchantId, merchantId)
+                .eqIfPresent(OrderDO::getShopId, shopId)
                 .eqIfPresent(OrderDO::getStatus, status)
                 .eqIfPresent(OrderDO::getRoomId, roomId)
                 .likeIfPresent(OrderDO::getOrderNo, orderNo)

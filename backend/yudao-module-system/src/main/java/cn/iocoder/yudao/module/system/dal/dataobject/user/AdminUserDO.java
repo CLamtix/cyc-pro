@@ -53,6 +53,14 @@ public class AdminUserDO extends TenantBaseDO {
      */
     private Long deptId;
     /**
+     * 绑定商户编号（merchant_admin / shop_manager 数据范围）
+     */
+    private Long merchantId;
+    /**
+     * 绑定店铺编号（shop_manager 数据范围）
+     */
+    private Long shopId;
+    /**
      * 用户邮箱
      */
     private String email;

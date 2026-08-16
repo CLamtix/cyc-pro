@@ -52,6 +52,8 @@ public interface CsSessionMapper extends BaseMapperX<CsSessionDO> {
      */
     default PageResult<CsSessionDO> selectMerchantPage(MerchantCsSessionPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<CsSessionDO>()
+                .eqIfPresent(CsSessionDO::getMerchantId, reqVO.getMerchantId())
+                .eqIfPresent(CsSessionDO::getShopId, reqVO.getShopId())
                 .eqIfPresent(CsSessionDO::getStatus, reqVO.getStatus())
                 .eqIfPresent(CsSessionDO::getUserId, reqVO.getUserId())
                 .orderByDesc(CsSessionDO::getLastMsgAt)

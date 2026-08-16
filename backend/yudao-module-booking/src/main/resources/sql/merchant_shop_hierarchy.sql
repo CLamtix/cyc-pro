@@ -447,3 +447,63 @@ SET @ddl := (
   )
 );
 PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- ============================================================
+-- P5: 子账号 Scope — system_users.merchant_id / shop_id + 角色模板
+-- ============================================================
+SET @ddl := (
+  SELECT IF(
+    (SELECT COUNT(*) FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'system_users' AND COLUMN_NAME = 'merchant_id') > 0,
+    'SELECT 1',
+    'ALTER TABLE `system_users` ADD COLUMN `merchant_id` bigint NULL DEFAULT NULL COMMENT ''绑定商户编号'' AFTER `dept_id`, ADD COLUMN `shop_id` bigint NULL DEFAULT NULL COMMENT ''绑定店铺编号'' AFTER `merchant_id`'
+  )
+);
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- 每个普通租户补 merchant_admin / shop_manager 系统角色（已有则跳过）
+INSERT INTO `system_role` (`name`, `code`, `sort`, `data_scope`, `data_scope_dept_ids`, `status`, `type`, `remark`,
+  `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT '商户管理员', 'merchant_admin', 10, 1, '', 0, 1, '系统自动生成',
+  '1', NOW(), '1', NOW(), b'0', t.`id`
+FROM `system_tenant` t
+WHERE t.`deleted` = b'0' AND t.`tenant_type` = 2
+  AND NOT EXISTS (
+    SELECT 1 FROM `system_role` r
+    WHERE r.`tenant_id` = t.`id` AND r.`code` = 'merchant_admin' AND r.`deleted` = b'0'
+  );
+
+INSERT INTO `system_role` (`name`, `code`, `sort`, `data_scope`, `data_scope_dept_ids`, `status`, `type`, `remark`,
+  `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT '店长', 'shop_manager', 20, 1, '', 0, 1, '系统自动生成',
+  '1', NOW(), '1', NOW(), b'0', t.`id`
+FROM `system_tenant` t
+WHERE t.`deleted` = b'0' AND t.`tenant_type` = 2
+  AND NOT EXISTS (
+    SELECT 1 FROM `system_role` r
+    WHERE r.`tenant_id` = t.`id` AND r.`code` = 'shop_manager' AND r.`deleted` = b'0'
+  );
+
+-- 商户管理员菜单：5100 + 房间/订单/设备/积分/客服/短信
+INSERT INTO `system_role_menu` (`role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT r.`id`, m.`id`, '1', NOW(), '1', NOW(), b'0', r.`tenant_id`
+FROM `system_role` r
+INNER JOIN `system_menu` m ON m.`id` IN (5100,5105,5106,5107,5108,5109,5110,5111,5112,5113,5114,5115,5116,5117)
+  AND m.`deleted` = b'0'
+WHERE r.`code` = 'merchant_admin' AND r.`deleted` = b'0'
+  AND NOT EXISTS (
+    SELECT 1 FROM `system_role_menu` rm
+    WHERE rm.`role_id` = r.`id` AND rm.`menu_id` = m.`id` AND rm.`deleted` = b'0'
+  );
+
+-- 店长菜单：5100 + 房间/订单/设备/客服
+INSERT INTO `system_role_menu` (`role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT r.`id`, m.`id`, '1', NOW(), '1', NOW(), b'0', r.`tenant_id`
+FROM `system_role` r
+INNER JOIN `system_menu` m ON m.`id` IN (5100,5105,5106,5107,5108,5109,5110,5111,5112,5114,5115)
+  AND m.`deleted` = b'0'
+WHERE r.`code` = 'shop_manager' AND r.`deleted` = b'0'
+  AND NOT EXISTS (
+    SELECT 1 FROM `system_role_menu` rm
+    WHERE rm.`role_id` = r.`id` AND rm.`menu_id` = m.`id` AND rm.`deleted` = b'0'
+  );

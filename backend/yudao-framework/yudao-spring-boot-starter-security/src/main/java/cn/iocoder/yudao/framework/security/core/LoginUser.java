@@ -20,6 +20,8 @@ public class LoginUser {
 
     public static final String INFO_KEY_NICKNAME = "nickname";
     public static final String INFO_KEY_DEPT_ID = "deptId";
+    public static final String INFO_KEY_MERCHANT_ID = "merchantId";
+    public static final String INFO_KEY_SHOP_ID = "shopId";
 
     /**
      * 用户编号

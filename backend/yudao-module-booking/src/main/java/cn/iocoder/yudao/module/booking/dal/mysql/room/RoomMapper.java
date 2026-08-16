@@ -79,6 +79,7 @@ public interface RoomMapper extends BaseMapperX<RoomDO> {
      */
     default PageResult<RoomDO> selectPage(MerchantRoomPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<RoomDO>()
+                .eqIfPresent(RoomDO::getMerchantId, reqVO.getMerchantId())
                 .eqIfPresent(RoomDO::getShopId, reqVO.getShopId())
                 .likeIfPresent(RoomDO::getName, reqVO.getName())
                 .eqIfPresent(RoomDO::getStatus, reqVO.getStatus())

@@ -18,6 +18,12 @@ public class MerchantOrderPageReqVO extends PageParam {
     @Schema(description = "订单状态", example = "PAID")
     private String status;
 
+    @Schema(description = "商户编号")
+    private Long merchantId;
+
+    @Schema(description = "店铺编号")
+    private Long shopId;
+
     @Schema(description = "房间编号")
     private Long roomId;
 

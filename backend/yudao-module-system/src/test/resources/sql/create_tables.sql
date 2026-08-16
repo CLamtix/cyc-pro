@@ -198,6 +198,8 @@ CREATE TABLE IF NOT EXISTS "system_users" (
     "nickname" varchar(30) not null,
     "remark" varchar(500) default null,
     "dept_id" bigint default null,
+    "merchant_id" bigint default null,
+    "shop_id" bigint default null,
     "email" varchar(50) default '',
     "mobile" varchar(11) default '',
     "sex" tinyint default '0',

@@ -38,6 +38,14 @@ public class UserSaveReqVO {
     @DiffLogField(name = "部门", function = DeptParseFunction.NAME)
     private Long deptId;
 
+    @Schema(description = "绑定商户编号（商户管理员/店长）", example = "1")
+    @DiffLogField(name = "商户编号")
+    private Long merchantId;
+
+    @Schema(description = "绑定店铺编号（店长）", example = "1")
+    @DiffLogField(name = "店铺编号")
+    private Long shopId;
+
     @Schema(description = "用户邮箱", example = "yudao@iocoder.cn")
     @Email(message = "邮箱格式不正确")
     @Size(max = 50, message = "邮箱长度不能超过 50 个字符")

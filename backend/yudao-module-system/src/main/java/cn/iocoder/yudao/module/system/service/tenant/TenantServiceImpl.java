@@ -116,8 +116,8 @@ public class TenantServiceImpl implements TenantService {
         tenantMapper.insert(tenant);
         // 创建租户的管理员
         TenantUtils.execute(tenant.getId(), () -> {
-            // 创建角色
-            Long roleId = createRole(tenantPackage);
+            // 创建角色（租户管理员 + 商户管理员/店长模板）
+            Long roleId = createBuiltinRoles(tenantPackage);
             // 创建用户，并分配角色
             Long userId = createUser(roleId, createReqVO);
             // 修改租户的管理员
@@ -134,16 +134,38 @@ public class TenantServiceImpl implements TenantService {
         return userId;
     }
 
-    private Long createRole(TenantPackageDO tenantPackage) {
-        // 创建角色
+    /**
+     * 创建租户内置角色：tenant_admin（全套餐）+ merchant_admin / shop_manager（子集菜单）
+     *
+     * @param tenantPackage 套餐
+     * @return 租户管理员角色编号
+     */
+    private Long createBuiltinRoles(TenantPackageDO tenantPackage) {
+        Long tenantAdminRoleId = createRole(RoleCodeEnum.TENANT_ADMIN, tenantPackage.getMenuIds(), 0);
+        createRole(RoleCodeEnum.MERCHANT_ADMIN,
+                CollUtil.intersectionDistinct(tenantPackage.getMenuIds(), MERCHANT_ADMIN_MENU_IDS), 10);
+        createRole(RoleCodeEnum.SHOP_MANAGER,
+                CollUtil.intersectionDistinct(tenantPackage.getMenuIds(), SHOP_MANAGER_MENU_IDS), 20);
+        return tenantAdminRoleId;
+    }
+
+    private Long createRole(RoleCodeEnum roleCode, Set<Long> menuIds, int sort) {
         RoleSaveReqVO reqVO = new RoleSaveReqVO();
-        reqVO.setName(RoleCodeEnum.TENANT_ADMIN.getName()).setCode(RoleCodeEnum.TENANT_ADMIN.getCode())
-                .setSort(0).setRemark("系统自动生成");
+        reqVO.setName(roleCode.getName()).setCode(roleCode.getCode())
+                .setSort(sort).setRemark("系统自动生成");
         Long roleId = roleService.createRole(reqVO, RoleTypeEnum.SYSTEM.getType());
-        // 分配权限
-        permissionService.assignRoleMenu(roleId, tenantPackage.getMenuIds());
+        permissionService.assignRoleMenu(roleId, menuIds);
         return roleId;
     }
+
+    /** 商户管理员：房间/订单/设备/积分/客服/短信（不含企业开业旧菜单） */
+    private static final Set<Long> MERCHANT_ADMIN_MENU_IDS = Set.of(
+            5100L, 5105L, 5106L, 5107L, 5108L, 5109L, 5110L, 5111L, 5112L,
+            5113L, 5114L, 5115L, 5116L, 5117L);
+
+    /** 店长：房间/订单/设备/客服 */
+    private static final Set<Long> SHOP_MANAGER_MENU_IDS = Set.of(
+            5100L, 5105L, 5106L, 5107L, 5108L, 5109L, 5110L, 5111L, 5112L, 5114L, 5115L);
 
     @Override
     @DSTransactional // 多数据源，使用 @DSTransactional 保证本地事务，以及数据源的切换

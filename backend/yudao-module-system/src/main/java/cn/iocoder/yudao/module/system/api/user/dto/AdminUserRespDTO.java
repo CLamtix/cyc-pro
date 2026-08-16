@@ -26,6 +26,14 @@ public class AdminUserRespDTO {
      */
     private Long deptId;
     /**
+     * 绑定商户编号
+     */
+    private Long merchantId;
+    /**
+     * 绑定店铺编号
+     */
+    private Long shopId;
+    /**
      * 手机号码
      */
     private String mobile;

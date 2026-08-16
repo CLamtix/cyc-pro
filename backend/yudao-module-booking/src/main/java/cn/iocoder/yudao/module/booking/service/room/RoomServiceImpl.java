@@ -18,6 +18,7 @@ import cn.iocoder.yudao.module.booking.enums.PriceRuleStatusEnum;
 import cn.iocoder.yudao.module.booking.enums.RoomStatusEnum;
 import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.shop.ShopDO;
+import cn.iocoder.yudao.module.booking.framework.scope.StaffScopeService;
 import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
 import cn.iocoder.yudao.module.booking.service.shop.ShopService;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
@@ -59,12 +60,15 @@ public class RoomServiceImpl implements RoomService {
     private ShopService shopService;
     @Resource
     private BookingFileHelper bookingFileHelper;
+    @Resource
+    private StaffScopeService staffScopeService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createRoom(MerchantRoomCreateReqVO reqVO) {
-        // 1. 校验店铺归属当前租户
+        // 1. 校验店铺归属当前租户 + StaffScope
         ShopDO shop = requireShopInCurrentTenant(reqVO.getShopId());
+        staffScopeService.assertShopAccessible(shop.getMerchantId(), shop.getId());
         MerchantDO merchant = merchantService.getRequired(shop.getMerchantId());
         // 2. temp 图片落租户目录
         List<String> imageUrls = bookingFileHelper.promoteUrls(reqVO.getImageUrls(), merchant);
@@ -92,9 +96,10 @@ public class RoomServiceImpl implements RoomService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateRoom(MerchantRoomUpdateReqVO reqVO) {
-        // 1. 校验存在
-        validateRoomExists(reqVO.getId());
-        MerchantDO merchant = requireCurrentMerchant();
+        // 1. 校验存在 + 范围
+        RoomDO room = validateRoomExists(reqVO.getId());
+        staffScopeService.assertShopAccessible(room.getMerchantId(), room.getShopId());
+        MerchantDO merchant = merchantService.getRequired(room.getMerchantId());
         // 2. temp 封面落租户目录
         String coverUrl = bookingFileHelper.promoteUrl(reqVO.getCoverUrl(), merchant);
         // 3. 更新基础字段
@@ -113,8 +118,9 @@ public class RoomServiceImpl implements RoomService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteRoom(Long id) {
-        // 1. 校验存在
+        // 1. 校验存在 + 范围
         RoomDO room = validateRoomExists(id);
+        staffScopeService.assertShopAccessible(room.getMerchantId(), room.getShopId());
         // 2. 上架中不可删
         if (RoomStatusEnum.ON_SHELF.getStatus().equals(room.getStatus())) {
             throw exception(ROOM_STATUS_NOT_ALLOWED, "请先下架再删除");
@@ -132,8 +138,9 @@ public class RoomServiceImpl implements RoomService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateStatus(MerchantRoomUpdateStatusReqVO reqVO) {
-        // 1. 校验房间
+        // 1. 校验房间 + 范围
         RoomDO room = validateRoomExists(reqVO.getId());
+        staffScopeService.assertShopAccessible(room.getMerchantId(), room.getShopId());
         String target = reqVO.getStatus();
         // 2. 仅允许上架/下架
         if (!RoomStatusEnum.ON_SHELF.getStatus().equals(target)
@@ -160,7 +167,8 @@ public class RoomServiceImpl implements RoomService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updatePriceRules(MerchantRoomUpdatePriceRulesReqVO reqVO) {
-        validateRoomExists(reqVO.getId());
+        RoomDO room = validateRoomExists(reqVO.getId());
+        staffScopeService.assertShopAccessible(room.getMerchantId(), room.getShopId());
         roomPriceService.replaceRules(reqVO.getId(), reqVO.getPriceRules());
     }
 
@@ -168,7 +176,8 @@ public class RoomServiceImpl implements RoomService {
     @Transactional(rollbackFor = Exception.class)
     public void updateImages(MerchantRoomUpdateImagesReqVO reqVO) {
         RoomDO room = validateRoomExists(reqVO.getId());
-        MerchantDO merchant = requireCurrentMerchant();
+        staffScopeService.assertShopAccessible(room.getMerchantId(), room.getShopId());
+        MerchantDO merchant = merchantService.getRequired(room.getMerchantId());
         List<String> imageUrls = bookingFileHelper.promoteUrls(reqVO.getImageUrls(), merchant);
         replaceImages(reqVO.getId(), imageUrls);
         // 封面为空时用相册第一张补齐
@@ -183,6 +192,7 @@ public class RoomServiceImpl implements RoomService {
     @Override
     public MerchantRoomRespVO getMerchantRoom(Long id) {
         RoomDO room = validateRoomExists(id);
+        staffScopeService.assertShopAccessible(room.getMerchantId(), room.getShopId());
         Map<Long, Integer> priceMap = roomPriceService.buildStartingPriceMap(Collections.singleton(id));
         MerchantRoomRespVO respVO = toMerchantResp(room, priceMap.getOrDefault(id, 0));
         respVO.setImageUrls(listImageUrls(id));
@@ -192,6 +202,9 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public PageResult<MerchantRoomRespVO> getMerchantRoomPage(MerchantRoomPageReqVO reqVO) {
+        Long[] filter = staffScopeService.applyFilter(reqVO.getMerchantId(), reqVO.getShopId());
+        reqVO.setMerchantId(filter[0]);
+        reqVO.setShopId(filter[1]);
         PageResult<RoomDO> page = roomMapper.selectPage(reqVO);
         if (CollUtil.isEmpty(page.getList())) {
             return PageResult.empty(page.getTotal());
@@ -288,16 +301,6 @@ public class RoomServiceImpl implements RoomService {
             throw exception(SHOP_NOT_EXISTS);
         }
         return shop;
-    }
-
-    /**
-     * 当前登录租户过渡期商家（图片落库用；多商户时勿依赖）
-     *
-     * @return 商家
-     */
-    private MerchantDO requireCurrentMerchant() {
-        Long tenantId = TenantContextHolder.getRequiredTenantId();
-        return merchantService.getRequiredByTenantId(tenantId);
     }
 
     /**

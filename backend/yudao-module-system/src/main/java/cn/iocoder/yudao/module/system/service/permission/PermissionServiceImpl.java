@@ -11,10 +11,12 @@ import cn.iocoder.yudao.module.system.dal.dataobject.permission.MenuDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleMenuDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.UserRoleDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import cn.iocoder.yudao.module.system.dal.mysql.permission.RoleMenuMapper;
 import cn.iocoder.yudao.module.system.dal.mysql.permission.UserRoleMapper;
 import cn.iocoder.yudao.module.system.dal.redis.RedisKeyConstants;
 import cn.iocoder.yudao.module.system.enums.permission.DataScopeEnum;
+import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
 import cn.iocoder.yudao.module.system.service.dept.DeptService;
 import cn.iocoder.yudao.module.system.service.user.AdminUserService;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
@@ -32,8 +34,10 @@ import jakarta.annotation.Resource;
 import java.util.*;
 import java.util.function.Supplier;
 
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.json.JsonUtils.toJsonString;
+import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
 
 /**
  * 权限 Service 实现类
@@ -205,6 +209,10 @@ public class PermissionServiceImpl implements PermissionService {
     @DSTransactional // 多数据源，使用 @DSTransactional 保证本地事务，以及数据源的切换
     @CacheEvict(value = RedisKeyConstants.USER_ROLE_ID_LIST, key = "#userId")
     public void assignUserRole(Long userId, Set<Long> roleIds) {
+        // 0. 租户管理员唯一 + 商户/店长绑定校验
+        validateTenantAdminUnique(userId, roleIds);
+        validateStaffScopeBinding(userId, roleIds);
+
         // 获得角色拥有角色编号
         Set<Long> dbRoleIds = convertSet(userRoleMapper.selectListByUserId(userId),
                 UserRoleDO::getRoleId);
@@ -223,6 +231,65 @@ public class PermissionServiceImpl implements PermissionService {
         }
         if (!CollectionUtil.isEmpty(deleteMenuIds)) {
             userRoleMapper.deleteListByUserIdAndRoleIdIds(userId, deleteMenuIds);
+        }
+    }
+
+    /**
+     * 每个租户仅允许一名 tenant_admin
+     */
+    private void validateTenantAdminUnique(Long userId, Set<Long> roleIds) {
+        if (CollUtil.isEmpty(roleIds)) {
+            return;
+        }
+        List<RoleDO> roles = roleService.getRoleListFromCache(roleIds);
+        boolean assignTenantAdmin = roles.stream()
+                .anyMatch(role -> RoleCodeEnum.TENANT_ADMIN.getCode().equals(role.getCode()));
+        if (!assignTenantAdmin) {
+            return;
+        }
+        RoleDO tenantAdminRole = roleService.getRoleList().stream()
+                .filter(role -> RoleCodeEnum.TENANT_ADMIN.getCode().equals(role.getCode()))
+                .findFirst()
+                .orElse(null);
+        if (tenantAdminRole == null) {
+            return;
+        }
+        Set<Long> existingUserIds = getUserRoleIdListByRoleId(Collections.singleton(tenantAdminRole.getId()));
+        existingUserIds.remove(userId);
+        if (CollUtil.isNotEmpty(existingUserIds)) {
+            throw exception(TENANT_ADMIN_ALREADY_EXISTS);
+        }
+    }
+
+    /**
+     * 商户管理员须绑定 merchantId；店长须绑定 shopId
+     */
+    private void validateStaffScopeBinding(Long userId, Set<Long> roleIds) {
+        if (CollUtil.isEmpty(roleIds)) {
+            return;
+        }
+        List<RoleDO> roles = roleService.getRoleListFromCache(roleIds);
+        boolean merchantAdmin = roles.stream()
+                .anyMatch(role -> RoleCodeEnum.MERCHANT_ADMIN.getCode().equals(role.getCode()));
+        boolean shopManager = roles.stream()
+                .anyMatch(role -> RoleCodeEnum.SHOP_MANAGER.getCode().equals(role.getCode()));
+        if (!merchantAdmin && !shopManager) {
+            return;
+        }
+        AdminUserDO user = userService.getUser(userId);
+        if (user == null) {
+            throw exception(USER_NOT_EXISTS);
+        }
+        if (merchantAdmin && user.getMerchantId() == null) {
+            throw exception(USER_MERCHANT_ID_REQUIRED);
+        }
+        if (shopManager) {
+            if (user.getShopId() == null) {
+                throw exception(USER_SHOP_ID_REQUIRED);
+            }
+            if (user.getMerchantId() == null) {
+                throw exception(USER_MERCHANT_ID_REQUIRED);
+            }
         }
     }
 

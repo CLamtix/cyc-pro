@@ -18,6 +18,12 @@ public class MerchantCsSessionPageReqVO extends PageParam {
     @Schema(description = "OPEN/CLOSED")
     private String status;
 
+    @Schema(description = "商户编号")
+    private Long merchantId;
+
+    @Schema(description = "店铺编号")
+    private Long shopId;
+
     @Schema(description = "C 端用户编号")
     private Long userId;
 

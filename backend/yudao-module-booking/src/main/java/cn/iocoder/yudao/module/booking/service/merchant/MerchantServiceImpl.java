@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.booking.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.module.booking.dal.mysql.merchant.MerchantMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.shop.ShopMapper;
 import cn.iocoder.yudao.module.booking.enums.BookingStatusEnum;
+import cn.iocoder.yudao.module.booking.framework.scope.StaffScope;
+import cn.iocoder.yudao.module.booking.framework.scope.StaffScopeService;
 import cn.iocoder.yudao.module.booking.util.BookingCodeGenerator;
 import cn.iocoder.yudao.module.booking.util.BookingFileHelper;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
@@ -52,6 +54,8 @@ public class MerchantServiceImpl implements MerchantService {
     private BookingCodeGenerator bookingCodeGenerator;
     @Resource
     private BookingFileHelper bookingFileHelper;
+    @Resource
+    private StaffScopeService staffScopeService;
 
     @Override
     public String generateMerchantCode() {
@@ -61,6 +65,10 @@ public class MerchantServiceImpl implements MerchantService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createMerchant(MerchantCreateReqVO reqVO) {
+        // 仅租户级可建商户
+        if (!staffScopeService.getCurrent().isTenantWide()) {
+            throw exception(STAFF_SCOPE_DENIED);
+        }
         TenantDO tenant = getRequiredCurrentNormalTenant();
         String merchantCode = generateMerchantCode();
         String logoUrl = bookingFileHelper.promoteUrl(reqVO.getLogoUrl(), tenant.getId(), merchantCode);
@@ -83,6 +91,7 @@ public class MerchantServiceImpl implements MerchantService {
     @Transactional(rollbackFor = Exception.class)
     public void updateMerchant(MerchantUpdateReqVO reqVO) {
         MerchantDO merchant = getRequiredInCurrentTenant(reqVO.getId());
+        staffScopeService.assertMerchantAccessible(merchant.getId());
         assertNotCancelled(merchant);
         String logoUrl = bookingFileHelper.promoteUrl(reqVO.getLogoUrl(), merchant.getTenantId(),
                 StrUtil.blankToDefault(merchant.getMerchantCode(), merchant.getTenantCode()));
@@ -97,14 +106,26 @@ public class MerchantServiceImpl implements MerchantService {
 
     @Override
     public MerchantRespVO getMerchant(Long id) {
-        return BeanUtils.toBean(getRequiredInCurrentTenant(id), MerchantRespVO.class);
+        MerchantDO merchant = getRequiredInCurrentTenant(id);
+        staffScopeService.assertMerchantAccessible(merchant.getId());
+        return BeanUtils.toBean(merchant, MerchantRespVO.class);
     }
 
     @Override
     public PageResult<MerchantRespVO> getMerchantPage(MerchantPageReqVO reqVO) {
         Long tenantId = TenantContextHolder.getRequiredTenantId();
-        PageResult<MerchantDO> page = merchantMapper.selectPageByTenant(tenantId, reqVO.getShortName(),
-                reqVO.getStatus(), reqVO);
+        StaffScope scope = staffScopeService.getCurrent();
+        String shortName = reqVO.getShortName();
+        String status = reqVO.getStatus();
+        if (scope.getLevel() == StaffScope.Level.SHOP || scope.getLevel() == StaffScope.Level.MERCHANT) {
+            if (scope.getMerchantId() == null) {
+                throw exception(STAFF_SCOPE_NOT_BOUND);
+            }
+            // 子账号仅看本商户
+            MerchantDO merchant = getRequiredInCurrentTenant(scope.getMerchantId());
+            return new PageResult<>(Collections.singletonList(BeanUtils.toBean(merchant, MerchantRespVO.class)), 1L);
+        }
+        PageResult<MerchantDO> page = merchantMapper.selectPageByTenant(tenantId, shortName, status, reqVO);
         return BeanUtils.toBean(page, MerchantRespVO.class);
     }
 

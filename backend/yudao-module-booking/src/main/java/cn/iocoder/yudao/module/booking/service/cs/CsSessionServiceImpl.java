@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.module.booking.dal.mysql.cs.CsSessionMapper;
 import cn.iocoder.yudao.module.booking.enums.CsSessionStatusEnum;
+import cn.iocoder.yudao.module.booking.framework.scope.StaffScopeService;
 import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
 import jakarta.annotation.Resource;
@@ -45,6 +46,8 @@ public class CsSessionServiceImpl implements CsSessionService {
     private BookingTenantService bookingTenantService;
     @Resource
     private MerchantService merchantService;
+    @Resource
+    private StaffScopeService staffScopeService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -81,6 +84,7 @@ public class CsSessionServiceImpl implements CsSessionService {
     @Transactional(rollbackFor = Exception.class)
     public void close(Long sessionId) {
         CsSessionDO session = getRequired(sessionId);
+        staffScopeService.assertShopAccessible(session.getMerchantId(), session.getShopId());
         if (CsSessionStatusEnum.CLOSED.getStatus().equals(session.getStatus())) {
             throw exception(CS_SESSION_CLOSED);
         }
@@ -96,6 +100,9 @@ public class CsSessionServiceImpl implements CsSessionService {
 
     @Override
     public PageResult<MerchantCsSessionRespVO> getMerchantPage(MerchantCsSessionPageReqVO reqVO) {
+        Long[] filter = staffScopeService.applyFilter(reqVO.getMerchantId(), reqVO.getShopId());
+        reqVO.setMerchantId(filter[0]);
+        reqVO.setShopId(filter[1]);
         PageResult<CsSessionDO> page = csSessionMapper.selectMerchantPage(reqVO);
         List<MerchantCsSessionRespVO> list = page.getList() == null ? Collections.emptyList()
                 : page.getList().stream()

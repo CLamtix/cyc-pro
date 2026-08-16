@@ -15,6 +15,8 @@ import cn.iocoder.yudao.module.booking.dal.mysql.room.RoomMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.shop.ShopMapper;
 import cn.iocoder.yudao.module.booking.enums.BookingStatusEnum;
 import cn.iocoder.yudao.module.booking.enums.RoomStatusEnum;
+import cn.iocoder.yudao.module.booking.framework.scope.StaffScope;
+import cn.iocoder.yudao.module.booking.framework.scope.StaffScopeService;
 import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
 import cn.iocoder.yudao.module.booking.util.BookingCodeGenerator;
 import cn.iocoder.yudao.module.booking.util.BookingFileHelper;
@@ -30,6 +32,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -61,6 +64,8 @@ public class ShopServiceImpl implements ShopService {
     @Resource
     @Lazy
     private MerchantService merchantService;
+    @Resource
+    private StaffScopeService staffScopeService;
 
     @Override
     public String generateShopCode() {
@@ -71,6 +76,11 @@ public class ShopServiceImpl implements ShopService {
     @Transactional(rollbackFor = Exception.class)
     public Long createShop(ShopCreateReqVO reqVO) {
         MerchantDO merchant = requireMerchantInCurrentTenant(reqVO.getMerchantId());
+        staffScopeService.assertMerchantAccessible(merchant.getId());
+        // 店长不可建店
+        if (staffScopeService.getCurrent().getLevel() == StaffScope.Level.SHOP) {
+            throw exception(STAFF_SCOPE_DENIED);
+        }
         assertMerchantNotCancelled(merchant);
         String shopCode = generateShopCode();
         String storageCode = StrUtil.blankToDefault(merchant.getMerchantCode(), shopCode);
@@ -99,6 +109,7 @@ public class ShopServiceImpl implements ShopService {
     @Transactional(rollbackFor = Exception.class)
     public void updateShop(ShopUpdateReqVO reqVO) {
         ShopDO shop = getRequiredInCurrentTenant(reqVO.getId());
+        staffScopeService.assertShopAccessible(shop.getMerchantId(), shop.getId());
         assertShopNotCancelled(shop);
         MerchantDO merchant = merchantService.getRequired(shop.getMerchantId());
         String storageCode = StrUtil.blankToDefault(shop.getShopCode(),
@@ -119,13 +130,24 @@ public class ShopServiceImpl implements ShopService {
 
     @Override
     public ShopRespVO getShop(Long id) {
-        return toResp(getRequiredInCurrentTenant(id));
+        ShopDO shop = getRequiredInCurrentTenant(id);
+        staffScopeService.assertShopAccessible(shop.getMerchantId(), shop.getId());
+        return toResp(shop);
     }
 
     @Override
     public PageResult<ShopRespVO> getShopPage(ShopPageReqVO reqVO) {
-        requireMerchantInCurrentTenant(reqVO.getMerchantId());
-        PageResult<ShopDO> page = shopMapper.selectPageByMerchant(reqVO.getMerchantId(), reqVO.getName(),
+        Long[] filter = staffScopeService.applyFilter(reqVO.getMerchantId(), null);
+        Long merchantId = filter[0];
+        requireMerchantInCurrentTenant(merchantId);
+        StaffScope scope = staffScopeService.getCurrent();
+        if (scope.getLevel() == StaffScope.Level.SHOP) {
+            ShopDO shop = getRequiredInCurrentTenant(scope.getShopId());
+            ShopRespVO resp = toResp(shop);
+            fillMiniProgramPath(resp);
+            return new PageResult<>(Collections.singletonList(resp), 1L);
+        }
+        PageResult<ShopDO> page = shopMapper.selectPageByMerchant(merchantId, reqVO.getName(),
                 reqVO.getBookingStatus(), reqVO);
         PageResult<ShopRespVO> result = BeanUtils.toBean(page, ShopRespVO.class);
         if (CollUtil.isNotEmpty(result.getList())) {
@@ -139,13 +161,17 @@ public class ShopServiceImpl implements ShopService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ShopOpenRespVO openShop(Long shopId) {
-        return doOpen(getRequiredInCurrentTenant(shopId), false);
+        ShopDO shop = getRequiredInCurrentTenant(shopId);
+        staffScopeService.assertShopAccessible(shop.getMerchantId(), shop.getId());
+        return doOpen(shop, false);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void closeShop(Long shopId) {
-        doClose(getRequiredInCurrentTenant(shopId));
+        ShopDO shop = getRequiredInCurrentTenant(shopId);
+        staffScopeService.assertShopAccessible(shop.getMerchantId(), shop.getId());
+        doClose(shop);
     }
 
     @Override

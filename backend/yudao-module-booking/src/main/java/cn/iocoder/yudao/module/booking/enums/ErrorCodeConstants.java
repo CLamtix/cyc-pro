@@ -32,6 +32,8 @@ public interface ErrorCodeConstants {
     ErrorCode SHOP_CANCELLED = new ErrorCode(20_017, "店铺已注销");
     ErrorCode SHOP_OPEN_CONDITION_NOT_MET = new ErrorCode(20_018, "开业条件不满足：{}");
     ErrorCode SHOP_STATUS_NOT_ALLOWED = new ErrorCode(20_019, "店铺状态不允许：{}");
+    ErrorCode STAFF_SCOPE_NOT_BOUND = new ErrorCode(20_020, "子账号未绑定商户或店铺");
+    ErrorCode STAFF_SCOPE_DENIED = new ErrorCode(20_021, "无权访问该商户或店铺数据");
     ErrorCode WX_LOGIN_FAILED = new ErrorCode(40_102, "微信登录失败");
 
     // ========== 房间 / 库存 21000–21999 ==========

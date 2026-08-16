@@ -70,6 +70,13 @@
           <el-radio key="Passive" value="Passive">被动模式</el-radio>
         </el-radio-group>
       </el-form-item>
+      <!-- Dufs -->
+      <el-form-item v-if="formData.storage === 13" label="基础路径">
+        <el-input
+          v-model="formData.config.basePath"
+          placeholder="可选，例如 uploads；留空则写在 domain 根目录"
+        />
+      </el-form-item>
       <!-- S3 -->
       <el-form-item v-if="formData.storage === 20" label="节点地址" prop="config.endpoint">
         <el-input v-model="formData.config.endpoint" placeholder="请输入节点地址" />

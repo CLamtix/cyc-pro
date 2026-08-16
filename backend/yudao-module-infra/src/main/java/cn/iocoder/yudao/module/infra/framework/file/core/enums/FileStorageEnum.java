@@ -5,6 +5,8 @@ import cn.iocoder.yudao.module.infra.framework.file.core.client.FileClient;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.FileClientConfig;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.db.DBFileClient;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.db.DBFileClientConfig;
+import cn.iocoder.yudao.module.infra.framework.file.core.client.dufs.DufsFileClient;
+import cn.iocoder.yudao.module.infra.framework.file.core.client.dufs.DufsFileClientConfig;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.ftp.FtpFileClient;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.ftp.FtpFileClientConfig;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.local.LocalFileClient;
@@ -30,6 +32,7 @@ public enum FileStorageEnum {
     LOCAL(10, LocalFileClientConfig.class, LocalFileClient.class),
     FTP(11, FtpFileClientConfig.class, FtpFileClient.class),
     SFTP(12, SftpFileClientConfig.class, SftpFileClient.class),
+    DUFS(13, DufsFileClientConfig.class, DufsFileClient.class),
 
     S3(20, S3FileClientConfig.class, S3FileClient.class),
     ;

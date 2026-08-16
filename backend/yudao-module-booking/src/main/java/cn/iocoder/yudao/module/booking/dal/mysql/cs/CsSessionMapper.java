@@ -15,7 +15,23 @@ import org.apache.ibatis.annotations.Mapper;
 public interface CsSessionMapper extends BaseMapperX<CsSessionDO> {
 
     /**
-     * 当前用户进行中的会话
+     * 当前用户在指定店铺进行中的会话
+     *
+     * @param shopId 店铺编号
+     * @param userId C 端用户编号
+     * @return 会话，可能为空
+     */
+    default CsSessionDO selectOpenByShopIdAndUserId(Long shopId, Long userId) {
+        return selectOne(new LambdaQueryWrapperX<CsSessionDO>()
+                .eq(CsSessionDO::getShopId, shopId)
+                .eq(CsSessionDO::getUserId, userId)
+                .eq(CsSessionDO::getStatus, CsSessionStatusEnum.OPEN.getStatus())
+                .orderByDesc(CsSessionDO::getId)
+                .last("LIMIT 1"));
+    }
+
+    /**
+     * 当前用户进行中的会话（兼容旧数据无 shop_id）
      *
      * @param userId C 端用户编号
      * @return 会话，可能为空

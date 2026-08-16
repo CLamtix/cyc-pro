@@ -15,7 +15,10 @@ import lombok.ToString;
 @ToString(callSuper = true)
 public class AppOrderPageReqVO extends PageParam {
 
-    @Schema(description = "企业 code，不传则查全部", example = "abc123")
+    @Schema(description = "店铺入口码（优先）", example = "s1a2b3c4")
+    private String shopCode;
+
+    @Schema(description = "兼容旧企业码；不传则查全部", example = "abc123")
     private String tenantCode;
 
     @Schema(description = "订单状态", example = "CREATED")

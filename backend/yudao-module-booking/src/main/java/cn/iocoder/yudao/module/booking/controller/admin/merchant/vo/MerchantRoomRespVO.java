@@ -16,6 +16,10 @@ public class MerchantRoomRespVO {
 
     @Schema(description = "房间编号")
     private Long id;
+    @Schema(description = "商户编号")
+    private Long merchantId;
+    @Schema(description = "店铺编号")
+    private Long shopId;
     @Schema(description = "名称")
     private String name;
     @Schema(description = "描述")

@@ -37,9 +37,11 @@ public class AppPointController {
     @GetMapping("/me")
     @Operation(summary = "积分余额")
     public CommonResult<AppPointAccountRespVO> me(
+            @RequestParam(value = "shopCode", required = false) String shopCode,
             @RequestParam(value = "tenantCode", required = false) String tenantCode,
             @RequestHeader(value = "X-Tenant-Code", required = false) String tenantCodeHeader) {
-        return success(pointService.getMe(StrUtil.blankToDefault(tenantCode, tenantCodeHeader)));
+        String entry = StrUtil.blankToDefault(shopCode, StrUtil.blankToDefault(tenantCode, tenantCodeHeader));
+        return success(pointService.getMe(entry));
     }
 
     @GetMapping("/ledgers")
@@ -47,7 +49,7 @@ public class AppPointController {
     public CommonResult<PageResult<AppPointLedgerRespVO>> ledgers(
             @Valid AppPointLedgerPageReqVO reqVO,
             @RequestHeader(value = "X-Tenant-Code", required = false) String tenantCodeHeader) {
-        if (StrUtil.isBlank(reqVO.getTenantCode())) {
+        if (StrUtil.isBlank(reqVO.getShopCode()) && StrUtil.isBlank(reqVO.getTenantCode())) {
             reqVO.setTenantCode(tenantCodeHeader);
         }
         return success(pointService.getLedgerPage(reqVO));

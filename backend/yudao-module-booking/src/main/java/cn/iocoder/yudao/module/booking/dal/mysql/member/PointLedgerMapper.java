@@ -14,25 +14,31 @@ import org.apache.ibatis.annotations.Mapper;
 public interface PointLedgerMapper extends BaseMapperX<PointLedgerDO> {
 
     /**
-     * 按业务类型 + 业务单号查询（租户内幂等键）
+     * 按商户 + 业务类型 + 业务单号查询（幂等键）
      *
-     * @param bizType 业务类型
-     * @param bizId   业务单号
+     * @param merchantId 商户编号
+     * @param bizType    业务类型
+     * @param bizId      业务单号
      * @return 流水
      */
-    default PointLedgerDO selectByBiz(String bizType, String bizId) {
-        return selectOne(PointLedgerDO::getBizType, bizType, PointLedgerDO::getBizId, bizId);
+    default PointLedgerDO selectByMerchantBiz(Long merchantId, String bizType, String bizId) {
+        return selectOne(new LambdaQueryWrapperX<PointLedgerDO>()
+                .eq(PointLedgerDO::getMerchantId, merchantId)
+                .eq(PointLedgerDO::getBizType, bizType)
+                .eq(PointLedgerDO::getBizId, bizId));
     }
 
     /**
-     * 用户流水分页，按时间倒序
+     * 用户流水分页，按时间倒序（当前租户上下文内；可再按商户过滤）
      *
-     * @param pageParam 分页
-     * @param userId    C 端用户编号
+     * @param pageParam  分页
+     * @param merchantId 商户编号，可空
+     * @param userId     C 端用户编号
      * @return 分页
      */
-    default PageResult<PointLedgerDO> selectPageByUserId(PageParam pageParam, Long userId) {
+    default PageResult<PointLedgerDO> selectPageByUserId(PageParam pageParam, Long merchantId, Long userId) {
         return selectPage(pageParam, new LambdaQueryWrapperX<PointLedgerDO>()
+                .eqIfPresent(PointLedgerDO::getMerchantId, merchantId)
                 .eq(PointLedgerDO::getUserId, userId)
                 .orderByDesc(PointLedgerDO::getId));
     }

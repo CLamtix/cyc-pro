@@ -16,14 +16,14 @@ import java.util.Collection;
 public interface MemberMapper extends BaseMapperX<MemberDO> {
 
     /**
-     * 按租户 + 用户查询会员
+     * 按商户 + 用户查询会员
      *
-     * @param tenantId 租户编号
-     * @param userId   C 端用户编号
+     * @param merchantId 商户编号
+     * @param userId     C 端用户编号
      * @return 会员档案
      */
-    default MemberDO selectByTenantIdAndUserId(Long tenantId, Long userId) {
-        return selectOne(MemberDO::getTenantId, tenantId, MemberDO::getUserId, userId);
+    default MemberDO selectByMerchantIdAndUserId(Long merchantId, Long userId) {
+        return selectOne(MemberDO::getMerchantId, merchantId, MemberDO::getUserId, userId);
     }
 
     /**
@@ -35,6 +35,7 @@ public interface MemberMapper extends BaseMapperX<MemberDO> {
      */
     default PageResult<MemberDO> selectMerchantPage(MerchantMemberPageReqVO reqVO, Collection<Long> mobileUserIds) {
         return selectPage(reqVO, new LambdaQueryWrapperX<MemberDO>()
+                .eqIfPresent(MemberDO::getMerchantId, reqVO.getMerchantId())
                 .eqIfPresent(MemberDO::getUserId, reqVO.getUserId())
                 .eqIfPresent(MemberDO::getStatus, reqVO.getStatus())
                 .eqIfPresent(MemberDO::getLevelCode, reqVO.getLevelCode())

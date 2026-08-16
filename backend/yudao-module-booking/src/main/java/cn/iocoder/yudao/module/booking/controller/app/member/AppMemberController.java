@@ -33,9 +33,11 @@ public class AppMemberController {
     @GetMapping("/me")
     @Operation(summary = "当前企业会员")
     public CommonResult<AppMemberRespVO> me(
+            @RequestParam(value = "shopCode", required = false) String shopCode,
             @RequestParam(value = "tenantCode", required = false) String tenantCode,
             @RequestHeader(value = "X-Tenant-Code", required = false) String tenantCodeHeader) {
-        return success(bookingMemberService.getMe(StrUtil.blankToDefault(tenantCode, tenantCodeHeader)));
+        String entry = StrUtil.blankToDefault(shopCode, StrUtil.blankToDefault(tenantCode, tenantCodeHeader));
+        return success(bookingMemberService.getMe(entry));
     }
 
 }

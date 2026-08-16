@@ -15,6 +15,9 @@ import lombok.ToString;
 @ToString(callSuper = true)
 public class MerchantRoomPageReqVO extends PageParam {
 
+    @Schema(description = "店铺编号（按店过滤；多店时建议必传）", example = "1")
+    private Long shopId;
+
     @Schema(description = "房间名称", example = "阳光房")
     private String name;
 

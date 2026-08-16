@@ -11,24 +11,25 @@ import org.apache.ibatis.annotations.Mapper;
 public interface PointAccountMapper extends BaseMapperX<PointAccountDO> {
 
     /**
-     * 按租户 + 用户查询账户
+     * 按商户 + 用户查询账户
      *
-     * @param tenantId 租户编号
-     * @param userId   C 端用户编号
+     * @param merchantId 商户编号
+     * @param userId     C 端用户编号
      * @return 账户
      */
-    default PointAccountDO selectByTenantIdAndUserId(Long tenantId, Long userId) {
-        return selectOne(PointAccountDO::getTenantId, tenantId, PointAccountDO::getUserId, userId);
+    default PointAccountDO selectByMerchantIdAndUserId(Long merchantId, Long userId) {
+        return selectOne(PointAccountDO::getMerchantId, merchantId, PointAccountDO::getUserId, userId);
     }
 
     /**
-     * 按用户加行锁（须在租户上下文中）
+     * 按商户 + 用户加行锁（须在租户上下文中）
      *
-     * @param userId C 端用户编号
+     * @param merchantId 商户编号
+     * @param userId     C 端用户编号
      * @return 账户
      */
-    default PointAccountDO selectByUserIdForUpdate(Long userId) {
-        return selectOneForUpdate(PointAccountDO::getUserId, userId);
+    default PointAccountDO selectByMerchantIdAndUserIdForUpdate(Long merchantId, Long userId) {
+        return selectOneForUpdate(PointAccountDO::getMerchantId, merchantId, PointAccountDO::getUserId, userId);
     }
 
 }

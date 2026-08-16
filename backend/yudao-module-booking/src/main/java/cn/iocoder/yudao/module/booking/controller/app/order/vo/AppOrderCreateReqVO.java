@@ -12,8 +12,10 @@ import lombok.Data;
 @Data
 public class AppOrderCreateReqVO {
 
-    @Schema(description = "企业 tenantCode", requiredMode = Schema.RequiredMode.REQUIRED, example = "abc123")
-    @NotEmpty(message = "企业 code 不能为空")
+    @Schema(description = "店铺入口码（优先）", example = "s1a2b3c4")
+    private String shopCode;
+
+    @Schema(description = "兼容旧企业码；与 shopCode 二选一", example = "abc123")
     private String tenantCode;
 
     @Schema(description = "房间编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")

@@ -74,10 +74,10 @@ public interface RoomService {
     /**
      * C 端上架房间列表
      *
-     * @param tenantCode 企业 code
+     * @param entryCode shopCode，兼容旧 tenantCode
      * @return 列表
      */
-    List<AppRoomRespVO> getAppRoomList(String tenantCode);
+    List<AppRoomRespVO> getAppRoomList(String entryCode);
 
     /**
      * C 端上架房间详情

@@ -10,8 +10,10 @@ import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantCsSe
 import cn.iocoder.yudao.module.booking.controller.app.cs.vo.AppCsSessionRespVO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.cs.CsSessionDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
+import cn.iocoder.yudao.module.booking.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.module.booking.dal.mysql.cs.CsSessionMapper;
 import cn.iocoder.yudao.module.booking.enums.CsSessionStatusEnum;
+import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -41,23 +43,31 @@ public class CsSessionServiceImpl implements CsSessionService {
     private CsSessionMapper csSessionMapper;
     @Resource
     private BookingTenantService bookingTenantService;
+    @Resource
+    private MerchantService merchantService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public AppCsSessionRespVO createOrGet(String tenantCode) {
-        // 1. 解析租户与当前用户
-        MerchantDO merchant = requireTenant(tenantCode);
+    public AppCsSessionRespVO createOrGet(String entryCode) {
+        // 1. 解析店铺与当前用户
+        ShopDO shop = bookingTenantService.resolveShopByEntryCode(entryCode);
+        if (shop == null) {
+            throw exception(TENANT_NOT_EXISTS);
+        }
+        MerchantDO merchant = merchantService.getRequired(shop.getMerchantId());
         Long userId = SecurityFrameworkUtils.getLoginUserId();
         AppCsSessionRespVO[] holder = new AppCsSessionRespVO[1];
-        TenantUtils.execute(merchant.getTenantId(), () -> {
-            // 2. 已有 OPEN 会话则复用
-            CsSessionDO open = csSessionMapper.selectOpenByUserId(userId);
+        TenantUtils.execute(shop.getTenantId(), () -> {
+            // 2. 本店已有 OPEN 会话则复用
+            CsSessionDO open = csSessionMapper.selectOpenByShopIdAndUserId(shop.getId(), userId);
             if (open != null) {
                 holder[0] = BeanUtils.toBean(open, AppCsSessionRespVO.class);
                 return;
             }
             // 3. 新建会话
             CsSessionDO session = new CsSessionDO();
+            session.setMerchantId(merchant.getId());
+            session.setShopId(shop.getId());
             session.setUserId(userId);
             session.setStatus(CsSessionStatusEnum.OPEN.getStatus());
             session.setLastMsgAt(LocalDateTime.now());
@@ -104,16 +114,16 @@ public class CsSessionServiceImpl implements CsSessionService {
     }
 
     /**
-     * 按 code 取租户
+     * 按入口码取商户（保留给 close 等兼容路径）
      *
-     * @param tenantCode 企业 code
-     * @return 租户
+     * @param entryCode shopCode 或兼容旧 tenantCode
+     * @return 商户
      */
-    private MerchantDO requireTenant(String tenantCode) {
-        if (StrUtil.isBlank(tenantCode)) {
+    private MerchantDO requireTenant(String entryCode) {
+        if (StrUtil.isBlank(entryCode)) {
             throw exception(TENANT_NOT_EXISTS);
         }
-        MerchantDO merchant = bookingTenantService.getByTenantCode(tenantCode);
+        MerchantDO merchant = bookingTenantService.getByTenantCode(entryCode);
         if (merchant == null) {
             throw exception(TENANT_NOT_EXISTS);
         }

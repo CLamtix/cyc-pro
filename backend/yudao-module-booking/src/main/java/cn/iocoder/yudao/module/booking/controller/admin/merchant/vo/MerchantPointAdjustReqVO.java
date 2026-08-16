@@ -12,6 +12,9 @@ import lombok.Data;
 @Data
 public class MerchantPointAdjustReqVO {
 
+    @Schema(description = "商户编号（多商户时建议传；不传则取租户下首家商户）")
+    private Long merchantId;
+
     @Schema(description = "C 端用户编号", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "用户编号不能为空")
     private Long userId;

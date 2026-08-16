@@ -29,6 +29,19 @@ public interface RoomMapper extends BaseMapperX<RoomDO> {
     }
 
     /**
+     * 按店铺与状态统计房间数
+     *
+     * @param shopId 店铺编号
+     * @param status 状态
+     * @return 数量
+     */
+    default Long selectCountByShopIdAndStatus(Long shopId, String status) {
+        return selectCount(new LambdaQueryWrapperX<RoomDO>()
+                .eq(RoomDO::getShopId, shopId)
+                .eq(RoomDO::getStatus, status));
+    }
+
+    /**
      * 查询租户下指定状态的房间列表（按排序）
      *
      * @param tenantId 租户编号
@@ -44,6 +57,21 @@ public interface RoomMapper extends BaseMapperX<RoomDO> {
     }
 
     /**
+     * 查询店铺下指定状态的房间列表（按排序）
+     *
+     * @param shopId 店铺编号
+     * @param status 状态
+     * @return 房间列表
+     */
+    default List<RoomDO> selectListByShopIdAndStatus(Long shopId, String status) {
+        return selectList(new LambdaQueryWrapperX<RoomDO>()
+                .eq(RoomDO::getShopId, shopId)
+                .eq(RoomDO::getStatus, status)
+                .orderByAsc(RoomDO::getSortNo)
+                .orderByDesc(RoomDO::getId));
+    }
+
+    /**
      * 管理端房间分页
      *
      * @param reqVO 查询条件
@@ -51,6 +79,7 @@ public interface RoomMapper extends BaseMapperX<RoomDO> {
      */
     default PageResult<RoomDO> selectPage(MerchantRoomPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<RoomDO>()
+                .eqIfPresent(RoomDO::getShopId, reqVO.getShopId())
                 .likeIfPresent(RoomDO::getName, reqVO.getName())
                 .eqIfPresent(RoomDO::getStatus, reqVO.getStatus())
                 .orderByAsc(RoomDO::getSortNo)

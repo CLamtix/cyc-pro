@@ -32,11 +32,12 @@ public class PointLedgerServiceImpl implements PointLedgerService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public PointLedgerDO record(Long userId, int changeAmount, String bizType, String bizId, String remark) {
+    public PointLedgerDO record(Long merchantId, Long tenantId, Long userId, int changeAmount,
+                                String bizType, String bizId, String remark) {
         // 1. 行锁账户
-        PointAccountDO account = lockOrCreateAccount(userId);
+        PointAccountDO account = lockOrCreateAccount(merchantId, tenantId, userId);
         // 2. 业务键幂等
-        PointLedgerDO exists = pointLedgerMapper.selectByBiz(bizType, bizId);
+        PointLedgerDO exists = pointLedgerMapper.selectByMerchantBiz(merchantId, bizType, bizId);
         if (exists != null) {
             return exists;
         }
@@ -54,6 +55,7 @@ public class PointLedgerServiceImpl implements PointLedgerService {
         pointAccountMapper.updateById(update);
         // 5. 写流水
         PointLedgerDO ledger = new PointLedgerDO();
+        ledger.setMerchantId(merchantId);
         ledger.setUserId(userId);
         ledger.setAccountId(account.getId());
         ledger.setChangeAmount(changeAmount);
@@ -64,32 +66,36 @@ public class PointLedgerServiceImpl implements PointLedgerService {
         try {
             pointLedgerMapper.insert(ledger);
         } catch (DuplicateKeyException ex) {
-            log.info("[record][幂等命中 bizType={} bizId={}]", bizType, bizId);
-            return pointLedgerMapper.selectByBiz(bizType, bizId);
+            log.info("[record][幂等命中 merchantId={} bizType={} bizId={}]", merchantId, bizType, bizId);
+            return pointLedgerMapper.selectByMerchantBiz(merchantId, bizType, bizId);
         }
         return ledger;
     }
 
     @Override
-    public PointLedgerDO getByBiz(String bizType, String bizId) {
-        if (StrUtil.isBlank(bizType) || StrUtil.isBlank(bizId)) {
+    public PointLedgerDO getByBiz(Long merchantId, String bizType, String bizId) {
+        if (merchantId == null || StrUtil.isBlank(bizType) || StrUtil.isBlank(bizId)) {
             return null;
         }
-        return pointLedgerMapper.selectByBiz(bizType, bizId);
+        return pointLedgerMapper.selectByMerchantBiz(merchantId, bizType, bizId);
     }
 
     /**
      * 加行锁加载账户，不存在则创建
      *
-     * @param userId C 端用户编号
+     * @param merchantId 商户编号
+     * @param tenantId   租户编号
+     * @param userId     C 端用户编号
      * @return 账户
      */
-    private PointAccountDO lockOrCreateAccount(Long userId) {
-        PointAccountDO account = pointAccountMapper.selectByUserIdForUpdate(userId);
+    private PointAccountDO lockOrCreateAccount(Long merchantId, Long tenantId, Long userId) {
+        PointAccountDO account = pointAccountMapper.selectByMerchantIdAndUserIdForUpdate(merchantId, userId);
         if (account != null) {
             return account;
         }
         PointAccountDO created = new PointAccountDO();
+        created.setTenantId(tenantId);
+        created.setMerchantId(merchantId);
         created.setUserId(userId);
         created.setBalance(0);
         created.setFrozen(0);
@@ -97,9 +103,9 @@ public class PointLedgerServiceImpl implements PointLedgerService {
         try {
             pointAccountMapper.insert(created);
         } catch (DuplicateKeyException ignored) {
-            log.debug("[lockOrCreateAccount][并发创建账户 userId={}]", userId);
+            log.debug("[lockOrCreateAccount][并发创建账户 merchantId={} userId={}]", merchantId, userId);
         }
-        account = pointAccountMapper.selectByUserIdForUpdate(userId);
+        account = pointAccountMapper.selectByMerchantIdAndUserIdForUpdate(merchantId, userId);
         if (account == null) {
             throw exception(POINT_NOT_ENOUGH);
         }

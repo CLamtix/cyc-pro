@@ -12,6 +12,9 @@ import lombok.Data;
 @Data
 public class MerchantDeviceCreateReqVO {
 
+    @Schema(description = "店铺编号（登记设备归属店；不传则挂商户首店）", example = "1")
+    private Long shopId;
+
     @Schema(description = "设备序列号", requiredMode = Schema.RequiredMode.REQUIRED, example = "SN-001")
     @NotBlank(message = "设备序列号不能为空")
     @Size(max = 64)

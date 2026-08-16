@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.booking.service.order;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.module.booking.dal.dataobject.member.MemberDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomPriceRuleDO;
 import cn.iocoder.yudao.module.booking.service.member.BookingMemberService;
@@ -40,19 +39,21 @@ public class OrderPriceCalculator {
      * @return 价格结果
      */
     public PriceResult calculate(Long roomId, LocalDateTime startAt, LocalDateTime endAt) {
-        return calculate(roomId, startAt, endAt, null);
+        return calculate(roomId, startAt, endAt, null, null);
     }
 
     /**
      * 计算应付、会员折扣、押金（积分抵扣由 PointService.previewDeduct 叠加）
      *
-     * @param roomId  房间编号
-     * @param startAt 开始
-     * @param endAt   结束
-     * @param userId  C 端用户，可空
+     * @param roomId     房间编号
+     * @param startAt    开始
+     * @param endAt      结束
+     * @param userId     C 端用户，可空
+     * @param merchantId 商户编号（会员按商户），可空
      * @return 价格结果
      */
-    public PriceResult calculate(Long roomId, LocalDateTime startAt, LocalDateTime endAt, Long userId) {
+    public PriceResult calculate(Long roomId, LocalDateTime startAt, LocalDateTime endAt,
+                                 Long userId, Long merchantId) {
         // 1. 加载启用规则
         List<RoomPriceRuleDO> rules = roomPriceService.listEnableByRoomIds(Collections.singleton(roomId));
         if (CollUtil.isEmpty(rules)) {
@@ -63,9 +64,9 @@ public class OrderPriceCalculator {
         if (minutes <= 0 || minutes % slotMinutes != 0) {
             throw exception(SLOT_NOT_AVAILABLE);
         }
-        // 2. 会员折扣
-        MemberDO member = userId == null ? null
-                : bookingMemberService.getUsable(TenantContextHolder.getTenantId(), userId);
+        // 2. 会员折扣（按商户）
+        MemberDO member = (userId == null || merchantId == null) ? null
+                : bookingMemberService.getUsable(merchantId, userId);
         int discountBp = bookingMemberService.resolveDiscountBp(member);
         boolean memberOk = member != null;
         // 3. 按 slot 累加原价与会员价

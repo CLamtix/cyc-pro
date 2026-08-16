@@ -15,6 +15,9 @@ import lombok.ToString;
 @ToString(callSuper = true)
 public class MerchantMemberPageReqVO extends PageParam {
 
+    @Schema(description = "商户编号（多商户时建议传）")
+    private Long merchantId;
+
     @Schema(description = "C 端用户编号")
     private Long userId;
 

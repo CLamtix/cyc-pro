@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.booking.controller.app.room;
 
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import cn.iocoder.yudao.module.booking.controller.app.room.vo.AppRoomAvailabilityRespVO;
@@ -11,7 +12,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.annotation.security.PermitAll;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
@@ -43,9 +43,12 @@ public class AppRoomController {
     @PermitAll
     @TenantIgnore
     @Operation(summary = "上架房间列表")
-    @Parameter(name = "tenantCode", description = "企业 tenantCode", required = true)
-    public CommonResult<List<AppRoomRespVO>> list(@RequestParam("tenantCode") @NotEmpty String tenantCode) {
-        return success(roomService.getAppRoomList(tenantCode));
+    @Parameter(name = "shopCode", description = "店铺入口码（优先）")
+    @Parameter(name = "tenantCode", description = "兼容旧企业码")
+    public CommonResult<List<AppRoomRespVO>> list(
+            @RequestParam(value = "shopCode", required = false) String shopCode,
+            @RequestParam(value = "tenantCode", required = false) String tenantCode) {
+        return success(roomService.getAppRoomList(StrUtil.blankToDefault(shopCode, tenantCode)));
     }
 
     @GetMapping("/get")

@@ -11,14 +11,14 @@ import org.apache.ibatis.annotations.Mapper;
 public interface MemberLevelMapper extends BaseMapperX<MemberLevelDO> {
 
     /**
-     * 按租户 + 等级编码查询
+     * 按商户 + 等级编码查询
      *
-     * @param tenantId  租户编号
-     * @param levelCode 等级编码
+     * @param merchantId 商户编号
+     * @param levelCode  等级编码
      * @return 等级
      */
-    default MemberLevelDO selectByTenantIdAndLevelCode(Long tenantId, String levelCode) {
-        return selectOne(MemberLevelDO::getTenantId, tenantId, MemberLevelDO::getLevelCode, levelCode);
+    default MemberLevelDO selectByMerchantIdAndLevelCode(Long merchantId, String levelCode) {
+        return selectOne(MemberLevelDO::getMerchantId, merchantId, MemberLevelDO::getLevelCode, levelCode);
     }
 
 }

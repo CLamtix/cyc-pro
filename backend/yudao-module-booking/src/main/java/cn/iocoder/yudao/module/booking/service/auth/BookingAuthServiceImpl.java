@@ -75,9 +75,10 @@ public class BookingAuthServiceImpl implements BookingAuthService {
                     reqVO.getCode(),
                     state));
         }
-        // 3. 可选：按 tenantCode 静默开会员与积分账户
-        if (StrUtil.isNotBlank(reqVO.getTenantCode())) {
-            bookingMemberService.ensureMember(reqVO.getTenantCode(), userId);
+        // 3. 可选：按入口码静默开会员与积分账户
+        String entryCode = StrUtil.blankToDefault(reqVO.getShopCode(), reqVO.getTenantCode());
+        if (StrUtil.isNotBlank(entryCode)) {
+            bookingMemberService.ensureMember(entryCode, userId);
         }
         // 4. 签发 Token
         OAuth2AccessTokenCreateReqDTO tokenReq = new OAuth2AccessTokenCreateReqDTO();

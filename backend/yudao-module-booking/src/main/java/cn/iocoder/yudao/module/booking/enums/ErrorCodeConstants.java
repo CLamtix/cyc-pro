@@ -21,6 +21,17 @@ public interface ErrorCodeConstants {
     ErrorCode TENANT_FORCE_CLOSE_NOT_ALLOWED = new ErrorCode(20_006, "系统租户不可强制歇业");
     ErrorCode MERCHANT_SYSTEM_TENANT_NOT_ALLOWED = new ErrorCode(20_007, "系统租户无商家资料");
     ErrorCode BOOKING_CODE_GENERATE_FAILED = new ErrorCode(20_008, "生成业务编码失败：{}");
+    ErrorCode TENANT_DISABLED = new ErrorCode(20_009, "租户已停用，店铺不可用");
+    ErrorCode MERCHANT_NOT_EXISTS = new ErrorCode(20_010, "商户不存在");
+    ErrorCode MERCHANT_CANCELLED = new ErrorCode(20_011, "商户已注销");
+    ErrorCode MERCHANT_STATUS_NOT_ALLOWED = new ErrorCode(20_012, "商户状态不允许：{}");
+    ErrorCode SHOP_NOT_EXISTS = new ErrorCode(20_013, "店铺不存在");
+    ErrorCode SHOP_NOT_OPEN = new ErrorCode(20_014, "店铺未开业");
+    ErrorCode SHOP_CLOSED = new ErrorCode(20_015, "店铺已歇业");
+    ErrorCode SHOP_ALREADY_OPEN = new ErrorCode(20_016, "店铺已开业");
+    ErrorCode SHOP_CANCELLED = new ErrorCode(20_017, "店铺已注销");
+    ErrorCode SHOP_OPEN_CONDITION_NOT_MET = new ErrorCode(20_018, "开业条件不满足：{}");
+    ErrorCode SHOP_STATUS_NOT_ALLOWED = new ErrorCode(20_019, "店铺状态不允许：{}");
     ErrorCode WX_LOGIN_FAILED = new ErrorCode(40_102, "微信登录失败");
 
     // ========== 房间 / 库存 21000–21999 ==========

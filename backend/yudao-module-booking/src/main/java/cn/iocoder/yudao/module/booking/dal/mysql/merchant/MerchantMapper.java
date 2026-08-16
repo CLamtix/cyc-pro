@@ -32,6 +32,21 @@ public interface MerchantMapper extends BaseMapperX<MerchantDO> {
         return selectList(MerchantDO::getTenantId, tenantIds);
     }
 
+    default List<MerchantDO> selectListByTenantId(Long tenantId) {
+        return selectList(new LambdaQueryWrapperX<MerchantDO>()
+                .eq(MerchantDO::getTenantId, tenantId)
+                .orderByDesc(MerchantDO::getId));
+    }
+
+    default PageResult<MerchantDO> selectPageByTenant(Long tenantId, String shortName, String status,
+                                                      cn.iocoder.yudao.framework.common.pojo.PageParam pageParam) {
+        return selectPage(pageParam, new LambdaQueryWrapperX<MerchantDO>()
+                .eq(MerchantDO::getTenantId, tenantId)
+                .likeIfPresent(MerchantDO::getShortName, shortName)
+                .eqIfPresent(MerchantDO::getStatus, status)
+                .orderByDesc(MerchantDO::getId));
+    }
+
     default PageResult<MerchantDO> selectOpsPage(OpsTenantPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<MerchantDO>()
                 .likeIfPresent(MerchantDO::getTenantCode, reqVO.getTenantCode())

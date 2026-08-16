@@ -21,6 +21,7 @@ import cn.iocoder.yudao.module.booking.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.order.PaymentDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomBusyDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomDO;
+import cn.iocoder.yudao.module.booking.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.module.booking.dal.mysql.order.OrderMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.order.PaymentMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.room.RoomBusyMapper;
@@ -43,6 +44,7 @@ import cn.iocoder.yudao.module.booking.service.member.BookingMemberService;
 import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
 import cn.iocoder.yudao.module.booking.service.point.PointService;
 import cn.iocoder.yudao.module.booking.service.room.RoomLockService;
+import cn.iocoder.yudao.module.booking.service.shop.ShopService;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
 import cn.iocoder.yudao.module.booking.util.BookingDateTimes;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
@@ -77,6 +79,7 @@ import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.ORDER_USA
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.ROOM_NOT_EXISTS;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.ROOM_NOT_ON_SALE;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.SLOT_NOT_AVAILABLE;
+import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.TENANT_NOT_EXISTS;
 
 /**
  * 订单服务：创建、取消、超时关单、开闸/关闸
@@ -106,6 +109,8 @@ public class OrderServiceImpl implements OrderService {
     @Resource
     private MerchantService merchantService;
     @Resource
+    private ShopService shopService;
+    @Resource
     private TenantMapper tenantMapper;
     @Resource
     private BookingOrderProperties bookingOrderProperties;
@@ -131,18 +136,23 @@ public class OrderServiceImpl implements OrderService {
         if (cached != null) {
             return cached;
         }
-        // 1. 校验租户开业状态
-        MerchantDO merchant = bookingTenantService.getByTenantCode(reqVO.getTenantCode());
-        bookingTenantService.validateOpen(merchant);
+        // 1. 入口码 → 店铺并校验可对外
+        String entryCode = StrUtil.blankToDefault(reqVO.getShopCode(), reqVO.getTenantCode());
+        ShopDO shop = bookingTenantService.resolveShopByEntryCode(entryCode);
+        if (shop == null) {
+            throw exception(TENANT_NOT_EXISTS);
+        }
+        shopService.validateShopAvailable(shop);
+        MerchantDO merchant = merchantService.getRequired(shop.getMerchantId());
         LocalDateTime startAt = BookingDateTimes.parse(reqVO.getStartAt());
         LocalDateTime endAt = BookingDateTimes.parse(reqVO.getEndAt());
         if (startAt == null || endAt == null || !endAt.isAfter(startAt) || !startAt.isAfter(LocalDateTime.now())) {
             throw exception(SLOT_NOT_AVAILABLE);
         }
         AppOrderCreateRespVO[] holder = new AppOrderCreateRespVO[1];
-        TenantUtils.execute(merchant.getTenantId(), () ->
+        TenantUtils.execute(shop.getTenantId(), () ->
                 holder[0] = roomLockService.execute(reqVO.getRoomId(),
-                        () -> doCreateLocked(reqVO, merchant, userId, startAt, endAt)));
+                        () -> doCreateLocked(reqVO, merchant, shop, userId, startAt, endAt)));
         idempotentService.save(cacheKey, holder[0], IDEMPOTENT_HOURS);
         return holder[0];
     }
@@ -163,10 +173,11 @@ public class OrderServiceImpl implements OrderService {
     public PageResult<AppOrderRespVO> getAppOrderPage(AppOrderPageReqVO reqVO) {
         Long userId = SecurityFrameworkUtils.getLoginUserId();
         Long tenantId = null;
-        if (StrUtil.isNotBlank(reqVO.getTenantCode())) {
-            MerchantDO merchant = bookingTenantService.getByTenantCode(reqVO.getTenantCode());
-            if (merchant != null) {
-                tenantId = merchant.getTenantId();
+        String entryCode = StrUtil.blankToDefault(reqVO.getShopCode(), reqVO.getTenantCode());
+        if (StrUtil.isNotBlank(entryCode)) {
+            ShopDO shop = bookingTenantService.resolveShopByEntryCode(entryCode);
+            if (shop != null) {
+                tenantId = shop.getTenantId();
             }
         }
         PageResult<OrderDO> page = orderMapper.selectPageByUser(reqVO, userId, tenantId, reqVO.getStatus());
@@ -422,18 +433,19 @@ public class OrderServiceImpl implements OrderService {
     /**
      * 持锁创建：冲突检测 + 算价 + 写单 + HOLD
      *
-     * @param reqVO   请求
-     * @param tenant  租户
-     * @param userId  用户
-     * @param startAt 开始
-     * @param endAt   结束
+     * @param reqVO    请求
+     * @param merchant 商户
+     * @param shop     店铺
+     * @param userId   用户
+     * @param startAt  开始
+     * @param endAt    结束
      * @return 创建结果
      */
-    private AppOrderCreateRespVO doCreateLocked(AppOrderCreateReqVO reqVO, MerchantDO merchant,
+    private AppOrderCreateRespVO doCreateLocked(AppOrderCreateReqVO reqVO, MerchantDO merchant, ShopDO shop,
                                                 Long userId, LocalDateTime startAt, LocalDateTime endAt) {
         // 2. Redis 锁 room:{roomId}（调用方已加锁）
         RoomDO room = roomMapper.selectById(reqVO.getRoomId());
-        if (room == null || !Objects.equals(room.getTenantId(), merchant.getTenantId())) {
+        if (room == null || !Objects.equals(room.getShopId(), shop.getId())) {
             throw exception(ROOM_NOT_EXISTS);
         }
         if (!RoomStatusEnum.ON_SHELF.getStatus().equals(room.getStatus())) {
@@ -443,17 +455,22 @@ public class OrderServiceImpl implements OrderService {
         if (CollUtil.isNotEmpty(roomBusyMapper.selectOverlap(room.getId(), startAt, endAt))) {
             throw exception(SLOT_NOT_AVAILABLE);
         }
-        // 3.1 静默开会员 + 会员折扣算价
-        bookingMemberService.ensureMember(reqVO.getTenantCode(), userId);
-        OrderPriceCalculator.PriceResult price = orderPriceCalculator.calculate(room.getId(), startAt, endAt, userId);
-        // 3.2 积分抵扣预览
-        PointService.DeductPreview deduct = pointService.previewDeduct(userId, price.getPayAmountFen(), reqVO.getPointDeduct());
+        // 3.1 静默开会员（按商户）+ 会员折扣算价
+        String entryCode = StrUtil.blankToDefault(reqVO.getShopCode(), reqVO.getTenantCode());
+        bookingMemberService.ensureMember(entryCode, userId);
+        OrderPriceCalculator.PriceResult price = orderPriceCalculator.calculate(
+                room.getId(), startAt, endAt, userId, merchant.getId());
+        // 3.2 积分抵扣预览（按商户账户）
+        PointService.DeductPreview deduct = pointService.previewDeduct(
+                merchant.getId(), userId, price.getPayAmountFen(), reqVO.getPointDeduct());
         price.setPointDeductFen(deduct.getDeductFen());
         price.setPayAmountFen(price.getPayAmountFen() - deduct.getDeductFen());
         LocalDateTime payExpireAt = LocalDateTime.now().plusMinutes(bookingOrderProperties.getPayExpireMinutes());
         // 4. 写 order(CREATED) 与 pay_expire_at
         OrderDO order = new OrderDO();
         order.setOrderNo(nextOrderNo());
+        order.setMerchantId(merchant.getId());
+        order.setShopId(shop.getId());
         order.setUserId(userId);
         order.setRoomId(room.getId());
         order.setStartAt(startAt);
@@ -480,7 +497,7 @@ public class OrderServiceImpl implements OrderService {
         roomBusyMapper.insert(busy);
         // 6. 预扣积分
         if (deduct.getPoints() > 0) {
-            pointService.freezeOnCreate(userId, order.getId(), deduct.getPoints());
+            pointService.freezeOnCreate(merchant.getId(), userId, order.getId(), deduct.getPoints());
         }
         if (price.getPayAmountFen() <= 0) {
             doConfirmPaid(order.getId());

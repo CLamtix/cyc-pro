@@ -15,7 +15,10 @@ import lombok.ToString;
 @ToString(callSuper = true)
 public class AppPointLedgerPageReqVO extends PageParam {
 
-    @Schema(description = "企业 code", example = "abc123")
+    @Schema(description = "店铺入口码（优先）", example = "s1a2b3c4")
+    private String shopCode;
+
+    @Schema(description = "兼容旧企业码", example = "abc123")
     private String tenantCode;
 
 }

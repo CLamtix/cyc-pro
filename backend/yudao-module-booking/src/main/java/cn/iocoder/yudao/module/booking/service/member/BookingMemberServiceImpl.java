@@ -77,19 +77,20 @@ public class BookingMemberServiceImpl implements BookingMemberService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public MemberDO ensureMember(String tenantCode, Long userId) {
-        MerchantDO merchant = requireTenant(tenantCode);
+    public MemberDO ensureMember(String entryCode, Long userId) {
+        MerchantDO merchant = requireMerchantByEntry(entryCode);
         MemberDO[] holder = new MemberDO[1];
-        TenantUtils.execute(merchant.getTenantId(), () -> holder[0] = doEnsure(merchant.getTenantId(), userId));
+        TenantUtils.execute(merchant.getTenantId(),
+                () -> holder[0] = doEnsure(merchant.getId(), merchant.getTenantId(), userId));
         return holder[0];
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public AppMemberRespVO getMe(String tenantCode) {
+    public AppMemberRespVO getMe(String entryCode) {
         Long userId = SecurityFrameworkUtils.getLoginUserId();
-        MemberDO member = ensureMember(tenantCode, userId);
-        MemberLevelDO level = getLevel(member.getTenantId(), member.getLevelCode());
+        MemberDO member = ensureMember(entryCode, userId);
+        MemberLevelDO level = getLevel(member.getMerchantId(), member.getLevelCode());
         AppMemberRespVO respVO = new AppMemberRespVO();
         respVO.setId(member.getId());
         respVO.setUserId(member.getUserId());
@@ -103,11 +104,11 @@ public class BookingMemberServiceImpl implements BookingMemberService {
     }
 
     @Override
-    public MemberDO getUsable(Long tenantId, Long userId) {
-        if (tenantId == null || userId == null) {
+    public MemberDO getUsable(Long merchantId, Long userId) {
+        if (merchantId == null || userId == null) {
             return null;
         }
-        MemberDO member = memberMapper.selectByTenantIdAndUserId(tenantId, userId);
+        MemberDO member = memberMapper.selectByMerchantIdAndUserId(merchantId, userId);
         if (member == null) {
             return null;
         }
@@ -121,11 +122,11 @@ public class BookingMemberServiceImpl implements BookingMemberService {
     }
 
     @Override
-    public MemberLevelDO getLevel(Long tenantId, String levelCode) {
-        if (tenantId == null || StrUtil.isBlank(levelCode)) {
+    public MemberLevelDO getLevel(Long merchantId, String levelCode) {
+        if (merchantId == null || StrUtil.isBlank(levelCode)) {
             return null;
         }
-        return memberLevelMapper.selectByTenantIdAndLevelCode(tenantId, levelCode);
+        return memberLevelMapper.selectByMerchantIdAndLevelCode(merchantId, levelCode);
     }
 
     @Override
@@ -133,7 +134,7 @@ public class BookingMemberServiceImpl implements BookingMemberService {
         if (member == null) {
             return NO_DISCOUNT_BP;
         }
-        MemberLevelDO level = getLevel(member.getTenantId(), member.getLevelCode());
+        MemberLevelDO level = getLevel(member.getMerchantId(), member.getLevelCode());
         if (level == null || level.getDiscountBp() == null) {
             return NO_DISCOUNT_BP;
         }
@@ -161,8 +162,10 @@ public class BookingMemberServiceImpl implements BookingMemberService {
         // 3. 补等级、积分、昵称、脱敏手机
         Set<Long> userIds = convertSet(page.getList(), MemberDO::getUserId);
         Map<String, MemberLevelDO> levelMap = convertMap(memberLevelMapper.selectList(), MemberLevelDO::getLevelCode);
-        Map<Long, PointAccountDO> accountMap = convertMap(
-                pointAccountMapper.selectList(PointAccountDO::getUserId, userIds), PointAccountDO::getUserId);
+        List<PointAccountDO> accounts = pointAccountMapper.selectList(new LambdaQueryWrapperX<PointAccountDO>()
+                .eqIfPresent(PointAccountDO::getMerchantId, reqVO.getMerchantId())
+                .in(PointAccountDO::getUserId, userIds));
+        Map<Long, PointAccountDO> accountMap = convertMap(accounts, PointAccountDO::getUserId);
         Map<Long, String> mobileMap = latestMobileByUser(userIds);
         List<MerchantMemberRespVO> list = new ArrayList<>(page.getList().size());
         for (MemberDO member : page.getList()) {
@@ -259,24 +262,26 @@ public class BookingMemberServiceImpl implements BookingMemberService {
     }
 
     /**
-     * 租户内创建或返回会员，并保证积分账户存在
+     * 商户内创建或返回会员，并保证积分账户存在
      *
-     * @param tenantId 租户编号
-     * @param userId   用户编号
+     * @param merchantId 商户编号
+     * @param tenantId   租户编号
+     * @param userId     用户编号
      * @return 会员
      */
-    private MemberDO doEnsure(Long tenantId, Long userId) {
+    private MemberDO doEnsure(Long merchantId, Long tenantId, Long userId) {
         // 1. 已有档案则补账户后返回
-        MemberDO exists = memberMapper.selectByTenantIdAndUserId(tenantId, userId);
+        MemberDO exists = memberMapper.selectByMerchantIdAndUserId(merchantId, userId);
         if (exists != null) {
-            pointService.ensureAccount(tenantId, userId);
+            pointService.ensureAccount(merchantId, tenantId, userId);
             return exists;
         }
         // 2. 确保默认等级
-        ensureDefaultLevel(tenantId);
+        ensureDefaultLevel(merchantId, tenantId);
         // 3. 插入会员
         MemberDO member = new MemberDO();
         member.setTenantId(tenantId);
+        member.setMerchantId(merchantId);
         member.setUserId(userId);
         member.setLevelCode(DEFAULT_LEVEL_CODE);
         member.setStatus(MemberStatusEnum.ENABLE.getStatus());
@@ -284,25 +289,27 @@ public class BookingMemberServiceImpl implements BookingMemberService {
         try {
             memberMapper.insert(member);
         } catch (DuplicateKeyException ex) {
-            member = memberMapper.selectByTenantIdAndUserId(tenantId, userId);
+            member = memberMapper.selectByMerchantIdAndUserId(merchantId, userId);
         }
         // 4. 初始化积分账户
-        pointService.ensureAccount(tenantId, userId);
+        pointService.ensureAccount(merchantId, tenantId, userId);
         return member;
     }
 
     /**
-     * 租户无 DEFAULT 等级时创建普通会员档
+     * 商户无 DEFAULT 等级时创建普通会员档
      *
-     * @param tenantId 租户编号
+     * @param merchantId 商户编号
+     * @param tenantId   租户编号
      */
-    private void ensureDefaultLevel(Long tenantId) {
-        MemberLevelDO level = memberLevelMapper.selectByTenantIdAndLevelCode(tenantId, DEFAULT_LEVEL_CODE);
+    private void ensureDefaultLevel(Long merchantId, Long tenantId) {
+        MemberLevelDO level = memberLevelMapper.selectByMerchantIdAndLevelCode(merchantId, DEFAULT_LEVEL_CODE);
         if (level != null) {
             return;
         }
         MemberLevelDO row = new MemberLevelDO();
         row.setTenantId(tenantId);
+        row.setMerchantId(merchantId);
         row.setLevelCode(DEFAULT_LEVEL_CODE);
         row.setLevelName(DEFAULT_LEVEL_NAME);
         row.setDiscountBp(NO_DISCOUNT_BP);
@@ -310,21 +317,21 @@ public class BookingMemberServiceImpl implements BookingMemberService {
         try {
             memberLevelMapper.insert(row);
         } catch (DuplicateKeyException ignored) {
-            log.debug("[ensureDefaultLevel][租户已有默认等级 tenantId={}]", tenantId);
+            log.debug("[ensureDefaultLevel][商户已有默认等级 merchantId={}]", merchantId);
         }
     }
 
     /**
-     * 按 code 取租户，不存在则抛错
+     * 按入口码取商户，不存在则抛错
      *
-     * @param tenantCode 企业 code
-     * @return 租户
+     * @param entryCode shopCode 或兼容旧 tenantCode
+     * @return 商户
      */
-    private MerchantDO requireTenant(String tenantCode) {
-        if (StrUtil.isBlank(tenantCode)) {
+    private MerchantDO requireMerchantByEntry(String entryCode) {
+        if (StrUtil.isBlank(entryCode)) {
             throw exception(TENANT_NOT_EXISTS);
         }
-        MerchantDO merchant = bookingTenantService.getByTenantCode(tenantCode);
+        MerchantDO merchant = bookingTenantService.getByTenantCode(entryCode);
         if (merchant == null) {
             throw exception(TENANT_NOT_EXISTS);
         }

@@ -17,7 +17,9 @@ import cn.iocoder.yudao.module.booking.dal.mysql.room.RoomMapper;
 import cn.iocoder.yudao.module.booking.enums.PriceRuleStatusEnum;
 import cn.iocoder.yudao.module.booking.enums.RoomStatusEnum;
 import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
+import cn.iocoder.yudao.module.booking.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
+import cn.iocoder.yudao.module.booking.service.shop.ShopService;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
 import cn.iocoder.yudao.module.booking.util.BookingFileHelper;
 import jakarta.annotation.Resource;
@@ -54,17 +56,23 @@ public class RoomServiceImpl implements RoomService {
     @Resource
     private MerchantService merchantService;
     @Resource
+    private ShopService shopService;
+    @Resource
     private BookingFileHelper bookingFileHelper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createRoom(MerchantRoomCreateReqVO reqVO) {
-        // 1. temp 图片落租户目录
-        MerchantDO merchant = requireCurrentMerchant();
+        // 1. 校验店铺归属当前租户
+        ShopDO shop = requireShopInCurrentTenant(reqVO.getShopId());
+        MerchantDO merchant = merchantService.getRequired(shop.getMerchantId());
+        // 2. temp 图片落租户目录
         List<String> imageUrls = bookingFileHelper.promoteUrls(reqVO.getImageUrls(), merchant);
         String coverUrl = resolveCoverUrl(bookingFileHelper.promoteUrl(reqVO.getCoverUrl(), merchant), imageUrls);
-        // 2. 写入房间，默认草稿
+        // 3. 写入房间，默认草稿
         RoomDO room = new RoomDO();
+        room.setMerchantId(shop.getMerchantId());
+        room.setShopId(shop.getId());
         room.setName(reqVO.getName());
         room.setDescription(reqVO.getDescription());
         room.setCoverUrl(coverUrl);
@@ -74,9 +82,9 @@ public class RoomServiceImpl implements RoomService {
         room.setStatus(RoomStatusEnum.DRAFT.getStatus());
         room.setSortNo(reqVO.getSortNo() != null ? reqVO.getSortNo() : 0);
         roomMapper.insert(room);
-        // 3. 写入相册
+        // 4. 写入相册
         replaceImages(room.getId(), imageUrls);
-        // 4. 写入价格规则
+        // 5. 写入价格规则
         roomPriceService.replaceRules(room.getId(), reqVO.getPriceRules());
         return room.getId();
     }
@@ -198,13 +206,16 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
-    public List<AppRoomRespVO> getAppRoomList(String tenantCode) {
-        // 1. 校验企业开业
-        MerchantDO merchant = bookingTenantService.getByTenantCode(tenantCode);
-        bookingTenantService.validateOpen(merchant);
-        // 2. 上架房间摘要
-        return TenantUtils.execute(merchant.getTenantId(), () -> {
-            List<RoomDO> rooms = roomMapper.selectListByTenantIdAndStatus(merchant.getTenantId(),
+    public List<AppRoomRespVO> getAppRoomList(String entryCode) {
+        // 1. 入口码 → 店铺，校验可对外
+        ShopDO shop = bookingTenantService.resolveShopByEntryCode(entryCode);
+        if (shop == null) {
+            throw exception(TENANT_NOT_EXISTS);
+        }
+        shopService.validateShopAvailable(shop);
+        // 2. 本店上架房间摘要
+        return TenantUtils.execute(shop.getTenantId(), () -> {
+            List<RoomDO> rooms = roomMapper.selectListByShopIdAndStatus(shop.getId(),
                     RoomStatusEnum.ON_SHELF.getStatus());
             if (CollUtil.isEmpty(rooms)) {
                 return Collections.emptyList();
@@ -213,8 +224,7 @@ public class RoomServiceImpl implements RoomService {
             Map<Long, Integer> priceMap = roomPriceService.buildStartingPriceMap(roomIds);
             List<AppRoomRespVO> list = new ArrayList<>(rooms.size());
             for (RoomDO room : rooms) {
-                AppRoomRespVO item = toAppSummary(room, priceMap.getOrDefault(room.getId(), 0));
-                list.add(item);
+                list.add(toAppSummary(room, priceMap.getOrDefault(room.getId(), 0)));
             }
             return list;
         });
@@ -230,7 +240,7 @@ public class RoomServiceImpl implements RoomService {
         if (!RoomStatusEnum.ON_SHELF.getStatus().equals(room.getStatus())) {
             throw exception(ROOM_NOT_ON_SALE);
         }
-        // 2. 校验所属企业开业后组装详情
+        // 2. 校验所属店铺开业后组装详情
         return TenantUtils.execute(room.getTenantId(), () -> buildAppDetail(room));
     }
 
@@ -250,8 +260,8 @@ public class RoomServiceImpl implements RoomService {
      * @return 详情
      */
     private AppRoomRespVO buildAppDetail(RoomDO room) {
-        MerchantDO merchant = merchantService.getRequiredByTenantId(room.getTenantId());
-        bookingTenantService.validateOpen(merchant);
+        ShopDO shop = shopService.getRequired(room.getShopId());
+        shopService.validateShopAvailable(shop);
         Map<Long, Integer> priceMap = roomPriceService.buildStartingPriceMap(Collections.singleton(room.getId()));
         AppRoomRespVO respVO = toAppSummary(room, priceMap.getOrDefault(room.getId(), 0));
         respVO.setDescription(room.getDescription());
@@ -263,7 +273,25 @@ public class RoomServiceImpl implements RoomService {
     }
 
     /**
-     * 当前登录租户对应商家（资料/图片落库用）
+     * 校验店铺属于当前登录租户
+     *
+     * @param shopId 店铺编号
+     * @return 店铺
+     */
+    private ShopDO requireShopInCurrentTenant(Long shopId) {
+        if (shopId == null) {
+            throw exception(SHOP_NOT_EXISTS);
+        }
+        ShopDO shop = shopService.getRequired(shopId);
+        Long tenantId = TenantContextHolder.getRequiredTenantId();
+        if (!Objects.equals(shop.getTenantId(), tenantId)) {
+            throw exception(SHOP_NOT_EXISTS);
+        }
+        return shop;
+    }
+
+    /**
+     * 当前登录租户过渡期商家（图片落库用；多商户时勿依赖）
      *
      * @return 商家
      */

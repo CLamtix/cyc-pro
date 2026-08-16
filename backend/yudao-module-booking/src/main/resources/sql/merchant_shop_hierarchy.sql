@@ -305,7 +305,7 @@ SET @ddl := (
 );
 PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
--- 保留 uk_tenant_user 至 P4，避免旧代码 insert 冲突；P4 再 drop
+-- P4 已在文件末尾 DROP uk_tenant_user；新库直接用 uk_merchant_user
 
 -- ---- rb_member_level ----
 SET @ddl := (
@@ -416,3 +416,34 @@ UPDATE `rb_cs_session` cs
 INNER JOIN `rb_shop` s ON s.`tenant_id` = cs.`tenant_id` AND s.`deleted` = b'0'
 SET cs.`merchant_id` = s.`merchant_id`, cs.`shop_id` = s.`id`
 WHERE cs.`shop_id` IS NULL AND cs.`deleted` = b'0';
+
+-- ---- P4: 会员/积分唯一键切到 merchant（去掉租户级 UK）----
+SET @ddl := (
+  SELECT IF(
+    (SELECT COUNT(*) FROM information_schema.STATISTICS
+      WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'rb_member' AND INDEX_NAME = 'uk_tenant_user') > 0,
+    'ALTER TABLE `rb_member` DROP INDEX `uk_tenant_user`',
+    'SELECT 1'
+  )
+);
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @ddl := (
+  SELECT IF(
+    (SELECT COUNT(*) FROM information_schema.STATISTICS
+      WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'rb_point_account' AND INDEX_NAME = 'uk_tenant_user') > 0,
+    'ALTER TABLE `rb_point_account` DROP INDEX `uk_tenant_user`',
+    'SELECT 1'
+  )
+);
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @ddl := (
+  SELECT IF(
+    (SELECT COUNT(*) FROM information_schema.STATISTICS
+      WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'rb_member_level' AND INDEX_NAME = 'uk_tenant_level') > 0,
+    'ALTER TABLE `rb_member_level` DROP INDEX `uk_tenant_level`',
+    'SELECT 1'
+  )
+);
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;

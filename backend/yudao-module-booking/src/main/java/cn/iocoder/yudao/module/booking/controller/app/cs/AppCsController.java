@@ -46,7 +46,8 @@ public class AppCsController {
             @Valid @RequestBody AppCsSessionCreateReqVO reqVO,
             @RequestHeader(value = "X-Tenant-Code", required = false) String tenantCodeHeader) {
         return success(csSessionService.createOrGet(
-                StrUtil.blankToDefault(reqVO.getTenantCode(), tenantCodeHeader)));
+                StrUtil.blankToDefault(reqVO.getShopCode(),
+                        StrUtil.blankToDefault(reqVO.getTenantCode(), tenantCodeHeader))));
     }
 
     @GetMapping("/messages/page")

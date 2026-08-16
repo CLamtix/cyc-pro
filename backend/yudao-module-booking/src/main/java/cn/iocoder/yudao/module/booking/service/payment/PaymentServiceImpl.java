@@ -129,6 +129,8 @@ public class PaymentServiceImpl implements PaymentService {
             payment = new PaymentDO();
             payment.setOrderId(order.getId());
             payment.setOrderNo(order.getOrderNo());
+            payment.setMerchantId(order.getMerchantId());
+            payment.setShopId(order.getShopId());
             payment.setPayNo("P" + order.getOrderNo());
             payment.setChannel(PaymentChannelEnum.WECHAT.getChannel());
             payment.setAmountFen(order.getPayAmountFen());
@@ -140,7 +142,9 @@ public class PaymentServiceImpl implements PaymentService {
             throw exception(ORDER_TIMEOUT_CLOSED);
         }
         String openid = resolveOpenid(userId);
-        MerchantDO merchant = merchantService.getByTenantId(order.getTenantId());
+        MerchantDO merchant = order.getMerchantId() != null
+                ? merchantService.getRequired(order.getMerchantId())
+                : merchantService.getByTenantId(order.getTenantId());
         String mchId = merchant != null && StrUtil.isNotBlank(merchant.getWxMchId())
                 ? merchant.getWxMchId() : wxPayProperties.getMchId();
         WxPayJsapiPrepayReq req = new WxPayJsapiPrepayReq();
@@ -204,6 +208,8 @@ public class PaymentServiceImpl implements PaymentService {
             payment = new PaymentDO();
             payment.setOrderId(order.getId());
             payment.setOrderNo(order.getOrderNo());
+            payment.setMerchantId(order.getMerchantId());
+            payment.setShopId(order.getShopId());
             payment.setPayNo("P" + order.getOrderNo());
             payment.setChannel(PaymentChannelEnum.WECHAT.getChannel());
             payment.setAmountFen(order.getPayAmountFen());

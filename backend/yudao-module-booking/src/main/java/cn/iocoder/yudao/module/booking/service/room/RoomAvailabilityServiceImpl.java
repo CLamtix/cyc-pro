@@ -14,8 +14,9 @@ import cn.iocoder.yudao.module.booking.dal.mysql.room.RoomMapper;
 import cn.iocoder.yudao.module.booking.enums.RoomSlotStatusEnum;
 import cn.iocoder.yudao.module.booking.enums.RoomStatusEnum;
 import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
+import cn.iocoder.yudao.module.booking.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
-import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
+import cn.iocoder.yudao.module.booking.service.shop.ShopService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -32,6 +33,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.ROOM_NOT_EXISTS;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.ROOM_NOT_ON_SALE;
+import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.SHOP_NOT_EXISTS;
 
 /**
  * 房间可约查询：按价格规则切 slot，对照 rb_room_busy 标记 OPEN/SOLD
@@ -52,18 +54,22 @@ public class RoomAvailabilityServiceImpl implements RoomAvailabilityService {
     @Resource
     private RoomPriceService roomPriceService;
     @Resource
-    private BookingTenantService bookingTenantService;
-    @Resource
     private MerchantService merchantService;
+    @Resource
+    private ShopService shopService;
     @Resource
     private RoomLockService roomLockService;
 
     @Override
     public AppRoomAvailabilityRespVO getAvailability(Long roomId, LocalDate date) {
-        // 1. 校验房间上架且租户开业
+        // 1. 校验房间上架且所属店铺可对外
         RoomDO room = getOnShelfRoom(roomId);
-        MerchantDO merchant = merchantService.getRequiredByTenantId(room.getTenantId());
-        bookingTenantService.validateOpen(merchant);
+        if (room.getShopId() == null) {
+            throw exception(SHOP_NOT_EXISTS);
+        }
+        ShopDO shop = TenantUtils.executeIgnore(() -> shopService.getRequired(room.getShopId()));
+        shopService.validateShopAvailable(shop);
+        MerchantDO merchant = merchantService.getRequired(shop.getMerchantId());
         LocalDate queryDate = date != null ? date : LocalDate.now();
         return TenantUtils.execute(room.getTenantId(), () -> buildAvailability(room, merchant, queryDate));
     }

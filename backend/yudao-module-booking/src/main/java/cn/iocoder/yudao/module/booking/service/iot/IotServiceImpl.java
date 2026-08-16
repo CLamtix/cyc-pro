@@ -25,6 +25,7 @@ import cn.iocoder.yudao.module.booking.dal.dataobject.iot.IotDeviceDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.iot.RoomDeviceDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomDO;
+import cn.iocoder.yudao.module.booking.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.module.booking.dal.mysql.iot.IotCommandMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.iot.IotDeviceMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.iot.RoomDeviceMapper;
@@ -39,6 +40,8 @@ import cn.iocoder.yudao.module.booking.enums.IotOnlineStatusEnum;
 import cn.iocoder.yudao.module.booking.enums.OrderPowerStatusEnum;
 import cn.iocoder.yudao.module.booking.framework.config.BookingIotProperties;
 import cn.iocoder.yudao.module.booking.framework.iot.IotCommandExecutor;
+import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
+import cn.iocoder.yudao.module.booking.service.shop.ShopService;
 import cn.iocoder.yudao.module.booking.util.BookingDateTimes;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -64,6 +67,7 @@ import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.IOT_DEVIC
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.IOT_DEVICE_OFFLINE;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.IOT_ROOM_NO_DEVICE;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.ROOM_NOT_EXISTS;
+import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.SHOP_NOT_EXISTS;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.SIGNATURE_INVALID;
 
 /**
@@ -88,6 +92,10 @@ public class IotServiceImpl implements IotService {
     private IotCommandExecutor iotCommandExecutor;
     @Resource
     private BookingIotProperties iotProperties;
+    @Resource
+    private ShopService shopService;
+    @Resource
+    private MerchantService merchantService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -101,8 +109,12 @@ public class IotServiceImpl implements IotService {
             }
             throw invalidParamException("设备序列号已存在");
         }
-        // 2. 写入设备，默认在线便于 mock 开闸
+        // 2. 归属店铺：显式 shopId 或当前租户首商户首店
+        ShopDO shop = resolveDeviceShop(reqVO.getShopId());
+        // 3. 写入设备，默认在线便于 mock 开闸
         IotDeviceDO device = new IotDeviceDO();
+        device.setMerchantId(shop.getMerchantId());
+        device.setShopId(shop.getId());
         device.setDeviceSn(reqVO.getDeviceSn().trim());
         device.setDeviceName(reqVO.getDeviceName());
         device.setGatewayType(StrUtil.blankToDefault(reqVO.getGatewayType(), IotGatewayTypeEnum.HTTP.getType()));
@@ -419,6 +431,29 @@ public class IotServiceImpl implements IotService {
             }
         }
         throw invalidParamException("不支持的指令");
+    }
+
+    /**
+     * 解析设备归属店：显式 shopId 或当前租户首商户首店
+     *
+     * @param shopId 店铺编号，可空
+     * @return 店铺
+     */
+    private ShopDO resolveDeviceShop(Long shopId) {
+        Long tenantId = TenantContextHolder.getRequiredTenantId();
+        if (shopId != null) {
+            ShopDO shop = shopService.getRequired(shopId);
+            if (!Objects.equals(shop.getTenantId(), tenantId)) {
+                throw exception(SHOP_NOT_EXISTS);
+            }
+            return shop;
+        }
+        var merchant = merchantService.getRequiredByTenantId(tenantId);
+        ShopDO shop = shopService.getFirstByMerchantId(merchant.getId());
+        if (shop == null) {
+            throw exception(SHOP_NOT_EXISTS);
+        }
+        return shop;
     }
 
     /**

@@ -58,7 +58,7 @@
       <el-table-column label="小程序路径" align="center" min-width="220">
         <template #default="scope">
           <span v-if="scope.row.miniProgramPath || scope.row.tenantCode">
-            {{ scope.row.miniProgramPath || `pages/tenant/home?code=${scope.row.tenantCode}` }}
+            {{ scope.row.miniProgramPath || `pages/shop/home?code=${scope.row.tenantCode}` }}
           </span>
           <span v-else>-</span>
           <el-button
@@ -260,7 +260,7 @@ const resetQuery = () => {
 
 /** 复制小程序主页路径 */
 const copyPath = async (row: OpsTenantVO) => {
-  const path = row.miniProgramPath || (row.tenantCode ? `pages/tenant/home?code=${row.tenantCode}` : '')
+  const path = row.miniProgramPath || (row.tenantCode ? `pages/shop/home?code=${row.tenantCode}` : '')
   if (!path) return
   await copy(path)
   message.success('已复制小程序路径')

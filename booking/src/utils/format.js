@@ -45,12 +45,12 @@ export function errorMessage(err, fallback = '请求失败') {
 }
 
 /**
- * 从页面 query / 扫码 scene 解析 tenantCode
+ * 从页面 query / 扫码 scene 解析入口 code（shop / merchant）
  *
  * @param {Record<string, string>} [query]
  * @returns {string}
  */
-export function parseTenantCode(query) {
+export function parseEntryCode(query) {
   if (!query) return ''
   if (query.code) return String(query.code)
   if (query.scene) {
@@ -64,4 +64,13 @@ export function parseTenantCode(query) {
     return m ? m[1] : scene
   }
   return ''
+}
+
+/**
+ * @deprecated 请用 parseEntryCode
+ * @param {Record<string, string>} [query]
+ * @returns {string}
+ */
+export function parseTenantCode(query) {
+  return parseEntryCode(query)
 }

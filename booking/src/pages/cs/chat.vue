@@ -60,7 +60,7 @@
  * 客服会话：创建会话后 HTTP 轮询拉消息，可发文本
  */
 import { createCsMessage, createCsSession, getCsMessagePage } from '@/api/cs'
-import { useTenantStore } from '@/store/tenant'
+import { useShopStore } from '@/store/shop'
 import { ensureLogin } from '@/utils/auth'
 import { errorMessage, formatDateTime } from '@/utils/format'
 
@@ -91,8 +91,8 @@ export default {
     }
     const ok = await ensureLogin()
     if (!ok) return
-    if (!useTenantStore().tenantCode) {
-      this.initError = '请先进入企业主页'
+    if (!useShopStore().shopCode) {
+      this.initError = '请先进入店铺主页'
       return
     }
     await this.initSession()
@@ -121,16 +121,14 @@ export default {
       this.loading = true
       this.initError = ''
       try {
-        // 1. 创建/获取会话
         const session = await createCsSession({
-          tenantCode: useTenantStore().tenantCode,
+          shopCode: useShopStore().shopCode,
         })
         this.sessionId = session?.id
         if (!this.sessionId) {
           this.initError = '无法创建客服会话'
           return
         }
-        // 2. 拉消息并开始轮询
         await this.pullMessages()
         this.startPoll()
       } catch (err) {
@@ -146,11 +144,10 @@ export default {
       if (!this.sessionId) return
       const data = await getCsMessagePage({
         sessionId: this.sessionId,
-        tenantCode: useTenantStore().tenantCode,
+        shopCode: useShopStore().shopCode,
         pageNo: 1,
         pageSize: PAGE_SIZE,
       })
-      // 后端按 id 倒序，聊天区改为时间正序
       const list = (data?.list || []).slice().reverse()
       const prevLen = this.messages.length
       this.messages = list
@@ -181,17 +178,15 @@ export default {
     async onSend() {
       const content = (this.draft || '').trim()
       if (!content || this.sending || !this.sessionId) return
-      // 1. 发消息
       this.sending = true
       try {
         await createCsMessage({
           sessionId: this.sessionId,
           content,
           msgType: 'TEXT',
-          tenantCode: useTenantStore().tenantCode,
+          shopCode: useShopStore().shopCode,
         })
         this.draft = ''
-        // 2. 立刻拉一轮
         await this.pullMessages()
       } catch (err) {
         uni.showToast({ title: errorMessage(err, '发送失败'), icon: 'none' })

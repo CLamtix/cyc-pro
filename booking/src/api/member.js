@@ -1,13 +1,13 @@
 /**
- * 当前企业会员
+ * 当前商户会员
  */
 import { get } from '@/utils/request'
 
 /**
- * 当前企业会员档案
+ * 当前店铺所属商户的会员档案
  *
- * @param {string} [tenantCode] 企业 code，缺省走 X-Tenant-Code
+ * @param {string} [shopCode] 店铺 code，缺省走 Header
  */
-export function getMemberMe(tenantCode) {
-  return get('/app-api/booking/members/me', tenantCode ? { tenantCode } : {})
+export function getMemberMe(shopCode) {
+  return get('/app-api/booking/members/me', shopCode ? { shopCode } : {})
 }

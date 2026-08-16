@@ -28,6 +28,8 @@ export default {
     token: 'BOOKING_TOKEN',
     refreshToken: 'BOOKING_REFRESH_TOKEN',
     user: 'BOOKING_USER',
+    shopCode: 'BOOKING_SHOP_CODE',
+    /** @deprecated 兼容旧本地缓存，读写由 shop store 同步 */
     tenantCode: 'BOOKING_TENANT_CODE',
   },
   /** 请求超时 ms */

@@ -33,10 +33,10 @@ function getCurrentPageUrl() {
 }
 
 /**
- * Token 过期：清会话、跳转登录，保留 tenantCode
+ * Token 过期：清会话、跳转登录，保留 shopCode
  */
 function handleUnauthorized() {
-  // 1. 只清登录态，不删 tenantCode
+  // 1. 只清登录态，不删 shopCode
   removeStorage(config.storageKeys.token)
   removeStorage(config.storageKeys.user)
   if (config.storageKeys.refreshToken) {
@@ -108,9 +108,11 @@ export function request(options = {}) {
   if (auth && token) {
     headers.Authorization = `Bearer ${token}`
   }
-  const tenantCode = getStorage(config.storageKeys.tenantCode)
-  if (tenantCode) {
-    headers['X-Tenant-Code'] = tenantCode
+  const shopCode =
+    getStorage(config.storageKeys.shopCode) || getStorage(config.storageKeys.tenantCode)
+  if (shopCode) {
+    // 后端仍读 X-Tenant-Code 作为入口码（shopCode）
+    headers['X-Tenant-Code'] = shopCode
   }
   if (method === 'POST' && idempotent && !headers['Idempotency-Key']) {
     headers['Idempotency-Key'] = newIdempotencyKey()
@@ -127,7 +129,7 @@ export function request(options = {}) {
         const status = res.statusCode
         const body = res.data || {}
 
-        // 2. Token 过期跳转登录，保留 tenantCode
+        // 2. Token 过期跳转登录，保留 shopCode
         if (isUnauthorized(status, body)) {
           handleUnauthorized()
           reject(body)

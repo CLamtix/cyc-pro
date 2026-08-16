@@ -2,17 +2,18 @@
 
 ## 1. 产品形态
 
-单一小程序承载 **多企业**：
+单一小程序承载 **多商户多店**：
 
-- 平台入口页：附近企业 / 搜索 / 扫码进入
-- **企业主页**：`pages/tenant/home?code={tenantCode}`（开业后生成的「企业小程序主页」，本质是子页面 + 后端数据）
-- 用户通过分享卡片、门店二维码、公众号菜单跳转到该 path
+- 平台入口页：输入 / 扫码入口码
+- **店铺主页**：`pages/shop/home?code={shopCode}`（主入口）
+- **商户选店**：`pages/merchant/shops?code={merchantCode}`
+- 兼容旧路径：`pages/tenant/home?code=` → 重定向店铺主页
 
 ```
 扫码/分享
    │
-   ▼
-pages/tenant/home?code=xxx  ──GET /tenant/home──► 渲染品牌、公告、房间
+   ├─ shopCode ──► pages/shop/home ──GET /booking/shop/home──► 渲染品牌、公告、房间
+   └─ merchantCode ► pages/merchant/shops ──GET /booking/merchant/shops──► 选店
    │
    ├─► pages/room/detail?id=
    ├─► pages/order/create
@@ -24,50 +25,38 @@ pages/tenant/home?code=xxx  ──GET /tenant/home──► 渲染品牌、公�
 ## 2. 页面结构
 
 ```
-miniapp/
+booking/src/
 ├── pages/
-│   ├── index/              # 平台首页（可选）
+│   ├── index/              # 平台首页（入口码解析）
+│   ├── shop/
+│   │   └── home            # 店铺主页 ★
+│   ├── merchant/
+│   │   └── shops           # 商户选店
 │   ├── tenant/
-│   │   └── home            # 企业主页 ★
+│   │   └── home            # 兼容旧路径（redirect）
 │   ├── room/
-│   │   ├── list            # 可并入 home
-│   │   └── detail          # 房间详情 + 选时段
+│   │   └── detail
 │   ├── order/
-│   │   ├── create          # 确认订单
-│   │   ├── pay             # 拉起支付
-│   │   ├── list            # 我的订单
-│   │   └── detail          # 订单详情 / 开闸 / 客服
 │   ├── member/
-│   │   └── index           # 会员与积分
 │   ├── cs/
-│   │   └── chat            # 客服会话
 │   └── user/
-│       └── index           # 个人中心
-├── package-merchant/       # 可选：员工核销端分包
-└── utils/request.js        # 统一请求封装
+└── store/shop.js           # current shopCode
 ```
 
-`app.json` 中为企业主页配置分享与扫码合法 path。
-
-## 3. 企业主页（核心）
+## 3. 店铺主页（核心）
 
 ### 3.1 进入参数
 
 | 参数 | 来源 | 说明 |
 |------|------|------|
-| code | query | `tenantCode`，必填 |
+| code | query | `shopCode`（兼容旧企业码） |
 | scene | 扫码 | 短链 scene 解析出 code |
 
 ### 3.2 数据依赖
 
-页面 `onLoad` → `onShow`：
-
-1. 写入全局 `currentTenantCode`
-2. `GET /api/v1/tenant/home?code=`
-3. 按 `tenant.status` 分支 UI：
-   - `OPEN`：正常展示
-   - `CLOSED`：歇业公告，禁用下单
-   - 其他 / 错误码 `20002`：未开业占位页
+1. 写入全局 `shopCode`
+2. `GET /app-api/booking/shop/home?code=`
+3. 按 `shop.status` 分支：OPEN / CLOSED / 未开业(20002) / 租户停用(20009)
 
 ### 3.3 展示区块（建议）
 
@@ -79,16 +68,16 @@ miniapp/
 | 房间列表 | rooms[] |
 | 底部 | 客服入口（csEnabled）、联系电话 |
 
-**不做**本地写死企业文案；换企业只换 `code`。
+**不做**本地写死店铺文案；换店只换 `code`。
 
 ### 3.4 分享
 
 ```js
 onShareAppMessage() {
   return {
-    title: this.tenant.name,
-    path: `pages/tenant/home?code=${this.tenant.code}`,
-    imageUrl: this.tenant.logoUrl
+    title: this.shop.name,
+    path: `pages/shop/home?code=${this.shop.code}`,
+    imageUrl: this.shop.logoUrl
   }
 }
 ```

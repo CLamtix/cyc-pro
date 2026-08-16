@@ -7,7 +7,7 @@ import { newIdempotencyKey } from '@/utils/id'
 /**
  * 创建订单
  *
- * @param {{ tenantCode: string, roomId: number, startAt: string, endAt: string, pointDeduct?: number, contactMobile?: string, remark?: string }} data
+ * @param {{ shopCode: string, roomId: number, startAt: string, endAt: string, pointDeduct?: number, contactMobile?: string, remark?: string }} data
  */
 export function createOrder(data) {
   return post('/app-api/booking/orders/create', data, {
@@ -18,7 +18,7 @@ export function createOrder(data) {
 /**
  * 我的订单分页
  *
- * @param {{ pageNo?: number, pageSize?: number, tenantCode?: string, status?: string }} params
+ * @param {{ pageNo?: number, pageSize?: number, shopCode?: string, status?: string }} params
  */
 export function getOrderPage(params) {
   return get('/app-api/booking/orders/page', params)

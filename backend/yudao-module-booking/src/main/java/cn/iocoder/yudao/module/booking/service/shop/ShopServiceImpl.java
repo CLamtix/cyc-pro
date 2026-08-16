@@ -52,7 +52,7 @@ import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.*;
 @Slf4j
 public class ShopServiceImpl implements ShopService {
 
-    private static final String MINI_PROGRAM_PATH_PREFIX = "pages/tenant/home?code=";
+    private static final String MINI_PROGRAM_PATH_PREFIX = "pages/shop/home?code=";
 
     @Resource
     private ShopMapper shopMapper;

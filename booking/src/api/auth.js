@@ -6,7 +6,7 @@ import { get, post } from '@/utils/request'
 /**
  * 微信小程序登录
  *
- * @param {{ code: string, tenantCode?: string, state?: string }} data
+ * @param {{ code: string, shopCode?: string, tenantCode?: string, state?: string }} data
  */
 export function wxLogin(data) {
   return post('/app-api/booking/auth/wx-login', data, { auth: false })

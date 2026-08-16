@@ -5,17 +5,17 @@
     <view class="page__hero">
       <image class="page__logo" src="/static/logo.png" mode="aspectFit" />
       <text class="page__title">房间预约</text>
-      <text class="page__desc">扫码或输入企业 code 进入主页</text>
+      <text class="page__desc">扫码或输入店铺 / 商户 code 进入</text>
     </view>
 
     <view class="page__section">
       <input
         class="page__input"
         :value="code"
-        placeholder="输入企业 code"
+        placeholder="输入店铺或商户 code"
         @input="onCodeInput"
       />
-      <bk-button text="进入企业主页" block @click="goTenantHome" />
+      <bk-button text="进入" block @click="goEntry" />
       <bk-button class="page__user" type="default" text="个人中心" block @click="goUser" />
     </view>
   </view>
@@ -23,38 +23,61 @@
 
 <script>
 /**
- * 平台入口：?code= 直接进企业主页；也可手动输入 code
+ * 平台入口：?code= 解析为店铺主页或商户选店
  */
-import { useTenantStore } from '@/store/tenant'
-import { parseTenantCode } from '@/utils/format'
+import { resolveEntry } from '@/api/shop'
+import { useShopStore } from '@/store/shop'
+import { errorMessage, parseEntryCode } from '@/utils/format'
 
 export default {
   data() {
     return {
       code: '',
+      resolving: false,
     }
   },
   onLoad(query) {
-    const parsed = parseTenantCode(query)
-    const stored = useTenantStore().tenantCode
+    const parsed = parseEntryCode(query)
+    const stored = useShopStore().shopCode
     this.code = parsed || stored || ''
     if (parsed) {
-      useTenantStore().setTenantCode(parsed)
-      uni.redirectTo({ url: `/pages/tenant/home?code=${parsed}` })
+      this.enterByCode(parsed, true)
     }
   },
   methods: {
     onCodeInput(e) {
       this.code = (e.detail?.value || '').trim()
     },
-    goTenantHome() {
-      const code = this.code || useTenantStore().tenantCode
+    goEntry() {
+      const code = this.code || useShopStore().shopCode
       if (!code) {
-        uni.showToast({ title: '请输入企业 code', icon: 'none' })
+        uni.showToast({ title: '请输入 code', icon: 'none' })
         return
       }
-      useTenantStore().setTenantCode(code)
-      uni.navigateTo({ url: `/pages/tenant/home?code=${code}` })
+      this.enterByCode(code, false)
+    },
+    /**
+     * @param {string} code
+     * @param {boolean} replace 是否 redirect
+     */
+    async enterByCode(code, replace) {
+      if (this.resolving) return
+      this.resolving = true
+      try {
+        const data = await resolveEntry(code)
+        const nav = replace ? uni.redirectTo : uni.navigateTo
+        if (data?.type === 'MERCHANT' && data.merchantCode) {
+          nav({ url: `/pages/merchant/shops?code=${data.merchantCode}` })
+          return
+        }
+        const shopCode = data?.shopCode || code
+        useShopStore().setShopCode(shopCode)
+        nav({ url: `/pages/shop/home?code=${shopCode}` })
+      } catch (err) {
+        uni.showToast({ title: errorMessage(err, '入口无效'), icon: 'none' })
+      } finally {
+        this.resolving = false
+      }
     },
     goUser() {
       uni.navigateTo({ url: '/pages/user/index' })

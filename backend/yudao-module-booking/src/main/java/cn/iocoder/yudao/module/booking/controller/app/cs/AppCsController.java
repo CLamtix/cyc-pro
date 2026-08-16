@@ -56,7 +56,8 @@ public class AppCsController {
             @Valid AppCsMessagePageReqVO reqVO,
             @RequestHeader(value = "X-Tenant-Code", required = false) String tenantCodeHeader) {
         return success(csMessageService.getAppPage(
-                StrUtil.blankToDefault(reqVO.getTenantCode(), tenantCodeHeader), reqVO));
+                StrUtil.blankToDefault(reqVO.getShopCode(),
+                        StrUtil.blankToDefault(reqVO.getTenantCode(), tenantCodeHeader)), reqVO));
     }
 
     @PostMapping("/messages/create")
@@ -65,7 +66,8 @@ public class AppCsController {
             @Valid @RequestBody AppCsMessageCreateReqVO reqVO,
             @RequestHeader(value = "X-Tenant-Code", required = false) String tenantCodeHeader) {
         return success(csMessageService.createUserMessage(
-                StrUtil.blankToDefault(reqVO.getTenantCode(), tenantCodeHeader), reqVO));
+                StrUtil.blankToDefault(reqVO.getShopCode(),
+                        StrUtil.blankToDefault(reqVO.getTenantCode(), tenantCodeHeader)), reqVO));
     }
 
 }

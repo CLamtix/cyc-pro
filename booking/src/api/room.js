@@ -6,10 +6,10 @@ import { get } from '@/utils/request'
 /**
  * 上架房间列表
  *
- * @param {string} tenantCode 企业 code
+ * @param {string} shopCode 店铺 code
  */
-export function getRoomList(tenantCode) {
-  return get('/app-api/booking/rooms', { tenantCode }, { auth: false })
+export function getRoomList(shopCode) {
+  return get('/app-api/booking/rooms', { shopCode }, { auth: false })
 }
 
 /**

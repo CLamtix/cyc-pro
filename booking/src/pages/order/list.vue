@@ -44,7 +44,7 @@
  * 我的订单列表：分页拉取，点击进详情
  */
 import { getOrderPage } from '@/api/order'
-import { useTenantStore } from '@/store/tenant'
+import { useShopStore } from '@/store/shop'
 import { useUserStore } from '@/store/user'
 import { ensureLogin } from '@/utils/auth'
 import { errorMessage, fenToYuan, formatDateTime, formatHm } from '@/utils/format'
@@ -122,12 +122,12 @@ export default {
         this.loading = true
       }
       try {
-        // 1. 按当前企业筛选（可选）
-        const tenantCode = useTenantStore().tenantCode || undefined
+        // 1. 按当前店铺筛选（可选）
+        const shopCode = useShopStore().shopCode || undefined
         const data = await getOrderPage({
           pageNo: this.pageNo,
           pageSize: PAGE_SIZE,
-          tenantCode,
+          shopCode,
           status: this.statusFilter || undefined,
         })
         const list = data?.list || []

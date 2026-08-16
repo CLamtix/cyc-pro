@@ -1,10 +1,10 @@
 <template>
-  <!-- 微信登录：Token 过期回跳，保留 tenantCode -->
+  <!-- 微信登录：Token 过期回跳，保留 shopCode -->
   <view class="bk-page login">
     <bk-navbar title="登录" />
     <view class="login__card">
       <text class="login__title">微信授权登录</text>
-      <text class="login__desc">下单与支付前需要登录。当前企业不会因重新登录而丢失。</text>
+      <text class="login__desc">下单与支付前需要登录。当前店铺不会因重新登录而丢失。</text>
       <bk-button
         :text="loading ? '登录中' : '微信一键登录'"
         :disabled="loading"
@@ -21,7 +21,7 @@
  */
 import { silentWxLogin } from '@/utils/auth'
 import { errorMessage } from '@/utils/format'
-import { useTenantStore } from '@/store/tenant'
+import { useShopStore } from '@/store/shop'
 
 export default {
   data() {
@@ -41,7 +41,6 @@ export default {
       if (this.loading) return
       this.loading = true
       try {
-        // 1. 调起微信 login，请求带当前 tenantCode
         await silentWxLogin()
         this.afterLogin()
       } catch (err) {
@@ -51,7 +50,7 @@ export default {
       }
     },
     /**
-     * 回跳原页面，保留 tenantCode
+     * 回跳原页面，保留 shopCode
      */
     afterLogin() {
       const pages = getCurrentPages()
@@ -64,9 +63,9 @@ export default {
         uni.redirectTo({ url: redirect })
         return
       }
-      const code = useTenantStore().tenantCode
+      const code = useShopStore().shopCode
       if (code) {
-        uni.redirectTo({ url: `/pages/tenant/home?code=${code}` })
+        uni.redirectTo({ url: `/pages/shop/home?code=${code}` })
         return
       }
       uni.reLaunch({ url: '/pages/index/index' })

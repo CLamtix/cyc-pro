@@ -21,16 +21,18 @@
 
 ```
 平台 Platform
- └── 企业 Tenant（平台创建 → 配置 → 开业 OPEN）
-      ├── 企业主页（小程序 pages/tenant/home?code=xxx）
-      ├── 房间 Room（价格策略、图文、设备绑定）
-      ├── 时段库存 Slot / 预约日历
-      ├── 订单 Order → 支付 Payment → 电闸指令 DeviceCommand
-      ├── 会员 Member / 积分 Point
+ └── 租户 Tenant（1 → N 商户 Merchant → 1 → N 店铺 Shop）
+      ├── 店铺主页（小程序 pages/shop/home?code={shopCode}）
+      ├── 商户选店（pages/merchant/shops?code={merchantCode}）
+      ├── 房间 Room（挂靠 shop）
+      ├── 订单 Order → 支付 Payment（wx_mch_id 挂靠 merchant）
+      ├── 会员 Member / 积分 Point（挂靠 merchant）
       └── 客服会话 CsSession
 ```
 
-**开业（Open）**：企业状态变为 `OPEN`，生成/激活 `tenant_code`，小程序可通过该 code 进入企业主页；未开业则主页返回「未开业」态。
+**开业（Open）**：店铺 `booking_status=OPEN`，生成 `shop_code`；小程序通过店码进店，或通过商户码选店。旧 `pages/tenant/home?code=` 仍兼容映射到店铺主页。
+
+租户停用时，下属店铺对外不可用（错误码 20009）。
 
 ## 4. 总体架构
 

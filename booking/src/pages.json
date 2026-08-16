@@ -14,6 +14,22 @@
       }
     },
     {
+      "path": "pages/shop/home",
+      "style": {
+        "navigationBarTitleText": "店铺主页",
+        "navigationStyle": "custom",
+        "enableShareAppMessage": true,
+        "enableShareTimeline": true
+      }
+    },
+    {
+      "path": "pages/merchant/shops",
+      "style": {
+        "navigationBarTitleText": "选择门店",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/tenant/home",
       "style": {
         "navigationBarTitleText": "企业主页",

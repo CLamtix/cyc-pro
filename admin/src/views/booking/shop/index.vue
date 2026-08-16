@@ -85,7 +85,7 @@
       <el-table-column label="小程序路径" align="center" min-width="200">
         <template #default="scope">
           <span v-if="scope.row.miniProgramPath || scope.row.shopCode" class="break-all">
-            {{ scope.row.miniProgramPath || `pages/tenant/home?code=${scope.row.shopCode}` }}
+            {{ scope.row.miniProgramPath || `pages/shop/home?code=${scope.row.shopCode}` }}
           </span>
           <span v-else>-</span>
           <el-button
@@ -260,7 +260,7 @@ const formRules: FormRules = {
 const formTitle = computed(() => (formType.value === 'create' ? '新建店铺' : '店铺资料'))
 const miniProgramPath = computed(() => {
   if (formData.miniProgramPath) return formData.miniProgramPath
-  if (formData.shopCode) return `pages/tenant/home?code=${formData.shopCode}`
+  if (formData.shopCode) return `pages/shop/home?code=${formData.shopCode}`
   return ''
 })
 
@@ -324,7 +324,7 @@ const resetQuery = () => {
 }
 
 const copyPath = async (row: ShopApi.ShopVO) => {
-  const path = row.miniProgramPath || (row.shopCode ? `pages/tenant/home?code=${row.shopCode}` : '')
+  const path = row.miniProgramPath || (row.shopCode ? `pages/shop/home?code=${row.shopCode}` : '')
   if (!path) return
   await copy(path)
   message.success('已复制小程序路径')

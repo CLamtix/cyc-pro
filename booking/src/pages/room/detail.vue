@@ -96,7 +96,7 @@
  */
 import { getRoom, getRoomAvailability } from '@/api/room'
 import { useBookingStore } from '@/store/booking'
-import { useTenantStore } from '@/store/tenant'
+import { useShopStore } from '@/store/shop'
 import { errorMessage, fenToYuan, formatHm } from '@/utils/format'
 
 function pad(n) {
@@ -253,16 +253,16 @@ export default {
       const first = this.slots[this.selectedIndexes[0]]
       const last = this.slots[this.selectedIndexes[this.selectedIndexes.length - 1]]
       if (!first || !last) return
-      const tenantCode = useTenantStore().tenantCode
-      if (!tenantCode) {
-        uni.showToast({ title: '缺少企业 code', icon: 'none' })
+      const shopCode = useShopStore().shopCode
+      if (!shopCode) {
+        uni.showToast({ title: '缺少店铺 code', icon: 'none' })
         return
       }
       useBookingStore().setDraft({
         roomId: Number(this.roomId),
         roomName: this.room?.name || '',
         coverUrl: this.room?.coverUrl || '',
-        tenantCode,
+        shopCode,
         startAt: first.startAt,
         endAt: last.endAt,
         amountFen: this.selectedSumFen,

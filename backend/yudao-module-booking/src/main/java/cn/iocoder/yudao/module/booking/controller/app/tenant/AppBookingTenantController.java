@@ -19,11 +19,14 @@ import org.springframework.web.bind.annotation.RestController;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 /**
- * C 端 - 企业主页。
+ * C 端 - 企业主页（兼容旧路径，委托店铺主页）。
  * <p>
  * 类名避开 system 模块的 {@code AppTenantController}，防止 Spring Bean 名冲突。
+ *
+ * @deprecated 请改用 {@link cn.iocoder.yudao.module.booking.controller.app.shop.AppShopController}
  */
-@Tag(name = "用户 App - 企业主页")
+@Deprecated
+@Tag(name = "用户 App - 企业主页（兼容）")
 @RestController
 @RequestMapping("/booking/tenant")
 @Validated
@@ -35,8 +38,8 @@ public class AppBookingTenantController {
     @GetMapping("/home")
     @PermitAll
     @TenantIgnore
-    @Operation(summary = "企业主页聚合")
-    @Parameter(name = "code", description = "企业 tenantCode", required = true)
+    @Operation(summary = "企业主页聚合（兼容，请改用 /booking/shop/home）")
+    @Parameter(name = "code", description = "shopCode 或旧企业码", required = true)
     public CommonResult<AppTenantHomeRespVO> getHome(@RequestParam("code") @NotEmpty String code) {
         return success(bookingTenantService.getHome(code));
     }

@@ -7,12 +7,16 @@ import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantTena
 import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsMerchantUpdateProfileReqVO;
 import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsTenantPageReqVO;
 import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsTenantRespVO;
+import cn.iocoder.yudao.module.booking.controller.app.entry.vo.AppEntryResolveRespVO;
+import cn.iocoder.yudao.module.booking.controller.app.merchant.vo.AppMerchantShopsRespVO;
+import cn.iocoder.yudao.module.booking.controller.app.shop.vo.AppShopHomeRespVO;
 import cn.iocoder.yudao.module.booking.controller.app.tenant.vo.AppTenantHomeRespVO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.shop.ShopDO;
 
 /**
- * 预约业务租户/商家服务：资料维护、开业/歇业、企业主页
+ * 预约业务租户/商家服务：资料维护、开业/歇业、C 端入口
+ * <p>P7：主入口为 shop / merchant；旧 tenant 路径仅兼容。
  */
 public interface BookingTenantService {
 
@@ -43,12 +47,38 @@ public interface BookingTenantService {
     void close();
 
     /**
-     * C 端企业主页聚合
+     * C 端店铺主页聚合（主路径）
      *
-     * @param tenantCode 企业 code
+     * @param entryCode shopCode 或兼容旧企业码
      * @return 主页数据
      */
+    AppShopHomeRespVO getShopHome(String entryCode);
+
+    /**
+     * C 端企业主页聚合（兼容旧路径，委托 {@link #getShopHome}）
+     *
+     * @param tenantCode 企业 code / shopCode
+     * @return 主页数据（字段仍为 tenant）
+     * @deprecated 请改用 {@link #getShopHome(String)}
+     */
+    @Deprecated
     AppTenantHomeRespVO getHome(String tenantCode);
+
+    /**
+     * 商户码选店列表
+     *
+     * @param merchantCode 商户入口码
+     * @return 商户信息与店铺列表
+     */
+    AppMerchantShopsRespVO getMerchantShops(String merchantCode);
+
+    /**
+     * 解析入口码：SHOP / MERCHANT
+     *
+     * @param code shopCode、merchantCode 或旧企业码
+     * @return 解析结果
+     */
+    AppEntryResolveRespVO resolveEntry(String code);
 
     /**
      * 按 code 查询商家（忽略租户隔离）

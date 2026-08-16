@@ -40,54 +40,46 @@
 
 ---
 
-## 2. 企业主页 / 租户 `tenant`
+## 2. 店铺主页 / 入口 `shop` · `merchant` · `entry`
 
 | 方法 | 路径 | 角色 | 说明 |
 |------|------|------|------|
-| GET | `/api/v1/tenant/home` | 公开 | 企业主页聚合 |
-| GET | `/api/v1/merchant/tenant/get` | M | 本企业资料 |
-| POST | `/api/v1/merchant/tenant/update-profile` | M | 更新资料/主页配置 |
-| POST | `/api/v1/merchant/tenant/open` | M(OWNER) | 开业 |
-| POST | `/api/v1/merchant/tenant/close` | M(OWNER) | 歇业 |
+| GET | `/app-api/booking/entry/resolve` | 公开 | 解析入口码 SHOP / MERCHANT |
+| GET | `/app-api/booking/shop/home` | 公开 | 店铺主页聚合 |
+| GET | `/app-api/booking/merchant/shops` | 公开 | 商户下店铺列表（选店） |
+| GET | `/app-api/booking/tenant/home` | 公开 | **兼容**旧企业主页（委托店铺） |
+
+> 管理端开业请用 `/booking/merchant/shops/open`；旧 `/booking/merchant/tenant/open` 已 Deprecated。
+
+### GET `/app-api/booking/shop/home?code={shopCode}`
+
+响应 data：`{ shop, home, rooms }`（字段语义同原 tenant 主页，主体改为 shop）。
+
+未开业：`code=20002`；歇业可返回 `shop.status=CLOSED`；租户停用：`code=20009`。
+
+### GET `/app-api/booking/merchant/shops?code={merchantCode}`
+
+响应 data：`{ merchantCode, name, logoUrl, shops:[{ shopCode, name, status, ... }] }`。
+
+小程序路径示例：`pages/shop/home?code=s1a2b3c4` / `pages/merchant/shops?code=m1a2b3c4`。
+
+---
+
+## 2b. 企业主页 / 租户 `tenant`（兼容，勿作新开发入口）
+
+| 方法 | 路径 | 角色 | 说明 |
+|------|------|------|------|
+| GET | `/api/v1/tenant/home` | 公开 | 兼容旧企业主页聚合 |
+| GET | `/api/v1/merchant/tenant/get` | M | 本企业资料（Deprecated） |
+| POST | `/api/v1/merchant/tenant/update-profile` | M | 更新资料（Deprecated） |
+| POST | `/api/v1/merchant/tenant/open` | M | 开业（Deprecated，委托默认店） |
+| POST | `/api/v1/merchant/tenant/close` | M | 歇业（Deprecated） |
 
 > 租户创建、账号分配：复用芋道 system 模块「租户管理」，booking **不提供** 入驻申请/审核 API。
 
 ### GET `/api/v1/tenant/home?code={tenantCode}`
 
-响应 data：
-
-```json
-{
-  "tenant": {
-    "code": "abc123",
-    "name": "星火自习室",
-    "logoUrl": "https://...",
-    "status": "OPEN",
-    "address": "xx路xx号",
-    "latitude": 31.2,
-    "longitude": 121.5
-  },
-  "home": {
-    "banners": ["https://..."],
-    "notice": "今日营业 09:00-22:00",
-    "themeColor": "#1F6FEB",
-    "businessHours": "09:00-22:00",
-    "csEnabled": true
-  },
-  "rooms": [
-    {
-      "id": "10",
-      "name": "阳光房 A",
-      "coverUrl": "https://...",
-      "capacity": 4,
-      "startingPriceFen": 3000,
-      "tags": ["空调", "白板"]
-    }
-  ]
-}
-```
-
-未开业：`code=20002`，或 `status!=OPEN` 且 `rooms=[]`（产品二选一，推荐明确错误码）。
+响应 data 仍为 `{ tenant, home, rooms }`（兼容字段名）。新客户端请用 `/booking/shop/home`。
 
 ### POST `/api/v1/merchant/tenant/open`
 
@@ -96,7 +88,7 @@
 ```json
 {
   "tenantCode": "abc123",
-  "miniProgramPath": "pages/tenant/home?code=abc123",
+  "miniProgramPath": "pages/shop/home?code=abc123",
   "openedAt": "2026-07-24T10:00:00+08:00"
 }
 ```

@@ -1,5 +1,5 @@
 /**
- * 登录用户：token / 资料。logout 不清理 tenantCode
+ * 登录用户：token / 资料。logout 不清理 shopCode
  */
 import { defineStore } from 'pinia'
 import config from '@/config'
@@ -56,7 +56,7 @@ export const useUserStore = defineStore('user', {
       this.setProfile(profile)
     },
     /**
-     * 退出登录（保留当前企业 code）
+     * 退出登录（保留当前店铺 code）
      */
     logout() {
       this.setToken('')

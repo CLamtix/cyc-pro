@@ -73,7 +73,7 @@ import { createOrder } from '@/api/order'
 import { getPointAccount } from '@/api/point'
 import { getRoom } from '@/api/room'
 import { useBookingStore } from '@/store/booking'
-import { useTenantStore } from '@/store/tenant'
+import { useShopStore } from '@/store/shop'
 import { useUserStore } from '@/store/user'
 import { ensureLogin } from '@/utils/auth'
 import { errorMessage, fenToYuan, formatHm } from '@/utils/format'
@@ -173,7 +173,7 @@ export default {
         return
       }
       try {
-        const data = await getPointAccount(useTenantStore().tenantCode)
+        const data = await getPointAccount(useShopStore().shopCode)
         this.pointBalance = data?.balance || 0
         this.fenPerPoint = data?.fenPerPoint || 1
         this.maxDeductBp = data?.maxDeductBp || 10000
@@ -196,15 +196,15 @@ export default {
       if (this.submitting) return
       const ok = await ensureLogin()
       if (!ok) return
-      const tenantCode = useTenantStore().tenantCode
-      if (!tenantCode) {
-        uni.showToast({ title: '缺少企业 code', icon: 'none' })
+      const shopCode = useShopStore().shopCode
+      if (!shopCode) {
+        uni.showToast({ title: '缺少店铺 code', icon: 'none' })
         return
       }
       this.submitting = true
       try {
         const data = await createOrder({
-          tenantCode,
+          shopCode,
           roomId: Number(this.roomId),
           startAt: this.startAt,
           endAt: this.endAt,

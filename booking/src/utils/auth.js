@@ -1,8 +1,8 @@
 /**
- * C 端登录：静默微信登录、跳转登录页（不清理 tenantCode）
+ * C 端登录：静默微信登录、跳转登录页（不清理 shopCode）
  */
 import { wxLogin } from '@/api/auth'
-import { useTenantStore } from '@/store/tenant'
+import { useShopStore } from '@/store/shop'
 import { useUserStore } from '@/store/user'
 
 const LOGIN_ROUTE = 'pages/auth/login'
@@ -55,7 +55,7 @@ export function goLogin(redirect) {
 }
 
 /**
- * 微信静默登录（带当前 tenantCode）
+ * 微信静默登录（带当前 shopCode）
  *
  * @returns {Promise<object>}
  */
@@ -69,8 +69,8 @@ export function silentWxLogin() {
           return
         }
         try {
-          const tenantCode = useTenantStore().tenantCode || undefined
-          const data = await wxLogin({ code: res.code, tenantCode })
+          const shopCode = useShopStore().shopCode || undefined
+          const data = await wxLogin({ code: res.code, shopCode })
           applyLoginResult(data)
           resolve(data)
         } catch (err) {

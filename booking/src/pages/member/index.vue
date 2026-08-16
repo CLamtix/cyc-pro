@@ -48,11 +48,11 @@
 
 <script>
 /**
- * 会员页：展示当前企业等级与积分，并分页流水
+ * 会员页：展示当前商户等级与积分，并分页流水
  */
 import { getMemberMe } from '@/api/member'
 import { getPointAccount, getPointLedgers } from '@/api/point'
-import { useTenantStore } from '@/store/tenant'
+import { useShopStore } from '@/store/shop'
 import { useUserStore } from '@/store/user'
 import { ensureLogin } from '@/utils/auth'
 import { errorMessage, formatDateTime } from '@/utils/format'
@@ -90,14 +90,14 @@ export default {
   async onLoad() {
     const ok = await ensureLogin()
     if (!ok) return
-    if (!useTenantStore().tenantCode) {
-      this.loadError = '请先进入企业主页'
+    if (!useShopStore().shopCode) {
+      this.loadError = '请先进入店铺主页'
       return
     }
     await this.reload()
   },
   async onShow() {
-    if (useUserStore().isLogin && useTenantStore().tenantCode && this.member) {
+    if (useUserStore().isLogin && useShopStore().shopCode && this.member) {
       await this.reload()
     }
   },
@@ -116,10 +116,10 @@ export default {
       this.finished = false
       try {
         // 1. 并行拉会员与积分余额
-        const tenantCode = useTenantStore().tenantCode
+        const shopCode = useShopStore().shopCode
         const [member, point] = await Promise.all([
-          getMemberMe(tenantCode),
-          getPointAccount(tenantCode),
+          getMemberMe(shopCode),
+          getPointAccount(shopCode),
         ])
         this.member = member
         this.point = point
@@ -140,7 +140,7 @@ export default {
       if (append) this.loadingMore = true
       try {
         const data = await getPointLedgers({
-          tenantCode: useTenantStore().tenantCode,
+          shopCode: useShopStore().shopCode,
           pageNo: this.pageNo,
           pageSize: PAGE_SIZE,
         })

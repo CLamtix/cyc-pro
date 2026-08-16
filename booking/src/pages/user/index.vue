@@ -30,8 +30,8 @@
         <text>在线客服</text>
         <text class="user__arrow">›</text>
       </view>
-      <view v-if="tenantCode" class="user__item" @click="goHome">
-        <text>企业主页</text>
+      <view v-if="shopCode" class="user__item" @click="goHome">
+        <text>店铺主页</text>
         <text class="user__arrow">›</text>
       </view>
     </view>
@@ -46,7 +46,7 @@
 /**
  * 个人中心：入口聚合订单、会员、客服
  */
-import { useTenantStore } from '@/store/tenant'
+import { useShopStore } from '@/store/shop'
 import { useUserStore } from '@/store/user'
 import { ensureLogin, goLogin } from '@/utils/auth'
 
@@ -68,14 +68,14 @@ export default {
     avatar() {
       return this.profile.avatar || '/static/logo.png'
     },
-    tenantCode() {
-      return useTenantStore().tenantCode || ''
+    shopCode() {
+      return useShopStore().shopCode || ''
     },
     tenantLabel() {
-      const home = useTenantStore().home
-      const name = home?.tenant?.name
+      const home = useShopStore().home
+      const name = home?.shop?.name || home?.tenant?.name
       if (name) return name
-      return this.tenantCode ? `企业 ${this.tenantCode}` : '未选择企业'
+      return this.shopCode ? `店铺 ${this.shopCode}` : '未选择店铺'
     },
   },
   methods: {
@@ -95,8 +95,8 @@ export default {
     async goMember() {
       const ok = await ensureLogin()
       if (!ok) return
-      if (!this.tenantCode) {
-        uni.showToast({ title: '请先进入企业主页', icon: 'none' })
+      if (!this.shopCode) {
+        uni.showToast({ title: '请先进入店铺主页', icon: 'none' })
         return
       }
       uni.navigateTo({ url: '/pages/member/index' })
@@ -104,15 +104,15 @@ export default {
     async goCs() {
       const ok = await ensureLogin()
       if (!ok) return
-      if (!this.tenantCode) {
-        uni.showToast({ title: '请先进入企业主页', icon: 'none' })
+      if (!this.shopCode) {
+        uni.showToast({ title: '请先进入店铺主页', icon: 'none' })
         return
       }
       uni.navigateTo({ url: '/pages/cs/chat' })
     },
     goHome() {
-      if (!this.tenantCode) return
-      uni.navigateTo({ url: `/pages/tenant/home?code=${this.tenantCode}` })
+      if (!this.shopCode) return
+      uni.navigateTo({ url: `/pages/shop/home?code=${this.shopCode}` })
     },
   },
 }

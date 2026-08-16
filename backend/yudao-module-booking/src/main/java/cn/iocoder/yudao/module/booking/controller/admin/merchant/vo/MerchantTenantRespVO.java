@@ -22,7 +22,7 @@ public class MerchantTenantRespVO {
     @Schema(description = "小程序入口 code", example = "abc123")
     private String tenantCode;
 
-    @Schema(description = "小程序主页路径", example = "pages/tenant/home?code=abc123")
+    @Schema(description = "小程序主页路径", example = "pages/shop/home?code=abc123")
     private String miniProgramPath;
 
     @Schema(description = "展示简称", example = "星火")

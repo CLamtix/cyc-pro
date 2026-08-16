@@ -1,7 +1,7 @@
 /**
  * API 聚合出口
  */
-export * from './tenant'
+export * from './shop'
 export * from './auth'
 export * from './room'
 export * from './order'

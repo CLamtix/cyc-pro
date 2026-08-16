@@ -16,7 +16,10 @@ import lombok.ToString;
 @ToString(callSuper = true)
 public class AppCsMessagePageReqVO extends PageParam {
 
-    @Schema(description = "企业 code，可与 X-Tenant-Code 二选一", example = "abc123")
+    @Schema(description = "店铺 code（优先）", example = "s1a2b3c4")
+    private String shopCode;
+
+    @Schema(description = "兼容旧企业码，可与 X-Tenant-Code 二选一", example = "abc123")
     private String tenantCode;
 
     @Schema(description = "会话编号", requiredMode = Schema.RequiredMode.REQUIRED)

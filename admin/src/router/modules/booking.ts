@@ -1,7 +1,7 @@
 import { Layout } from '@/utils/routerHelper'
 
 /**
- * 企业管理后台路由。登录后侧边栏可见；权限按钮由 system_menu 5100–5117 控制。
+ * 企业管理后台路由。登录后侧边栏可见；权限按钮由 system_menu 5100–5125 控制。
  */
 const bookingRouter: AppRouteRecordRaw[] = [
   {
@@ -15,10 +15,22 @@ const bookingRouter: AppRouteRecordRaw[] = [
     },
     children: [
       {
+        path: 'merchant',
+        component: () => import('@/views/booking/merchant/index.vue'),
+        name: 'BookingMerchant',
+        meta: { title: '商户管理', icon: 'ep:office-building', noCache: true }
+      },
+      {
+        path: 'shop',
+        component: () => import('@/views/booking/shop/index.vue'),
+        name: 'BookingShop',
+        meta: { title: '店铺管理', icon: 'ep:shop', noCache: true }
+      },
+      {
         path: 'tenant',
         component: () => import('@/views/booking/tenant/index.vue'),
         name: 'BookingMerchantTenant',
-        meta: { title: '企业信息', icon: 'ep:shop', noCache: true }
+        meta: { title: '企业信息(旧)', icon: 'ep:warning', noCache: true, hidden: true }
       },
       {
         path: 'room',

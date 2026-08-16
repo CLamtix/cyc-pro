@@ -158,14 +158,16 @@ public class TenantServiceImpl implements TenantService {
         return roleId;
     }
 
-    /** 商户管理员：房间/订单/设备/积分/客服/短信（不含企业开业旧菜单） */
+    /** 商户管理员：房间/订单/设备/积分/客服/短信 + 店铺管理（不含建商户） */
     private static final Set<Long> MERCHANT_ADMIN_MENU_IDS = Set.of(
             5100L, 5105L, 5106L, 5107L, 5108L, 5109L, 5110L, 5111L, 5112L,
-            5113L, 5114L, 5115L, 5116L, 5117L);
+            5113L, 5114L, 5115L, 5116L, 5117L,
+            5121L, 5122L, 5123L, 5124L, 5125L);
 
-    /** 店长：房间/订单/设备/客服 */
+    /** 店长：房间/订单/设备/客服 + 本店资料查询/更新 */
     private static final Set<Long> SHOP_MANAGER_MENU_IDS = Set.of(
-            5100L, 5105L, 5106L, 5107L, 5108L, 5109L, 5110L, 5111L, 5112L, 5114L, 5115L);
+            5100L, 5105L, 5106L, 5107L, 5108L, 5109L, 5110L, 5111L, 5112L, 5114L, 5115L,
+            5121L, 5123L);
 
     @Override
     @DSTransactional // 多数据源，使用 @DSTransactional 保证本地事务，以及数据源的切换

@@ -8,6 +8,22 @@
       :inline="true"
       label-width="68px"
     >
+      <el-form-item label="店铺" prop="shopId">
+        <el-select
+          v-model="queryParams.shopId"
+          placeholder="全部"
+          clearable
+          filterable
+          class="!w-200px"
+        >
+          <el-option
+            v-for="s in shopOptions"
+            :key="s.id"
+            :label="`${s.name || '-'} (${s.shopCode || s.id})`"
+            :value="s.id!"
+          />
+        </el-select>
+      </el-form-item>
       <el-form-item label="名称" prop="name">
         <el-input
           v-model="queryParams.name"
@@ -42,6 +58,7 @@
   <ContentWrap>
     <el-table v-loading="loading" :data="list">
       <el-table-column label="编号" align="center" prop="id" width="80" />
+      <el-table-column label="店铺" align="center" prop="shopId" width="90" />
       <el-table-column label="封面" align="center" width="80">
         <template #default="scope">
           <el-image
@@ -146,6 +163,8 @@
  */
 import * as RoomApi from '@/api/booking/room'
 import * as DeviceApi from '@/api/booking/device'
+import * as MerchantApi from '@/api/booking/merchant'
+import * as ShopApi from '@/api/booking/shop'
 import RoomForm from './RoomForm.vue'
 
 defineOptions({ name: 'BookingMerchantRoom' })
@@ -154,13 +173,30 @@ const message = useMessage()
 const loading = ref(false)
 const total = ref(0)
 const list = ref<RoomApi.MerchantRoomVO[]>([])
+const shopOptions = ref<ShopApi.ShopVO[]>([])
 const queryFormRef = ref()
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
+  shopId: undefined as number | undefined,
   name: undefined as string | undefined,
   status: undefined as string | undefined
 })
+
+const loadShopOptions = async () => {
+  try {
+    const merchants = await MerchantApi.getMerchantPage({ pageNo: 1, pageSize: 100 })
+    const shops: ShopApi.ShopVO[] = []
+    for (const m of merchants.list || []) {
+      if (!m.id) continue
+      const page = await ShopApi.getShopPage({ pageNo: 1, pageSize: 100, merchantId: m.id })
+      shops.push(...(page.list || []))
+    }
+    shopOptions.value = shops
+  } catch {
+    shopOptions.value = []
+  }
+}
 
 const statusLabel = (status?: string) => {
   const map: Record<string, string> = { DRAFT: '草稿', ON_SHELF: '上架', OFF_SHELF: '下架' }
@@ -256,7 +292,8 @@ const submitBind = async () => {
   }
 }
 
-onMounted(() => {
-  getList()
+onMounted(async () => {
+  await loadShopOptions()
+  await getList()
 })
 </script>

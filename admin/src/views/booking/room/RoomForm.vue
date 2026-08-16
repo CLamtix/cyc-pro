@@ -7,6 +7,21 @@
       :rules="formRules"
       label-width="100px"
     >
+      <el-form-item v-if="formType === 'create'" label="所属店铺" prop="shopId">
+        <el-select
+          v-model="formData.shopId"
+          filterable
+          placeholder="请选择店铺"
+          class="!w-100%"
+        >
+          <el-option
+            v-for="s in shopOptions"
+            :key="s.id"
+            :label="`${s.name || '-'} (${s.shopCode || s.id})`"
+            :value="s.id!"
+          />
+        </el-select>
+      </el-form-item>
       <el-form-item label="名称" prop="name">
         <el-input v-model="formData.name" maxlength="64" show-word-limit />
       </el-form-item>
@@ -134,6 +149,8 @@
  * 房间新建 / 编辑：基础信息、相册、价格规则
  */
 import * as RoomApi from '@/api/booking/room'
+import * as MerchantApi from '@/api/booking/merchant'
+import * as ShopApi from '@/api/booking/shop'
 import { RESERVATION_TEMP_DIRECTORY } from '@/utils/reservationFile'
 
 defineOptions({ name: 'BookingMerchantRoomForm' })
@@ -145,6 +162,7 @@ const formLoading = ref(false)
 const formType = ref('')
 const formRef = ref()
 const tagsText = ref('')
+const shopOptions = ref<ShopApi.ShopVO[]>([])
 
 const emptyRule = (): RoomApi.MerchantRoomPriceRuleVO => ({
   ruleType: 'HOURLY',
@@ -158,6 +176,7 @@ const emptyRule = (): RoomApi.MerchantRoomPriceRuleVO => ({
 })
 
 const formData = ref<RoomApi.MerchantRoomVO>({
+  shopId: undefined,
   name: '',
   description: '',
   coverUrl: '',
@@ -169,7 +188,24 @@ const formData = ref<RoomApi.MerchantRoomVO>({
 })
 
 const formRules = {
+  shopId: [{ required: true, message: '请选择所属店铺', trigger: 'change' }],
   name: [{ required: true, message: '请输入房间名称', trigger: 'blur' }]
+}
+
+const loadShopOptions = async () => {
+  shopOptions.value = []
+  try {
+    const merchants = await MerchantApi.getMerchantPage({ pageNo: 1, pageSize: 100 })
+    const shops: ShopApi.ShopVO[] = []
+    for (const m of merchants.list || []) {
+      if (!m.id) continue
+      const page = await ShopApi.getShopPage({ pageNo: 1, pageSize: 100, merchantId: m.id })
+      shops.push(...(page.list || []))
+    }
+    shopOptions.value = shops
+  } catch {
+    shopOptions.value = []
+  }
 }
 
 const splitLines = (text: string) =>
@@ -190,6 +226,7 @@ const removeRule = (index: number) => {
 
 const resetForm = () => {
   formData.value = {
+    shopId: undefined,
     name: '',
     description: '',
     coverUrl: '',
@@ -208,6 +245,9 @@ const open = async (type: string, id?: number) => {
   dialogTitle.value = type === 'create' ? '新建房间' : '编辑房间'
   formType.value = type
   resetForm()
+  if (type === 'create') {
+    await loadShopOptions()
+  }
   if (id) {
     formLoading.value = true
     try {
@@ -244,6 +284,7 @@ const submitForm = async () => {
     if (formType.value === 'create') {
       // 2. 新建（草稿，含相册与价格）
       await RoomApi.createMerchantRoom({
+        shopId: formData.value.shopId,
         name: formData.value.name,
         description: formData.value.description,
         coverUrl: formData.value.coverUrl,

@@ -47,4 +47,18 @@ public interface ShopMapper extends BaseMapperX<ShopDO> {
                 .eq(ShopDO::getBookingStatus, bookingStatus));
     }
 
+    /**
+     * 运营端跨租户店铺分页（须配合 @TenantIgnore）
+     */
+    default PageResult<ShopDO> selectOpsPage(Long tenantId, Long merchantId, String shopCode,
+                                             String name, String bookingStatus, PageParam pageParam) {
+        return selectPage(pageParam, new LambdaQueryWrapperX<ShopDO>()
+                .eqIfPresent(ShopDO::getTenantId, tenantId)
+                .eqIfPresent(ShopDO::getMerchantId, merchantId)
+                .eqIfPresent(ShopDO::getShopCode, shopCode)
+                .likeIfPresent(ShopDO::getName, name)
+                .eqIfPresent(ShopDO::getBookingStatus, bookingStatus)
+                .orderByDesc(ShopDO::getId));
+    }
+
 }

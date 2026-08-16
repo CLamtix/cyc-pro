@@ -5,7 +5,7 @@
       v-loading="formLoading"
       :model="formData"
       :rules="formRules"
-      label-width="80px"
+      label-width="100px"
     >
       <el-row>
         <el-col :span="12">
@@ -70,6 +70,52 @@
         </el-col>
       </el-row>
       <el-row>
+        <el-col :span="12">
+          <el-form-item label="绑定商户" prop="merchantId">
+            <el-select
+              v-model="formData.merchantId"
+              clearable
+              filterable
+              placeholder="商户管理员/店长必填"
+              class="!w-100%"
+              @change="onMerchantChange"
+            >
+              <el-option
+                v-for="m in merchantOptions"
+                :key="m.id"
+                :label="`${m.shortName || '-'} (${m.merchantCode || m.id})`"
+                :value="m.id!"
+              />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="绑定店铺" prop="shopId">
+            <el-select
+              v-model="formData.shopId"
+              clearable
+              filterable
+              placeholder="店长必填"
+              :disabled="!formData.merchantId"
+              class="!w-100%"
+            >
+              <el-option
+                v-for="s in shopOptions"
+                :key="s.id"
+                :label="`${s.name || '-'} (${s.shopCode || s.id})`"
+                :value="s.id!"
+              />
+            </el-select>
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-alert
+        class="mb-12px"
+        type="info"
+        :closable="false"
+        title="每个租户仅允许一名租户管理员。赋 merchant_admin 须绑商户；赋 shop_manager 须绑商户+店铺。先保存绑定再「分配角色」。"
+      />
+      <el-row>
         <el-col :span="24">
           <el-form-item label="备注">
             <el-input v-model="formData.remark" placeholder="请输入内容" type="textarea" />
@@ -89,29 +135,33 @@ import { CommonStatusEnum } from '@/utils/constants'
 import { defaultProps, handleTree } from '@/utils/tree'
 import * as DeptApi from '@/api/system/dept'
 import * as UserApi from '@/api/system/user'
+import * as MerchantApi from '@/api/booking/merchant'
+import * as ShopApi from '@/api/booking/shop'
 import { FormRules } from 'element-plus'
 
 defineOptions({ name: 'SystemUserForm' })
 
-const { t } = useI18n() // 国际化
-const message = useMessage() // 消息弹窗
+const { t } = useI18n()
+const message = useMessage()
 
-const dialogVisible = ref(false) // 弹窗的是否展示
-const dialogTitle = ref('') // 弹窗的标题
-const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
-const formType = ref('') // 表单的类型：create - 新增；update - 修改
+const dialogVisible = ref(false)
+const dialogTitle = ref('')
+const formLoading = ref(false)
+const formType = ref('')
 const formData = ref({
   nickname: '',
   deptId: '',
   mobile: '',
   email: '',
-  id: undefined,
+  id: undefined as number | undefined,
   username: '',
   password: '',
-  sex: undefined,
+  sex: undefined as number | undefined,
   remark: '',
   status: CommonStatusEnum.ENABLE,
-  roleIds: []
+  roleIds: [] as number[],
+  merchantId: undefined as number | undefined,
+  shopId: undefined as number | undefined
 })
 const formRules = reactive<FormRules>({
   username: [{ required: true, message: '用户名称不能为空', trigger: 'blur' }],
@@ -132,8 +182,35 @@ const formRules = reactive<FormRules>({
     }
   ]
 })
-const formRef = ref() // 表单 Ref
-const deptList = ref<Tree[]>([]) // 树形结构
+const formRef = ref()
+const deptList = ref<Tree[]>([])
+const merchantOptions = ref<MerchantApi.MerchantVO[]>([])
+const shopOptions = ref<ShopApi.ShopVO[]>([])
+
+const loadMerchants = async () => {
+  try {
+    const data = await MerchantApi.getMerchantPage({ pageNo: 1, pageSize: 100 })
+    merchantOptions.value = data.list || []
+  } catch {
+    merchantOptions.value = []
+  }
+}
+
+const loadShops = async (merchantId?: number) => {
+  shopOptions.value = []
+  if (!merchantId) return
+  try {
+    const data = await ShopApi.getShopPage({ pageNo: 1, pageSize: 100, merchantId })
+    shopOptions.value = data.list || []
+  } catch {
+    shopOptions.value = []
+  }
+}
+
+const onMerchantChange = async () => {
+  formData.value.shopId = undefined
+  await loadShops(formData.value.merchantId)
+}
 
 /** 打开弹窗 */
 const open = async (type: string, id?: number) => {
@@ -141,28 +218,28 @@ const open = async (type: string, id?: number) => {
   dialogTitle.value = t('action.' + type)
   formType.value = type
   resetForm()
-  // 修改时，设置数据
+  await loadMerchants()
   if (id) {
     formLoading.value = true
     try {
-      formData.value = await UserApi.getUser(id)
+      formData.value = {
+        ...(await UserApi.getUser(id)),
+        roleIds: formData.value.roleIds || []
+      } as any
+      await loadShops(formData.value.merchantId)
     } finally {
       formLoading.value = false
     }
   }
-  // 加载部门树
   deptList.value = handleTree(await DeptApi.getSimpleDeptList())
 }
-defineExpose({ open }) // 提供 open 方法，用于打开弹窗
+defineExpose({ open })
 
-/** 提交表单 */
-const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
+const emit = defineEmits(['success'])
 const submitForm = async () => {
-  // 校验表单
   if (!formRef) return
   const valid = await formRef.value.validate()
   if (!valid) return
-  // 提交请求
   formLoading.value = true
   try {
     const data = formData.value as unknown as UserApi.UserVO
@@ -174,14 +251,12 @@ const submitForm = async () => {
       message.success(t('common.updateSuccess'))
     }
     dialogVisible.value = false
-    // 发送操作成功的事件
     emit('success')
   } finally {
     formLoading.value = false
   }
 }
 
-/** 重置表单 */
 const resetForm = () => {
   formData.value = {
     nickname: '',
@@ -194,8 +269,11 @@ const resetForm = () => {
     sex: undefined,
     remark: '',
     status: CommonStatusEnum.ENABLE,
-    roleIds: []
+    roleIds: [],
+    merchantId: undefined,
+    shopId: undefined
   }
+  shopOptions.value = []
   formRef.value?.resetFields()
 }
 </script>

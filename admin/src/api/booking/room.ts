@@ -18,6 +18,8 @@ export interface MerchantRoomPriceRuleVO {
 /** 房间 */
 export interface MerchantRoomVO {
   id?: number
+  merchantId?: number
+  shopId?: number
   name?: string
   description?: string
   coverUrl?: string
@@ -33,7 +35,9 @@ export interface MerchantRoomVO {
 }
 
 /** 房间分页 */
-export const getMerchantRoomPage = (params: PageParam & { name?: string; status?: string }) => {
+export const getMerchantRoomPage = (
+  params: PageParam & { name?: string; status?: string; shopId?: number; merchantId?: number }
+) => {
   return request.get({ url: '/booking/merchant/rooms/page', params })
 }
 

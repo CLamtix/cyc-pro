@@ -6,6 +6,8 @@ export interface UserVO {
   nickname: string
   deptId: number
   deptName?: string
+  merchantId?: number
+  shopId?: number
   email: string
   mobile: string
   sex: number

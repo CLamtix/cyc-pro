@@ -66,3 +66,57 @@ export const getOpsOrderPage = (
 export const getOpsOrder = (id: number) => {
   return request.get<OpsOrderVO>({ url: '/booking/ops/order/get', params: { id } })
 }
+
+/** 运营端店铺巡检 */
+export interface OpsShopVO {
+  id?: number
+  tenantId?: number
+  merchantId?: number
+  shopCode?: string
+  miniProgramPath?: string
+  name?: string
+  bookingStatus?: string
+  openedAt?: string
+  merchantCode?: string
+  merchantShortName?: string
+  wxMchId?: string
+}
+
+/** 跨租户店铺分页 */
+export const getOpsShopPage = (
+  params: PageParam & {
+    tenantId?: number
+    merchantId?: number
+    shopCode?: string
+    name?: string
+    bookingStatus?: string
+  }
+) => {
+  return request.get({ url: '/booking/ops/shop/page', params })
+}
+
+/** 强制开业 */
+export const forceOpenOpsShop = (data: { id: number }) => {
+  return request.post<ShopOpenLike>({ url: '/booking/ops/shop/force-open', data })
+}
+
+/** 强制歇业（店铺） */
+export const forceCloseOpsShop = (data: { id: number }) => {
+  return request.post({ url: '/booking/ops/shop/force-close', data })
+}
+
+/** 注销店铺 */
+export const cancelOpsShop = (data: { id: number }) => {
+  return request.post({ url: '/booking/ops/shop/cancel', data })
+}
+
+/** 注销商户（级联店铺） */
+export const cancelOpsMerchant = (data: { merchantId: number }) => {
+  return request.post({ url: '/booking/ops/merchant/cancel', data })
+}
+
+interface ShopOpenLike {
+  shopCode?: string
+  miniProgramPath?: string
+  openedAt?: string
+}

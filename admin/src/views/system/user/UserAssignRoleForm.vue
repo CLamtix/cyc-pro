@@ -1,15 +1,31 @@
 <template>
   <Dialog v-model="dialogVisible" title="分配角色">
-    <el-form ref="formRef" v-loading="formLoading" :model="formData" label-width="80px">
+    <el-alert
+      class="mb-12px"
+      type="warning"
+      :closable="false"
+      title="每个租户只能有一名租户管理员。赋商户管理员须已绑定商户；赋店长须已绑定商户+店铺（请先在用户编辑中保存绑定）。"
+    />
+    <el-form ref="formRef" v-loading="formLoading" :model="formData" label-width="100px">
       <el-form-item label="用户名称">
         <el-input v-model="formData.username" :disabled="true" />
       </el-form-item>
       <el-form-item label="用户昵称">
         <el-input v-model="formData.nickname" :disabled="true" />
       </el-form-item>
+      <el-form-item label="当前绑定">
+        <span>
+          商户 {{ formData.merchantId || '-' }} / 店铺 {{ formData.shopId || '-' }}
+        </span>
+      </el-form-item>
       <el-form-item label="角色">
-        <el-select v-model="formData.roleIds" multiple placeholder="请选择角色">
-          <el-option v-for="item in roleList" :key="item.id" :label="item.name" :value="item.id" />
+        <el-select v-model="formData.roleIds" multiple placeholder="请选择角色" class="!w-100%">
+          <el-option
+            v-for="item in roleList"
+            :key="item.id"
+            :label="`${item.name} (${item.code})`"
+            :value="item.id"
+          />
         </el-select>
       </el-form-item>
     </el-form>
@@ -26,48 +42,60 @@ import * as RoleApi from '@/api/system/role'
 
 defineOptions({ name: 'SystemUserAssignRoleForm' })
 
-const { t } = useI18n() // 国际化
-const message = useMessage() // 消息弹窗
+const { t } = useI18n()
+const message = useMessage()
 
-const dialogVisible = ref(false) // 弹窗的是否展示
-const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
+const dialogVisible = ref(false)
+const formLoading = ref(false)
 const formData = ref({
   id: -1,
   nickname: '',
   username: '',
-  roleIds: []
+  roleIds: [] as number[],
+  merchantId: undefined as number | undefined,
+  shopId: undefined as number | undefined
 })
-const formRef = ref() // 表单 Ref
-const roleList = ref([] as RoleApi.RoleVO[]) // 角色的列表
+const formRef = ref()
+const roleList = ref([] as RoleApi.RoleVO[])
 
-/** 打开弹窗 */
 const open = async (row: UserApi.UserVO) => {
   dialogVisible.value = true
   resetForm()
-  // 设置数据
   formData.value.id = row.id
   formData.value.username = row.username
   formData.value.nickname = row.nickname
-  // 获得角色拥有的菜单集合
+  formData.value.merchantId = row.merchantId
+  formData.value.shopId = row.shopId
   formLoading.value = true
   try {
+    // 拉最新用户绑定 + 已有角色
+    const user = await UserApi.getUser(row.id)
+    formData.value.merchantId = user.merchantId
+    formData.value.shopId = user.shopId
     formData.value.roleIds = await PermissionApi.getUserRoleList(row.id)
   } finally {
     formLoading.value = false
   }
-  // 获得角色列表
   roleList.value = await RoleApi.getSimpleRoleList()
 }
-defineExpose({ open }) // 提供 open 方法，用于打开弹窗
+defineExpose({ open })
 
-/** 提交表单 */
-const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
+const emit = defineEmits(['success'])
 const submitForm = async () => {
-  // 校验表单
   if (!formRef) return
   const valid = await formRef.value.validate()
   if (!valid) return
-  // 提交请求
+  const selected = roleList.value.filter((r) => formData.value.roleIds.includes(r.id))
+  const needMerchant = selected.some((r) => r.code === 'merchant_admin' || r.code === 'shop_manager')
+  const needShop = selected.some((r) => r.code === 'shop_manager')
+  if (needMerchant && !formData.value.merchantId) {
+    message.warning('请先编辑用户绑定商户，再分配商户管理员/店长角色')
+    return
+  }
+  if (needShop && !formData.value.shopId) {
+    message.warning('请先编辑用户绑定店铺，再分配店长角色')
+    return
+  }
   formLoading.value = true
   try {
     await PermissionApi.assignUserRole({
@@ -76,20 +104,20 @@ const submitForm = async () => {
     })
     message.success(t('common.updateSuccess'))
     dialogVisible.value = false
-    // 发送操作成功的事件
     emit('success', true)
   } finally {
     formLoading.value = false
   }
 }
 
-/** 重置表单 */
 const resetForm = () => {
   formData.value = {
     id: -1,
     nickname: '',
     username: '',
-    roleIds: []
+    roleIds: [],
+    merchantId: undefined,
+    shopId: undefined
   }
   formRef.value?.resetFields()
 }

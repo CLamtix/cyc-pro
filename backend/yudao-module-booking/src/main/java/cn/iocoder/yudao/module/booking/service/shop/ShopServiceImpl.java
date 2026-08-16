@@ -7,6 +7,8 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
+import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsShopPageReqVO;
+import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsShopRespVO;
 import cn.iocoder.yudao.module.booking.controller.admin.shop.vo.*;
 import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.shop.ShopDO;
@@ -34,7 +36,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.*;
@@ -208,6 +213,39 @@ public class ShopServiceImpl implements ShopService {
         TenantUtils.executeIgnore(() -> shopMapper.updateById(update));
         merchantService.refreshStatusByShops(shop.getMerchantId());
         log.info("[cancelShop][shopId={}] 运营注销店铺", shopId);
+    }
+
+    @Override
+    public PageResult<OpsShopRespVO> getOpsShopPage(OpsShopPageReqVO reqVO) {
+        PageResult<ShopDO> page = shopMapper.selectOpsPage(
+                reqVO.getTenantId(), reqVO.getMerchantId(), reqVO.getShopCode(),
+                reqVO.getName(), reqVO.getBookingStatus(), reqVO);
+        if (CollUtil.isEmpty(page.getList())) {
+            return PageResult.empty(page.getTotal());
+        }
+        Set<Long> merchantIds = page.getList().stream()
+                .map(ShopDO::getMerchantId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, MerchantDO> merchantMap = CollUtil.isEmpty(merchantIds)
+                ? Collections.emptyMap()
+                : merchantMapper.selectByIds(merchantIds).stream()
+                .collect(Collectors.toMap(MerchantDO::getId, m -> m, (a, b) -> a));
+        List<OpsShopRespVO> list = new ArrayList<>(page.getList().size());
+        for (ShopDO shop : page.getList()) {
+            OpsShopRespVO resp = BeanUtils.toBean(shop, OpsShopRespVO.class);
+            if (StrUtil.isNotBlank(shop.getShopCode())) {
+                resp.setMiniProgramPath(MINI_PROGRAM_PATH_PREFIX + shop.getShopCode());
+            }
+            MerchantDO merchant = merchantMap.get(shop.getMerchantId());
+            if (merchant != null) {
+                resp.setMerchantCode(merchant.getMerchantCode());
+                resp.setMerchantShortName(merchant.getShortName());
+                resp.setWxMchId(merchant.getWxMchId());
+            }
+            list.add(resp);
+        }
+        return new PageResult<>(list, page.getTotal());
     }
 
     @Override

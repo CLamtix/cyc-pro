@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.booking.service.shop;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsShopPageReqVO;
+import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsShopRespVO;
 import cn.iocoder.yudao.module.booking.controller.admin.shop.vo.*;
 import cn.iocoder.yudao.module.booking.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.module.booking.util.BookingCodeGenerator;
@@ -85,6 +87,14 @@ public interface ShopService {
      * @param shopId 店铺编号
      */
     void cancelShop(Long shopId);
+
+    /**
+     * 运营端跨租户店铺分页
+     *
+     * @param reqVO 筛选
+     * @return 分页
+     */
+    PageResult<OpsShopRespVO> getOpsShopPage(OpsShopPageReqVO reqVO);
 
     /**
      * 按 shop_code 查询

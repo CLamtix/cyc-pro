@@ -1,0 +1,39 @@
+---
+description: 预约业务文件存储目录约定（dufs / 通用 FileClient）
+globs: "**/{FileService*,*FileClient*,Upload*,BookingTenant*,RoomService*,reservationFile*}*"
+alwaysApply: false
+---
+
+# 预约文件目录约定
+
+所有业务文件落在 `reservation/` 下（相对 FileClient path，与 dufs domain/basePath 拼接）。
+
+## 目录结构
+
+```
+reservation/
+  temp/                 # 前端页面上传（未提交表单）
+    {yyyyMMdd}/xxx.jpg
+  {tenantCode}/         # 表单最终落库（已开业）
+    {yyyyMMdd}/xxx.jpg
+  t{tenantId}/          # 未开业时的临时租户目录
+    {yyyyMMdd}/xxx.jpg
+```
+
+## 流程
+
+1. **前端上传**：`UploadImg` / `UploadImgs` 传 `directory=reservation/temp`（常量 `RESERVATION_TEMP_DIRECTORY`）
+2. **后端强制**：`FileController` / `AppFileController` 的 upload、presigned-url 经 `ReservationFilePaths.ensureTempDirectory` 规范化，禁止直写租户目录
+3. **表单提交**：业务 Service 调用 `FileApi.promoteTempToTenant`（经 `BookingFileHelper`），把 temp 文件拷贝到 `reservation/{tenantCode}/...`，再把新 URL 写入业务字段
+
+## 关键类型
+
+- `ReservationFilePaths` — 路径常量与转换
+- `FileService#promoteTempToTenant` / `FileApi#promoteTempToTenant`
+- `BookingFileHelper` — booking 侧封装（storage code、configJson banners）
+
+## 注意
+
+- 非 temp URL（已落库或外链）promote 时原样返回
+- 未删除 temp 原文件（避免提交失败导致丢文件；可另做清理任务）
+- 新上传入口必须走 temp；禁止在前端/Controller 直接写 `reservation/{tenantCode}`

@@ -16,6 +16,7 @@ import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCreateReq
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderCreateRespVO;
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderPageReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.order.vo.AppOrderRespVO;
+import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.order.PaymentDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomBusyDO;
@@ -39,6 +40,7 @@ import cn.iocoder.yudao.module.booking.framework.config.BookingOrderProperties;
 import cn.iocoder.yudao.module.booking.service.idempotent.IdempotentService;
 import cn.iocoder.yudao.module.booking.service.iot.IotService;
 import cn.iocoder.yudao.module.booking.service.member.BookingMemberService;
+import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
 import cn.iocoder.yudao.module.booking.service.point.PointService;
 import cn.iocoder.yudao.module.booking.service.room.RoomLockService;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
@@ -102,6 +104,8 @@ public class OrderServiceImpl implements OrderService {
     @Resource
     private BookingTenantService bookingTenantService;
     @Resource
+    private MerchantService merchantService;
+    @Resource
     private TenantMapper tenantMapper;
     @Resource
     private BookingOrderProperties bookingOrderProperties;
@@ -128,17 +132,17 @@ public class OrderServiceImpl implements OrderService {
             return cached;
         }
         // 1. 校验租户开业状态
-        TenantDO tenant = bookingTenantService.getByTenantCode(reqVO.getTenantCode());
-        bookingTenantService.validateOpen(tenant);
+        MerchantDO merchant = bookingTenantService.getByTenantCode(reqVO.getTenantCode());
+        bookingTenantService.validateOpen(merchant);
         LocalDateTime startAt = BookingDateTimes.parse(reqVO.getStartAt());
         LocalDateTime endAt = BookingDateTimes.parse(reqVO.getEndAt());
         if (startAt == null || endAt == null || !endAt.isAfter(startAt) || !startAt.isAfter(LocalDateTime.now())) {
             throw exception(SLOT_NOT_AVAILABLE);
         }
         AppOrderCreateRespVO[] holder = new AppOrderCreateRespVO[1];
-        TenantUtils.execute(tenant.getId(), () ->
+        TenantUtils.execute(merchant.getTenantId(), () ->
                 holder[0] = roomLockService.execute(reqVO.getRoomId(),
-                        () -> doCreateLocked(reqVO, tenant, userId, startAt, endAt)));
+                        () -> doCreateLocked(reqVO, merchant, userId, startAt, endAt)));
         idempotentService.save(cacheKey, holder[0], IDEMPOTENT_HOURS);
         return holder[0];
     }
@@ -160,9 +164,9 @@ public class OrderServiceImpl implements OrderService {
         Long userId = SecurityFrameworkUtils.getLoginUserId();
         Long tenantId = null;
         if (StrUtil.isNotBlank(reqVO.getTenantCode())) {
-            TenantDO tenant = bookingTenantService.getByTenantCode(reqVO.getTenantCode());
-            if (tenant != null) {
-                tenantId = tenant.getId();
+            MerchantDO merchant = bookingTenantService.getByTenantCode(reqVO.getTenantCode());
+            if (merchant != null) {
+                tenantId = merchant.getTenantId();
             }
         }
         PageResult<OrderDO> page = orderMapper.selectPageByUser(reqVO, userId, tenantId, reqVO.getStatus());
@@ -234,7 +238,8 @@ public class OrderServiceImpl implements OrderService {
         if (order == null) {
             throw exception(ORDER_NOT_EXISTS);
         }
-        return toOpsResp(order, loadRoomName(order.getRoomId()), loadTenant(order.getTenantId()));
+        return toOpsResp(order, loadRoomName(order.getRoomId()), loadTenant(order.getTenantId()),
+                merchantService.getByTenantId(order.getTenantId()));
     }
 
     @Override
@@ -424,11 +429,11 @@ public class OrderServiceImpl implements OrderService {
      * @param endAt   结束
      * @return 创建结果
      */
-    private AppOrderCreateRespVO doCreateLocked(AppOrderCreateReqVO reqVO, TenantDO tenant,
+    private AppOrderCreateRespVO doCreateLocked(AppOrderCreateReqVO reqVO, MerchantDO merchant,
                                                 Long userId, LocalDateTime startAt, LocalDateTime endAt) {
         // 2. Redis 锁 room:{roomId}（调用方已加锁）
         RoomDO room = roomMapper.selectById(reqVO.getRoomId());
-        if (room == null || !Objects.equals(room.getTenantId(), tenant.getId())) {
+        if (room == null || !Objects.equals(room.getTenantId(), merchant.getTenantId())) {
             throw exception(ROOM_NOT_EXISTS);
         }
         if (!RoomStatusEnum.ON_SHELF.getStatus().equals(room.getStatus())) {
@@ -731,9 +736,11 @@ public class OrderServiceImpl implements OrderService {
         }
         Map<Long, String> roomNames = loadRoomNameMap(orders);
         Map<Long, TenantDO> tenantMap = loadTenantMap(orders);
+        Map<Long, MerchantDO> merchantMap = loadMerchantMap(orders);
         List<OpsOrderRespVO> list = new ArrayList<>(orders.size());
         for (OrderDO order : orders) {
-            list.add(toOpsResp(order, roomNames.get(order.getRoomId()), tenantMap.get(order.getTenantId())));
+            list.add(toOpsResp(order, roomNames.get(order.getRoomId()), tenantMap.get(order.getTenantId()),
+                    merchantMap.get(order.getTenantId())));
         }
         return list;
     }
@@ -744,16 +751,19 @@ public class OrderServiceImpl implements OrderService {
      * @param order    订单
      * @param roomName 房间名
      * @param tenant   租户
+     * @param merchant 商家
      * @return VO
      */
-    private OpsOrderRespVO toOpsResp(OrderDO order, String roomName, TenantDO tenant) {
+    private OpsOrderRespVO toOpsResp(OrderDO order, String roomName, TenantDO tenant, MerchantDO merchant) {
         OpsOrderRespVO respVO = new OpsOrderRespVO();
         respVO.setId(order.getId());
         respVO.setOrderNo(order.getOrderNo());
         respVO.setTenantId(order.getTenantId());
         if (tenant != null) {
             respVO.setTenantName(tenant.getName());
-            respVO.setTenantCode(tenant.getTenantCode());
+        }
+        if (merchant != null) {
+            respVO.setTenantCode(merchant.getTenantCode());
         }
         respVO.setRoomName(roomName);
         respVO.setStartAt(BookingDateTimes.format(order.getStartAt()));
@@ -788,6 +798,31 @@ public class OrderServiceImpl implements OrderService {
         }
         for (TenantDO tenant : tenants) {
             map.put(tenant.getId(), tenant);
+        }
+        return map;
+    }
+
+    /**
+     * 批量加载商家
+     *
+     * @param orders 订单
+     * @return tenantId → 商家
+     */
+    private Map<Long, MerchantDO> loadMerchantMap(List<OrderDO> orders) {
+        if (CollUtil.isEmpty(orders)) {
+            return Collections.emptyMap();
+        }
+        Set<Long> ids = orders.stream().map(OrderDO::getTenantId).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (CollUtil.isEmpty(ids)) {
+            return Collections.emptyMap();
+        }
+        List<MerchantDO> merchants = merchantService.listByTenantIds(ids);
+        Map<Long, MerchantDO> map = new HashMap<>();
+        if (CollUtil.isEmpty(merchants)) {
+            return map;
+        }
+        for (MerchantDO merchant : merchants) {
+            map.put(merchant.getTenantId(), merchant);
         }
         return map;
     }

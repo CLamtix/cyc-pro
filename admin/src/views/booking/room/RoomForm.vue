@@ -26,10 +26,10 @@
         <el-input v-model="tagsText" placeholder="逗号分隔，如：空调,白板" />
       </el-form-item>
       <el-form-item label="封面" prop="coverUrl">
-        <UploadImg v-model="formData.coverUrl" height="96px" width="96px" />
+        <UploadImg v-model="formData.coverUrl" height="96px" width="96px" :directory="RESERVATION_TEMP_DIRECTORY" />
       </el-form-item>
       <el-form-item label="相册" prop="imageUrls">
-        <UploadImgs v-model="formData.imageUrls" :limit="9" />
+        <UploadImgs v-model="formData.imageUrls" :limit="9" :directory="RESERVATION_TEMP_DIRECTORY" />
       </el-form-item>
       <el-form-item label="价格规则">
         <el-button size="small" @click="addRule">添加规则</el-button>
@@ -134,6 +134,7 @@
  * 房间新建 / 编辑：基础信息、相册、价格规则
  */
 import * as RoomApi from '@/api/booking/room'
+import { RESERVATION_TEMP_DIRECTORY } from '@/utils/reservationFile'
 
 defineOptions({ name: 'BookingMerchantRoomForm' })
 

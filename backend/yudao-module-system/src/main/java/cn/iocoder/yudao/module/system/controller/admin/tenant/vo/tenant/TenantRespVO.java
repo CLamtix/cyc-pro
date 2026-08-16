@@ -24,6 +24,10 @@ public class TenantRespVO {
     @ExcelProperty("租户名")
     private String name;
 
+    @Schema(description = "租户类型：1 系统 2 普通", example = "2")
+    @ExcelProperty("租户类型")
+    private Integer tenantType;
+
     @Schema(description = "联系人", requiredMode = Schema.RequiredMode.REQUIRED, example = "芋艿")
     @ExcelProperty("联系人")
     private String contactName;

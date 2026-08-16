@@ -111,6 +111,14 @@
       <el-table-column type="selection" width="55" />
       <el-table-column label="租户编号" align="center" prop="id" />
       <el-table-column label="租户名" align="center" prop="name" />
+      <el-table-column label="租户类型" align="center" prop="tenantType" width="100">
+        <template #default="scope">
+          <el-tag v-if="scope.row.tenantType === 1 || scope.row.packageId === 0" type="danger">
+            系统
+          </el-tag>
+          <el-tag v-else type="info">普通</el-tag>
+        </template>
+      </el-table-column>
       <el-table-column label="租户套餐" align="center" prop="packageId">
         <template #default="scope">
           <el-tag v-if="scope.row.packageId === 0" type="danger">系统租户</el-tag>
@@ -158,6 +166,7 @@
       <el-table-column label="操作" align="center" min-width="110" fixed="right">
         <template #default="scope">
           <el-button
+            v-if="scope.row.tenantType !== 1 && scope.row.packageId !== 0"
             link
             type="primary"
             @click="openForm('update', scope.row.id)"
@@ -166,6 +175,7 @@
             编辑
           </el-button>
           <el-button
+            v-if="scope.row.tenantType !== 1 && scope.row.packageId !== 0"
             link
             type="danger"
             @click="handleDelete(scope.row.id)"

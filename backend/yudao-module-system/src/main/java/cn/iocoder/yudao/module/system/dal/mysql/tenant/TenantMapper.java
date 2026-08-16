@@ -44,14 +44,8 @@ public interface TenantMapper extends BaseMapperX<TenantDO> {
         return selectList(TenantDO::getStatus, status);
     }
 
-    /**
-     * 按小程序入口 code 查询租户
-     *
-     * @param tenantCode 企业 code
-     * @return 租户
-     */
-    default TenantDO selectByTenantCode(String tenantCode) {
-        return selectOne(TenantDO::getTenantCode, tenantCode);
+    default Long selectCountByTenantType(Integer tenantType) {
+        return selectCount(TenantDO::getTenantType, tenantType);
     }
 
 }

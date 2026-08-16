@@ -27,8 +27,8 @@
           </div>
         </div>
       </el-form-item>
-      <el-form-item label="企业名称" prop="name">
-        <el-input v-model="form.name" maxlength="30" show-word-limit />
+      <el-form-item label="企业名称">
+        <el-input v-model="form.name" disabled />
       </el-form-item>
       <el-form-item label="展示简称" prop="shortName">
         <el-input v-model="form.shortName" maxlength="32" />
@@ -42,7 +42,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="Logo" prop="logoUrl">
-        <UploadImg v-model="form.logoUrl" height="96px" width="96px" />
+        <UploadImg v-model="form.logoUrl" height="96px" width="96px" :directory="RESERVATION_TEMP_DIRECTORY" />
       </el-form-item>
       <el-form-item label="地址" prop="address">
         <el-input v-model="form.address" maxlength="256" />
@@ -57,10 +57,10 @@
         <el-input v-model="form.wxMchId" maxlength="32" placeholder="开业前需配置" />
       </el-form-item>
       <el-form-item label="联系人">
-        <el-input v-model="form.contactName" maxlength="30" />
+        <el-input v-model="form.contactName" disabled />
       </el-form-item>
       <el-form-item label="联系手机">
-        <el-input v-model="form.contactMobile" maxlength="20" />
+        <el-input v-model="form.contactMobile" disabled />
       </el-form-item>
       <el-form-item label="主页公告">
         <el-input v-model="homeConfig.notice" type="textarea" :rows="2" />
@@ -75,7 +75,7 @@
         <el-switch v-model="homeConfig.csEnabled" />
       </el-form-item>
       <el-form-item label="Banner">
-        <UploadImgs v-model="homeConfig.banners" :limit="6" />
+        <UploadImgs v-model="homeConfig.banners" :limit="6" :directory="RESERVATION_TEMP_DIRECTORY" />
       </el-form-item>
       <el-form-item>
         <el-button
@@ -132,6 +132,7 @@ import {
   type MerchantTenantVO,
   type MerchantTenantOpenVO
 } from '@/api/booking/tenant'
+import { RESERVATION_TEMP_DIRECTORY } from '@/utils/reservationFile'
 
 defineOptions({ name: 'BookingMerchantTenant' })
 
@@ -158,7 +159,7 @@ const miniProgramPath = computed(() => {
 })
 
 const rules: FormRules = {
-  name: [{ required: true, message: '请输入企业名称', trigger: 'blur' }]
+  shortName: [{ required: true, message: '请输入展示简称', trigger: 'blur' }]
 }
 
 const statusLabel = computed(() => {
@@ -235,7 +236,6 @@ const handleSave = async () => {
   saving.value = true
   try {
     await updateMerchantTenantProfile({
-      name: form.name,
       shortName: form.shortName,
       logoUrl: form.logoUrl,
       category: form.category,
@@ -243,8 +243,6 @@ const handleSave = async () => {
       latitude: form.latitude,
       longitude: form.longitude,
       wxMchId: form.wxMchId,
-      contactName: form.contactName,
-      contactMobile: form.contactMobile,
       configJson: buildConfigJson()
     })
     ElMessage.success('保存成功')

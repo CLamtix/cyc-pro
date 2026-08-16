@@ -5,19 +5,17 @@ import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import cn.iocoder.yudao.framework.mybatis.core.type.StringListTypeHandler;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
+import cn.iocoder.yudao.module.system.enums.tenant.TenantTypeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 租户 DO
- *
- * <p>含 booking 模块扩展字段（tenant_code、booking_status 等），映射同一张 system_tenant 表。
+ * 租户 DO（SaaS 信息；商家经营资料见 booking 模块 rb_merchant）
  *
  * @author 芋道源码
  */
@@ -46,49 +44,11 @@ public class TenantDO extends BaseDO {
      */
     private String name;
     /**
-     * 小程序入口 code，开业后生成
+     * 租户类型
+     *
+     * 枚举 {@link TenantTypeEnum}
      */
-    private String tenantCode;
-    /**
-     * 展示简称
-     */
-    private String shortName;
-    /**
-     * Logo 地址
-     */
-    private String logoUrl;
-    /**
-     * 业态：STUDY/CHESS/BILLIARD/MEETING 等
-     */
-    private String category;
-    /**
-     * booking 开业状态：DRAFT / OPEN / CLOSED
-     */
-    private String bookingStatus;
-    /**
-     * 开业时间
-     */
-    private LocalDateTime openedAt;
-    /**
-     * 地址
-     */
-    private String address;
-    /**
-     * 纬度
-     */
-    private BigDecimal latitude;
-    /**
-     * 经度
-     */
-    private BigDecimal longitude;
-    /**
-     * 微信支付商户号
-     */
-    private String wxMchId;
-    /**
-     * 主页配置（主题、公告、营业时间等 JSON）
-     */
-    private String configJson;
+    private Integer tenantType;
     /**
      * 联系人的用户编号
      *

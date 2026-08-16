@@ -4,13 +4,14 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantTenantOpenRespVO;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantTenantRespVO;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantTenantUpdateProfileReqVO;
+import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsMerchantUpdateProfileReqVO;
 import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsTenantPageReqVO;
 import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsTenantRespVO;
 import cn.iocoder.yudao.module.booking.controller.app.tenant.vo.AppTenantHomeRespVO;
-import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
+import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
 
 /**
- * 预约业务租户服务：资料维护、开业/歇业、企业主页
+ * 预约业务租户/商家服务：资料维护、开业/歇业、企业主页
  */
 public interface BookingTenantService {
 
@@ -22,7 +23,7 @@ public interface BookingTenantService {
     MerchantTenantRespVO getProfile();
 
     /**
-     * 更新当前租户资料与主页配置
+     * 更新当前租户商家资料与主页配置
      *
      * @param reqVO 更新请求
      */
@@ -49,27 +50,42 @@ public interface BookingTenantService {
     AppTenantHomeRespVO getHome(String tenantCode);
 
     /**
-     * 按 code 查询租户（忽略租户隔离）
+     * 按 code 查询商家（忽略租户隔离）
      *
      * @param tenantCode 企业 code
-     * @return 租户，不存在返回 null
+     * @return 商家，不存在返回 null
      */
-    TenantDO getByTenantCode(String tenantCode);
+    MerchantDO getByTenantCode(String tenantCode);
 
     /**
-     * 校验租户已开业，否则抛 20002/20003
+     * 校验商家已开业，否则抛 20002/20003
      *
-     * @param tenant 租户
+     * @param merchant 商家
      */
-    void validateOpen(TenantDO tenant);
+    void validateOpen(MerchantDO merchant);
 
     /**
-     * 运营端：带 booking_status / tenant_code 的租户分页（忽略租户隔离）
+     * 运营端：商家 booking 状态分页（忽略租户隔离）
      *
      * @param reqVO 筛选
      * @return 分页
      */
     PageResult<OpsTenantRespVO> getOpsBookingPage(OpsTenantPageReqVO reqVO);
+
+    /**
+     * 运营端：商家资料详情
+     *
+     * @param tenantId 租户编号
+     * @return 商家资料
+     */
+    MerchantTenantRespVO getOpsProfile(Long tenantId);
+
+    /**
+     * 运营端代维商家资料
+     *
+     * @param reqVO 更新请求
+     */
+    void updateOpsProfile(OpsMerchantUpdateProfileReqVO reqVO);
 
     /**
      * 运营端强制歇业：booking_status=CLOSED

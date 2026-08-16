@@ -12,6 +12,7 @@ import cn.iocoder.yudao.module.booking.controller.app.cs.vo.AppCsMessageCreateRe
 import cn.iocoder.yudao.module.booking.controller.app.cs.vo.AppCsMessagePageReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.cs.vo.AppCsMessageRespVO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.cs.CsMessageDO;
+import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.cs.CsSessionDO;
 import cn.iocoder.yudao.module.booking.dal.mysql.cs.CsMessageMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.cs.CsSessionMapper;
@@ -19,7 +20,6 @@ import cn.iocoder.yudao.module.booking.enums.CsMsgTypeEnum;
 import cn.iocoder.yudao.module.booking.enums.CsSenderTypeEnum;
 import cn.iocoder.yudao.module.booking.enums.CsSessionStatusEnum;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
-import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -57,10 +57,10 @@ public class CsMessageServiceImpl implements CsMessageService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public AppCsMessageRespVO createUserMessage(String tenantCode, AppCsMessageCreateReqVO reqVO) {
-        TenantDO tenant = requireTenant(tenantCode);
+        MerchantDO merchant = requireTenant(tenantCode);
         Long userId = SecurityFrameworkUtils.getLoginUserId();
         AppCsMessageRespVO[] holder = new AppCsMessageRespVO[1];
-        TenantUtils.execute(tenant.getId(), () -> {
+        TenantUtils.execute(merchant.getTenantId(), () -> {
             CsSessionDO session = requireOpenSession(reqVO.getSessionId());
             if (!Objects.equals(session.getUserId(), userId)) {
                 throw exception(CS_SESSION_NOT_EXISTS);
@@ -75,10 +75,10 @@ public class CsMessageServiceImpl implements CsMessageService {
 
     @Override
     public PageResult<AppCsMessageRespVO> getAppPage(String tenantCode, AppCsMessagePageReqVO reqVO) {
-        TenantDO tenant = requireTenant(tenantCode);
+        MerchantDO merchant = requireTenant(tenantCode);
         Long userId = SecurityFrameworkUtils.getLoginUserId();
         PageResult<AppCsMessageRespVO>[] holder = new PageResult[1];
-        TenantUtils.execute(tenant.getId(), () -> {
+        TenantUtils.execute(merchant.getTenantId(), () -> {
             CsSessionDO session = csSessionService.getRequired(reqVO.getSessionId());
             if (!Objects.equals(session.getUserId(), userId)) {
                 throw exception(CS_SESSION_NOT_EXISTS);
@@ -164,15 +164,15 @@ public class CsMessageServiceImpl implements CsMessageService {
         return new PageResult<>(list, page.getTotal());
     }
 
-    private TenantDO requireTenant(String tenantCode) {
+    private MerchantDO requireTenant(String tenantCode) {
         if (StrUtil.isBlank(tenantCode)) {
             throw exception(TENANT_NOT_EXISTS);
         }
-        TenantDO tenant = bookingTenantService.getByTenantCode(tenantCode);
-        if (tenant == null) {
+        MerchantDO merchant = bookingTenantService.getByTenantCode(tenantCode);
+        if (merchant == null) {
             throw exception(TENANT_NOT_EXISTS);
         }
-        return tenant;
+        return merchant;
     }
 
 }

@@ -30,4 +30,16 @@ public interface FileMapper extends BaseMapperX<FileDO> {
                 .orderByAsc(FileDO::getId));
     }
 
+    /**
+     * 按访问 URL 查询最新一条文件记录
+     *
+     * @param url 访问 URL（已去查询参数）
+     * @return 文件，不存在返回 null
+     */
+    default FileDO selectLatestByUrl(String url) {
+        return selectLastOne(new LambdaQueryWrapperX<FileDO>()
+                .eq(FileDO::getUrl, url)
+                .orderByAsc(FileDO::getId));
+    }
+
 }

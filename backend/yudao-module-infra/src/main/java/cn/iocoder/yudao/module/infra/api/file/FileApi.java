@@ -52,4 +52,13 @@ public interface FileApi {
     String presignGetUrl(@NotEmpty(message = "URL 不能为空") String url,
                          Integer expirationSeconds);
 
+    /**
+     * 将前端 temp 文件拷贝到租户目录，供业务表单落库使用。
+     *
+     * @param url        文件访问 URL
+     * @param tenantCode 租户存储目录名
+     * @return 落库后的访问 URL；非 temp 或空则原样返回
+     */
+    String promoteTempToTenant(String url, @NotEmpty(message = "租户 code 不能为空") String tenantCode);
+
 }

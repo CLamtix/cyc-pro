@@ -6,25 +6,30 @@ import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantTenantOpenRespVO;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantTenantRespVO;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantTenantUpdateProfileReqVO;
+import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsMerchantUpdateProfileReqVO;
 import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsTenantPageReqVO;
 import cn.iocoder.yudao.module.booking.controller.admin.ops.vo.OpsTenantRespVO;
 import cn.iocoder.yudao.module.booking.controller.app.tenant.vo.AppTenantHomeRespVO;
+import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomPriceRuleDO;
+import cn.iocoder.yudao.module.booking.dal.mysql.merchant.MerchantMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.room.RoomMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.room.RoomPriceRuleMapper;
 import cn.iocoder.yudao.module.booking.enums.BookingStatusEnum;
 import cn.iocoder.yudao.module.booking.enums.RoomStatusEnum;
+import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
 import cn.iocoder.yudao.module.booking.service.room.RoomTagUtils;
 import cn.iocoder.yudao.module.booking.service.tenant.event.TenantOpenedEvent;
+import cn.iocoder.yudao.module.booking.util.BookingFileHelper;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import cn.iocoder.yudao.module.system.dal.mysql.tenant.TenantMapper;
+import cn.iocoder.yudao.module.system.enums.tenant.TenantTypeEnum;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -34,13 +39,14 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.*;
 
 /**
- * 预约业务租户服务实现
+ * 预约业务租户/商家服务实现
  */
 @Service
 @Validated
@@ -53,79 +59,69 @@ public class BookingTenantServiceImpl implements BookingTenantService {
     @Resource
     private TenantMapper tenantMapper;
     @Resource
+    private MerchantMapper merchantMapper;
+    @Resource
+    private MerchantService merchantService;
+    @Resource
     private RoomMapper roomMapper;
     @Resource
     private RoomPriceRuleMapper roomPriceRuleMapper;
     @Resource
     private ApplicationEventPublisher eventPublisher;
+    @Resource
+    private BookingFileHelper bookingFileHelper;
 
     @Override
     public MerchantTenantRespVO getProfile() {
-        // 1. 取当前租户
         TenantDO tenant = getRequiredCurrentTenant();
-        MerchantTenantRespVO respVO = BeanUtils.toBean(tenant, MerchantTenantRespVO.class);
-        // 2. 已有 tenantCode 时附带小程序主页路径，供门店码展示
-        fillMiniProgramPath(respVO, tenant.getTenantCode());
-        return respVO;
+        assertNormalTenant(tenant);
+        MerchantDO merchant = merchantService.getRequiredByTenantId(tenant.getId());
+        return toMerchantResp(tenant, merchant);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateProfile(MerchantTenantUpdateProfileReqVO reqVO) {
-        // 1. 校验当前租户存在
         TenantDO tenant = getRequiredCurrentTenant();
-        // 2. 仅更新资料扩展字段
-        TenantDO update = new TenantDO();
-        update.setId(tenant.getId());
-        update.setName(reqVO.getName());
-        update.setShortName(reqVO.getShortName());
-        update.setLogoUrl(reqVO.getLogoUrl());
-        update.setCategory(reqVO.getCategory());
-        update.setAddress(reqVO.getAddress());
-        update.setLatitude(reqVO.getLatitude());
-        update.setLongitude(reqVO.getLongitude());
-        update.setWxMchId(reqVO.getWxMchId());
-        update.setConfigJson(reqVO.getConfigJson());
-        update.setContactName(reqVO.getContactName());
-        update.setContactMobile(reqVO.getContactMobile());
-        tenantMapper.updateById(update);
+        assertNormalTenant(tenant);
+        MerchantDO merchant = merchantService.getRequiredByTenantId(tenant.getId());
+        applyMerchantProfile(merchant, reqVO.getShortName(), reqVO.getLogoUrl(), reqVO.getCategory(),
+                reqVO.getAddress(), reqVO.getLatitude(), reqVO.getLongitude(), reqVO.getWxMchId(),
+                reqVO.getConfigJson());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public MerchantTenantOpenRespVO open() {
-        // 1. 校验当前租户
         TenantDO tenant = getRequiredCurrentTenant();
-        if (BookingStatusEnum.OPEN.getStatus().equals(tenant.getBookingStatus())) {
+        assertNormalTenant(tenant);
+        MerchantDO merchant = merchantService.getRequiredByTenantId(tenant.getId());
+        if (BookingStatusEnum.OPEN.getStatus().equals(merchant.getBookingStatus())) {
             throw exception(TENANT_ALREADY_OPEN);
         }
-        // 2. 开业条件：至少 1 个上架房间 + 支付商户号
         List<String> missing = new ArrayList<>();
         Long onShelfCount = roomMapper.selectCountByTenantIdAndStatus(tenant.getId(),
                 RoomStatusEnum.ON_SHELF.getStatus());
         if (onShelfCount == null || onShelfCount <= 0) {
             missing.add("至少上架 1 个房间");
         }
-        if (StrUtil.isBlank(tenant.getWxMchId())) {
+        if (StrUtil.isBlank(merchant.getWxMchId())) {
             missing.add("配置微信支付商户号");
         }
         if (CollUtil.isNotEmpty(missing)) {
             throw exception(TENANT_OPEN_CONDITION_NOT_MET, String.join("；", missing));
         }
-        // 3. 生成或复用 tenant_code
-        String tenantCode = tenant.getTenantCode();
+        String tenantCode = merchant.getTenantCode();
         if (StrUtil.isBlank(tenantCode)) {
             tenantCode = generateUniqueTenantCode();
         }
         LocalDateTime openedAt = LocalDateTime.now();
-        // 4. 更新开业状态
-        TenantDO update = new TenantDO();
-        update.setId(tenant.getId());
+        MerchantDO update = new MerchantDO();
+        update.setId(merchant.getId());
         update.setTenantCode(tenantCode);
         update.setBookingStatus(BookingStatusEnum.OPEN.getStatus());
         update.setOpenedAt(openedAt);
-        tenantMapper.updateById(update);
-        // 5. 发布开业事件
+        merchantMapper.updateById(update);
         eventPublisher.publishEvent(new TenantOpenedEvent(this, tenant.getId(), tenantCode));
 
         MerchantTenantOpenRespVO respVO = new MerchantTenantOpenRespVO();
@@ -138,57 +134,54 @@ public class BookingTenantServiceImpl implements BookingTenantService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void close() {
-        // 1. 校验当前租户
         TenantDO tenant = getRequiredCurrentTenant();
-        if (!BookingStatusEnum.OPEN.getStatus().equals(tenant.getBookingStatus())) {
+        assertNormalTenant(tenant);
+        MerchantDO merchant = merchantService.getRequiredByTenantId(tenant.getId());
+        if (!BookingStatusEnum.OPEN.getStatus().equals(merchant.getBookingStatus())) {
             throw exception(TENANT_NOT_OPEN);
         }
-        // 2. 歇业
-        TenantDO update = new TenantDO();
-        update.setId(tenant.getId());
+        MerchantDO update = new MerchantDO();
+        update.setId(merchant.getId());
         update.setBookingStatus(BookingStatusEnum.CLOSED.getStatus());
-        tenantMapper.updateById(update);
+        merchantMapper.updateById(update);
     }
 
     @Override
     public AppTenantHomeRespVO getHome(String tenantCode) {
-        // 1. 按 code 查租户（忽略租户隔离）
-        TenantDO tenant = getByTenantCode(tenantCode);
+        MerchantDO merchant = getByTenantCode(tenantCode);
+        if (merchant == null) {
+            throw exception(TENANT_NOT_EXISTS);
+        }
+        TenantDO tenant = TenantUtils.executeIgnore(() -> tenantMapper.selectById(merchant.getTenantId()));
         if (tenant == null) {
             throw exception(TENANT_NOT_EXISTS);
         }
-        // 2. 已歇业：返回主页歇业态（不抛错，C 端展示歇业 UI）
-        if (BookingStatusEnum.CLOSED.getStatus().equals(tenant.getBookingStatus())) {
+        if (BookingStatusEnum.CLOSED.getStatus().equals(merchant.getBookingStatus())) {
             AppTenantHomeRespVO closed = new AppTenantHomeRespVO();
-            closed.setTenant(buildTenantInfo(tenant));
-            closed.setHome(parseHomeConfig(tenant.getConfigJson()));
+            closed.setTenant(buildTenantInfo(tenant, merchant));
+            closed.setHome(parseHomeConfig(merchant.getConfigJson()));
             closed.setRooms(Collections.emptyList());
             return closed;
         }
-        // 3. 未开业明确报错
-        validateOpen(tenant);
-        // 4. 聚合主页配置与上架房间摘要
+        validateOpen(merchant);
         AppTenantHomeRespVO respVO = new AppTenantHomeRespVO();
-        respVO.setTenant(buildTenantInfo(tenant));
-        respVO.setHome(parseHomeConfig(tenant.getConfigJson()));
-        respVO.setRooms(buildRoomSummaries(tenant.getId()));
+        respVO.setTenant(buildTenantInfo(tenant, merchant));
+        respVO.setHome(parseHomeConfig(merchant.getConfigJson()));
+        respVO.setRooms(buildRoomSummaries(merchant.getTenantId()));
         return respVO;
     }
 
     @Override
-    public TenantDO getByTenantCode(String tenantCode) {
-        if (StrUtil.isBlank(tenantCode)) {
-            return null;
-        }
-        return TenantUtils.executeIgnore(() -> tenantMapper.selectByTenantCode(tenantCode));
+    public MerchantDO getByTenantCode(String tenantCode) {
+        return merchantService.getByTenantCode(tenantCode);
     }
 
     @Override
-    public void validateOpen(TenantDO tenant) {
-        if (tenant == null) {
+    public void validateOpen(MerchantDO merchant) {
+        if (merchant == null) {
             throw exception(TENANT_NOT_EXISTS);
         }
-        String status = tenant.getBookingStatus();
+        String status = merchant.getBookingStatus();
         if (BookingStatusEnum.CLOSED.getStatus().equals(status)) {
             throw exception(TENANT_CLOSED);
         }
@@ -199,53 +192,123 @@ public class BookingTenantServiceImpl implements BookingTenantService {
 
     @Override
     public PageResult<OpsTenantRespVO> getOpsBookingPage(OpsTenantPageReqVO reqVO) {
-        // 1. 跨租户查询 system_tenant（排除系统套餐租户）
-        PageResult<TenantDO> page = TenantUtils.executeIgnore(() -> tenantMapper.selectPage(reqVO,
-                new LambdaQueryWrapperX<TenantDO>()
-                        .likeIfPresent(TenantDO::getName, reqVO.getName())
-                        .likeIfPresent(TenantDO::getTenantCode, reqVO.getTenantCode())
-                        .eqIfPresent(TenantDO::getBookingStatus, reqVO.getBookingStatus())
-                        .ne(TenantDO::getPackageId, TenantDO.PACKAGE_ID_SYSTEM)
-                        .orderByDesc(TenantDO::getId)));
-        // 2. 转 VO，并补小程序主页路径
-        PageResult<OpsTenantRespVO> result = BeanUtils.toBean(page, OpsTenantRespVO.class);
-        if (result.getList() != null) {
-            for (OpsTenantRespVO item : result.getList()) {
-                fillMiniProgramPath(item, item.getTenantCode());
+        // 先按租户名筛出候选 tenantId，再查商家分页
+        Map<Long, TenantDO> tenantMap;
+        if (StrUtil.isNotBlank(reqVO.getName())) {
+            List<TenantDO> tenants = TenantUtils.executeIgnore(() -> tenantMapper.selectList(
+                    new cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX<TenantDO>()
+                            .like(TenantDO::getName, reqVO.getName())
+                            .ne(TenantDO::getTenantType, TenantTypeEnum.SYSTEM.getType())));
+            if (CollUtil.isEmpty(tenants)) {
+                return PageResult.empty();
+            }
+            tenantMap = tenants.stream().collect(Collectors.toMap(TenantDO::getId, Function.identity()));
+        } else {
+            tenantMap = null;
+        }
+
+        PageResult<MerchantDO> page = TenantUtils.executeIgnore(() -> {
+            cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX<MerchantDO> wrapper =
+                    new cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX<MerchantDO>()
+                            .likeIfPresent(MerchantDO::getTenantCode, reqVO.getTenantCode())
+                            .eqIfPresent(MerchantDO::getBookingStatus, reqVO.getBookingStatus())
+                            .orderByDesc(MerchantDO::getId);
+            if (tenantMap != null) {
+                wrapper.in(MerchantDO::getTenantId, tenantMap.keySet());
+            }
+            return merchantMapper.selectPage(reqVO, wrapper);
+        });
+
+        List<OpsTenantRespVO> list = new ArrayList<>();
+        if (CollUtil.isNotEmpty(page.getList())) {
+            Set<Long> tenantIds = page.getList().stream().map(MerchantDO::getTenantId).collect(Collectors.toSet());
+            Map<Long, TenantDO> map = loadTenantMap(tenantIds);
+            for (MerchantDO merchant : page.getList()) {
+                TenantDO tenant = map.get(merchant.getTenantId());
+                if (tenant != null && isSystemTenant(tenant)) {
+                    continue;
+                }
+                OpsTenantRespVO item = new OpsTenantRespVO();
+                item.setId(merchant.getTenantId());
+                if (tenant != null) {
+                    item.setName(tenant.getName());
+                    item.setContactName(tenant.getContactName());
+                    item.setContactMobile(tenant.getContactMobile());
+                    item.setStatus(tenant.getStatus());
+                }
+                item.setTenantCode(merchant.getTenantCode());
+                item.setBookingStatus(merchant.getBookingStatus());
+                item.setOpenedAt(merchant.getOpenedAt());
+                item.setCategory(merchant.getCategory());
+                item.setAddress(merchant.getAddress());
+                fillMiniProgramPath(item, merchant.getTenantCode());
+                list.add(item);
             }
         }
-        return result;
+        return new PageResult<>(list, page.getTotal());
+    }
+
+    @Override
+    public MerchantTenantRespVO getOpsProfile(Long tenantId) {
+        TenantDO tenant = requireNormalTenant(tenantId);
+        MerchantDO merchant = merchantService.getRequiredByTenantId(tenantId);
+        return toMerchantResp(tenant, merchant);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateOpsProfile(OpsMerchantUpdateProfileReqVO reqVO) {
+        TenantDO tenant = requireNormalTenant(reqVO.getTenantId());
+        MerchantDO merchant = merchantService.getRequiredByTenantId(tenant.getId());
+        applyMerchantProfile(merchant, reqVO.getShortName(), reqVO.getLogoUrl(), reqVO.getCategory(),
+                reqVO.getAddress(), reqVO.getLatitude(), reqVO.getLongitude(), reqVO.getWxMchId(),
+                reqVO.getConfigJson());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void forceClose(Long tenantId) {
-        // 1. 加载目标租户
-        TenantDO tenant = TenantUtils.executeIgnore(() -> tenantMapper.selectById(tenantId));
-        if (tenant == null) {
-            throw exception(TENANT_NOT_EXISTS);
-        }
-        // 2. 系统租户不可歇业
-        if (TenantDO.PACKAGE_ID_SYSTEM.equals(tenant.getPackageId())) {
-            throw exception(TENANT_FORCE_CLOSE_NOT_ALLOWED);
-        }
-        // 3. 仅已开业可强制歇业
-        if (!BookingStatusEnum.OPEN.getStatus().equals(tenant.getBookingStatus())) {
+        TenantDO tenant = requireNormalTenant(tenantId);
+        MerchantDO merchant = merchantService.getRequiredByTenantId(tenant.getId());
+        if (!BookingStatusEnum.OPEN.getStatus().equals(merchant.getBookingStatus())) {
             throw exception(TENANT_NOT_OPEN);
         }
-        // 4. 更新为 CLOSED
-        TenantDO update = new TenantDO();
-        update.setId(tenant.getId());
+        MerchantDO update = new MerchantDO();
+        update.setId(merchant.getId());
         update.setBookingStatus(BookingStatusEnum.CLOSED.getStatus());
-        TenantUtils.executeIgnore(() -> tenantMapper.updateById(update));
+        TenantUtils.executeIgnore(() -> merchantMapper.updateById(update));
         log.info("[forceClose][tenantId={}] 运营强制歇业", tenantId);
     }
 
-    /**
-     * 获取当前登录上下文对应的租户
-     *
-     * @return 租户
-     */
+    private void applyMerchantProfile(MerchantDO merchant, String shortName, String logoUrl, String category,
+                                      String address, java.math.BigDecimal latitude, java.math.BigDecimal longitude,
+                                      String wxMchId, String configJson) {
+        String promotedLogo = bookingFileHelper.promoteUrl(logoUrl, merchant.getTenantId(), merchant.getTenantCode());
+        String promotedConfig = bookingFileHelper.promoteConfigJson(configJson, merchant.getTenantId(),
+                merchant.getTenantCode());
+        MerchantDO update = new MerchantDO();
+        update.setId(merchant.getId());
+        update.setShortName(shortName);
+        update.setLogoUrl(promotedLogo);
+        update.setCategory(category);
+        update.setAddress(address);
+        update.setLatitude(latitude);
+        update.setLongitude(longitude);
+        update.setWxMchId(wxMchId);
+        update.setConfigJson(promotedConfig);
+        TenantUtils.executeIgnore(() -> merchantMapper.updateById(update));
+    }
+
+    private MerchantTenantRespVO toMerchantResp(TenantDO tenant, MerchantDO merchant) {
+        MerchantTenantRespVO respVO = BeanUtils.toBean(merchant, MerchantTenantRespVO.class);
+        respVO.setId(tenant.getId());
+        respVO.setName(tenant.getName());
+        respVO.setContactName(tenant.getContactName());
+        respVO.setContactMobile(tenant.getContactMobile());
+        fillMiniProgramPath(respVO, merchant.getTenantCode());
+        return respVO;
+    }
+
     private TenantDO getRequiredCurrentTenant() {
         Long tenantId = TenantContextHolder.getRequiredTenantId();
         TenantDO tenant = tenantMapper.selectById(tenantId);
@@ -255,15 +318,35 @@ public class BookingTenantServiceImpl implements BookingTenantService {
         return tenant;
     }
 
-    /**
-     * 生成唯一短 code
-     *
-     * @return tenant_code
-     */
+    private TenantDO requireNormalTenant(Long tenantId) {
+        TenantDO tenant = TenantUtils.executeIgnore(() -> tenantMapper.selectById(tenantId));
+        if (tenant == null) {
+            throw exception(TENANT_NOT_EXISTS);
+        }
+        assertNormalTenant(tenant);
+        return tenant;
+    }
+
+    private void assertNormalTenant(TenantDO tenant) {
+        if (isSystemTenant(tenant)) {
+            throw exception(MERCHANT_SYSTEM_TENANT_NOT_ALLOWED);
+        }
+    }
+
+    private boolean isSystemTenant(TenantDO tenant) {
+        if (tenant == null) {
+            return false;
+        }
+        if (tenant.getTenantType() != null) {
+            return Objects.equals(tenant.getTenantType(), TenantTypeEnum.SYSTEM.getType());
+        }
+        return Objects.equals(tenant.getPackageId(), TenantDO.PACKAGE_ID_SYSTEM);
+    }
+
     private String generateUniqueTenantCode() {
         for (int i = 0; i < 20; i++) {
             String code = RandomUtil.randomString("abcdefghijklmnopqrstuvwxyz0123456789", TENANT_CODE_LENGTH);
-            TenantDO exists = TenantUtils.executeIgnore(() -> tenantMapper.selectByTenantCode(code));
+            MerchantDO exists = merchantService.getByTenantCode(code);
             if (exists == null) {
                 return code;
             }
@@ -271,55 +354,31 @@ public class BookingTenantServiceImpl implements BookingTenantService {
         throw exception(TENANT_OPEN_CONDITION_NOT_MET, "生成企业 code 失败，请重试");
     }
 
-    /**
-     * 构建企业信息块
-     *
-     * @param tenant 租户
-     * @return TenantInfo
-     */
-    private AppTenantHomeRespVO.TenantInfo buildTenantInfo(TenantDO tenant) {
+    private AppTenantHomeRespVO.TenantInfo buildTenantInfo(TenantDO tenant, MerchantDO merchant) {
         AppTenantHomeRespVO.TenantInfo info = new AppTenantHomeRespVO.TenantInfo();
-        info.setCode(tenant.getTenantCode());
-        info.setName(StrUtil.blankToDefault(tenant.getShortName(), tenant.getName()));
-        info.setLogoUrl(tenant.getLogoUrl());
-        info.setStatus(tenant.getBookingStatus());
-        info.setAddress(tenant.getAddress());
-        info.setLatitude(tenant.getLatitude());
-        info.setLongitude(tenant.getLongitude());
+        info.setCode(merchant.getTenantCode());
+        info.setName(StrUtil.blankToDefault(merchant.getShortName(), tenant.getName()));
+        info.setLogoUrl(merchant.getLogoUrl());
+        info.setStatus(merchant.getBookingStatus());
+        info.setAddress(merchant.getAddress());
+        info.setLatitude(merchant.getLatitude());
+        info.setLongitude(merchant.getLongitude());
         info.setContactMobile(tenant.getContactMobile());
         return info;
     }
 
-    /**
-     * 按 tenantCode 写入小程序主页路径
-     *
-     * @param target     带 setter 的 VO
-     * @param tenantCode 企业 code
-     */
     private void fillMiniProgramPath(MerchantTenantRespVO target, String tenantCode) {
         if (target != null && StrUtil.isNotBlank(tenantCode)) {
             target.setMiniProgramPath(MINI_PROGRAM_PATH_PREFIX + tenantCode);
         }
     }
 
-    /**
-     * 按 tenantCode 写入小程序主页路径
-     *
-     * @param target     带 setter 的 VO
-     * @param tenantCode 企业 code
-     */
     private void fillMiniProgramPath(OpsTenantRespVO target, String tenantCode) {
         if (target != null && StrUtil.isNotBlank(tenantCode)) {
             target.setMiniProgramPath(MINI_PROGRAM_PATH_PREFIX + tenantCode);
         }
     }
 
-    /**
-     * 解析 config_json 为主页配置
-     *
-     * @param configJson JSON 字符串
-     * @return HomeConfig
-     */
     private AppTenantHomeRespVO.HomeConfig parseHomeConfig(String configJson) {
         AppTenantHomeRespVO.HomeConfig home = new AppTenantHomeRespVO.HomeConfig();
         home.setBanners(Collections.emptyList());
@@ -340,12 +399,6 @@ public class BookingTenantServiceImpl implements BookingTenantService {
         return parsed;
     }
 
-    /**
-     * 构建上架房间摘要（含起价）
-     *
-     * @param tenantId 租户编号
-     * @return 房间摘要列表
-     */
     private List<AppTenantHomeRespVO.RoomSummary> buildRoomSummaries(Long tenantId) {
         return TenantUtils.execute(tenantId, () -> {
             List<RoomDO> rooms = roomMapper.selectListByTenantIdAndStatus(tenantId,
@@ -370,12 +423,6 @@ public class BookingTenantServiceImpl implements BookingTenantService {
         });
     }
 
-    /**
-     * 房间起价：取启用规则中最低 priceFen
-     *
-     * @param roomIds 房间编号
-     * @return roomId -> 起价分
-     */
     private Map<Long, Integer> buildStartingPriceMap(Set<Long> roomIds) {
         if (CollUtil.isEmpty(roomIds)) {
             return Collections.emptyMap();
@@ -389,6 +436,17 @@ public class BookingTenantServiceImpl implements BookingTenantService {
             map.merge(rule.getRoomId(), rule.getPriceFen(), Math::min);
         }
         return map;
+    }
+
+    private Map<Long, TenantDO> loadTenantMap(Collection<Long> tenantIds) {
+        if (CollUtil.isEmpty(tenantIds)) {
+            return Collections.emptyMap();
+        }
+        List<TenantDO> tenants = TenantUtils.executeIgnore(() -> tenantMapper.selectList(TenantDO::getId, tenantIds));
+        if (CollUtil.isEmpty(tenants)) {
+            return Collections.emptyMap();
+        }
+        return tenants.stream().collect(Collectors.toMap(TenantDO::getId, Function.identity()));
     }
 
 }

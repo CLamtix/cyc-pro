@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.*;
 import cn.iocoder.yudao.module.booking.controller.app.room.vo.AppRoomRespVO;
@@ -15,9 +16,10 @@ import cn.iocoder.yudao.module.booking.dal.mysql.room.RoomImageMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.room.RoomMapper;
 import cn.iocoder.yudao.module.booking.enums.PriceRuleStatusEnum;
 import cn.iocoder.yudao.module.booking.enums.RoomStatusEnum;
+import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
+import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
-import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
-import cn.iocoder.yudao.module.system.dal.mysql.tenant.TenantMapper;
+import cn.iocoder.yudao.module.booking.util.BookingFileHelper;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -50,25 +52,31 @@ public class RoomServiceImpl implements RoomService {
     @Resource
     private BookingTenantService bookingTenantService;
     @Resource
-    private TenantMapper tenantMapper;
+    private MerchantService merchantService;
+    @Resource
+    private BookingFileHelper bookingFileHelper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createRoom(MerchantRoomCreateReqVO reqVO) {
-        // 1. 写入房间，默认草稿
+        // 1. temp 图片落租户目录
+        MerchantDO merchant = requireCurrentMerchant();
+        List<String> imageUrls = bookingFileHelper.promoteUrls(reqVO.getImageUrls(), merchant);
+        String coverUrl = resolveCoverUrl(bookingFileHelper.promoteUrl(reqVO.getCoverUrl(), merchant), imageUrls);
+        // 2. 写入房间，默认草稿
         RoomDO room = new RoomDO();
         room.setName(reqVO.getName());
         room.setDescription(reqVO.getDescription());
-        room.setCoverUrl(resolveCoverUrl(reqVO.getCoverUrl(), reqVO.getImageUrls()));
+        room.setCoverUrl(coverUrl);
         room.setCapacity(reqVO.getCapacity());
         room.setTags(RoomTagUtils.formatTags(reqVO.getTags()));
         room.setAreaSqm(reqVO.getAreaSqm());
         room.setStatus(RoomStatusEnum.DRAFT.getStatus());
         room.setSortNo(reqVO.getSortNo() != null ? reqVO.getSortNo() : 0);
         roomMapper.insert(room);
-        // 2. 写入相册
-        replaceImages(room.getId(), reqVO.getImageUrls());
-        // 3. 写入价格规则
+        // 3. 写入相册
+        replaceImages(room.getId(), imageUrls);
+        // 4. 写入价格规则
         roomPriceService.replaceRules(room.getId(), reqVO.getPriceRules());
         return room.getId();
     }
@@ -78,12 +86,15 @@ public class RoomServiceImpl implements RoomService {
     public void updateRoom(MerchantRoomUpdateReqVO reqVO) {
         // 1. 校验存在
         validateRoomExists(reqVO.getId());
-        // 2. 更新基础字段
+        MerchantDO merchant = requireCurrentMerchant();
+        // 2. temp 封面落租户目录
+        String coverUrl = bookingFileHelper.promoteUrl(reqVO.getCoverUrl(), merchant);
+        // 3. 更新基础字段
         RoomDO update = new RoomDO();
         update.setId(reqVO.getId());
         update.setName(reqVO.getName());
         update.setDescription(reqVO.getDescription());
-        update.setCoverUrl(reqVO.getCoverUrl());
+        update.setCoverUrl(coverUrl);
         update.setCapacity(reqVO.getCapacity());
         update.setTags(RoomTagUtils.formatTags(reqVO.getTags()));
         update.setAreaSqm(reqVO.getAreaSqm());
@@ -149,12 +160,14 @@ public class RoomServiceImpl implements RoomService {
     @Transactional(rollbackFor = Exception.class)
     public void updateImages(MerchantRoomUpdateImagesReqVO reqVO) {
         RoomDO room = validateRoomExists(reqVO.getId());
-        replaceImages(reqVO.getId(), reqVO.getImageUrls());
+        MerchantDO merchant = requireCurrentMerchant();
+        List<String> imageUrls = bookingFileHelper.promoteUrls(reqVO.getImageUrls(), merchant);
+        replaceImages(reqVO.getId(), imageUrls);
         // 封面为空时用相册第一张补齐
-        if (StrUtil.isBlank(room.getCoverUrl()) && CollUtil.isNotEmpty(reqVO.getImageUrls())) {
+        if (StrUtil.isBlank(room.getCoverUrl()) && CollUtil.isNotEmpty(imageUrls)) {
             RoomDO update = new RoomDO();
             update.setId(room.getId());
-            update.setCoverUrl(reqVO.getImageUrls().get(0));
+            update.setCoverUrl(imageUrls.get(0));
             roomMapper.updateById(update);
         }
     }
@@ -187,11 +200,11 @@ public class RoomServiceImpl implements RoomService {
     @Override
     public List<AppRoomRespVO> getAppRoomList(String tenantCode) {
         // 1. 校验企业开业
-        TenantDO tenant = bookingTenantService.getByTenantCode(tenantCode);
-        bookingTenantService.validateOpen(tenant);
+        MerchantDO merchant = bookingTenantService.getByTenantCode(tenantCode);
+        bookingTenantService.validateOpen(merchant);
         // 2. 上架房间摘要
-        return TenantUtils.execute(tenant.getId(), () -> {
-            List<RoomDO> rooms = roomMapper.selectListByTenantIdAndStatus(tenant.getId(),
+        return TenantUtils.execute(merchant.getTenantId(), () -> {
+            List<RoomDO> rooms = roomMapper.selectListByTenantIdAndStatus(merchant.getTenantId(),
                     RoomStatusEnum.ON_SHELF.getStatus());
             if (CollUtil.isEmpty(rooms)) {
                 return Collections.emptyList();
@@ -237,8 +250,8 @@ public class RoomServiceImpl implements RoomService {
      * @return 详情
      */
     private AppRoomRespVO buildAppDetail(RoomDO room) {
-        TenantDO tenant = TenantUtils.executeIgnore(() -> tenantMapper.selectById(room.getTenantId()));
-        bookingTenantService.validateOpen(tenant);
+        MerchantDO merchant = merchantService.getRequiredByTenantId(room.getTenantId());
+        bookingTenantService.validateOpen(merchant);
         Map<Long, Integer> priceMap = roomPriceService.buildStartingPriceMap(Collections.singleton(room.getId()));
         AppRoomRespVO respVO = toAppSummary(room, priceMap.getOrDefault(room.getId(), 0));
         respVO.setDescription(room.getDescription());
@@ -247,6 +260,16 @@ public class RoomServiceImpl implements RoomService {
         List<RoomPriceRuleDO> rules = roomPriceService.listEnableByRoomIds(Collections.singleton(room.getId()));
         respVO.setPriceRules(toAppPriceRules(rules));
         return respVO;
+    }
+
+    /**
+     * 当前登录租户对应商家（资料/图片落库用）
+     *
+     * @return 商家
+     */
+    private MerchantDO requireCurrentMerchant() {
+        Long tenantId = TenantContextHolder.getRequiredTenantId();
+        return merchantService.getRequiredByTenantId(tenantId);
     }
 
     /**

@@ -1,11 +1,11 @@
 <template>
-  <!-- 运营：租户 booking 状态巡检、强制歇业。租户 CRUD 走系统管理-租户管理 -->
+  <!-- 运营：商家资料代维、强制歇业。租户 CRUD 走系统管理-租户管理 -->
   <ContentWrap>
     <el-alert
       class="mb-12px"
       type="info"
       :closable="false"
-      title="创建租户与管理员账号请使用「系统管理 → 租户管理」。本页仅查看 booking 开业状态并可强制歇业。"
+      title="创建租户与管理员账号请使用「系统管理 → 租户管理」。本页可代维商家资料并强制歇业。"
     />
     <el-form
       class="-mb-15px"
@@ -94,8 +94,16 @@
           {{ scope.row.contactMobile || '-' }}
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="120" fixed="right">
+      <el-table-column label="操作" align="center" width="180" fixed="right">
         <template #default="scope">
+          <el-button
+            link
+            type="primary"
+            v-hasPermi="['booking:ops-tenant:update']"
+            @click="openEdit(scope.row)"
+          >
+            编辑资料
+          </el-button>
           <el-button
             v-if="scope.row.bookingStatus === 'OPEN'"
             link
@@ -105,7 +113,6 @@
           >
             强制歇业
           </el-button>
-          <span v-else class="text-gray-400">-</span>
         </template>
       </el-table-column>
     </el-table>
@@ -116,19 +123,65 @@
       @pagination="getList"
     />
   </ContentWrap>
+
+  <Dialog v-model="editVisible" title="代维商家资料" width="560px">
+    <el-form v-loading="editLoading" :model="editForm" label-width="110px">
+      <el-form-item label="企业名称">
+        <el-input :model-value="editForm.name" disabled />
+      </el-form-item>
+      <el-form-item label="展示简称">
+        <el-input v-model="editForm.shortName" maxlength="32" />
+      </el-form-item>
+      <el-form-item label="业态">
+        <el-select v-model="editForm.category" clearable class="!w-240px">
+          <el-option label="自习室" value="STUDY" />
+          <el-option label="棋牌" value="CHESS" />
+          <el-option label="台球" value="BILLIARD" />
+          <el-option label="会议室" value="MEETING" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="Logo">
+        <UploadImg
+          v-model="editForm.logoUrl"
+          height="96px"
+          width="96px"
+          :directory="RESERVATION_TEMP_DIRECTORY"
+        />
+      </el-form-item>
+      <el-form-item label="地址">
+        <el-input v-model="editForm.address" maxlength="256" />
+      </el-form-item>
+      <el-form-item label="微信商户号">
+        <el-input v-model="editForm.wxMchId" maxlength="32" />
+      </el-form-item>
+      <el-form-item label="主页公告">
+        <el-input v-model="homeConfig.notice" type="textarea" :rows="2" />
+      </el-form-item>
+      <el-form-item label="营业时间">
+        <el-input v-model="homeConfig.businessHours" placeholder="09:00-22:00" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="editVisible = false">取消</el-button>
+      <el-button type="primary" :loading="editSaving" @click="handleSaveEdit">保存</el-button>
+    </template>
+  </Dialog>
 </template>
 
 <script lang="ts" setup>
 /**
- * 运营：租户 booking 状态列表、强制歇业
+ * 运营：商家资料代维、强制歇业
  */
 import { ElMessageBox } from 'element-plus'
 import { useClipboard } from '@vueuse/core'
 import {
   getOpsTenantBookingPage,
   forceCloseOpsTenant,
+  getOpsTenantProfile,
+  updateOpsTenantProfile,
   type OpsTenantVO
 } from '@/api/booking/ops'
+import { RESERVATION_TEMP_DIRECTORY } from '@/utils/reservationFile'
 
 defineOptions({ name: 'BookingOpsTenant' })
 
@@ -144,6 +197,28 @@ const queryParams = reactive({
   name: undefined as string | undefined,
   tenantCode: undefined as string | undefined,
   bookingStatus: undefined as string | undefined
+})
+
+const editVisible = ref(false)
+const editLoading = ref(false)
+const editSaving = ref(false)
+const editForm = reactive({
+  tenantId: undefined as number | undefined,
+  name: '',
+  shortName: '',
+  category: '',
+  logoUrl: '',
+  address: '',
+  wxMchId: '',
+  latitude: undefined as number | undefined,
+  longitude: undefined as number | undefined
+})
+const homeConfig = reactive({
+  notice: '',
+  businessHours: '',
+  themeColor: '#1F6FEB',
+  banners: [] as string[],
+  csEnabled: false
 })
 
 const statusLabel = (status?: string) => {
@@ -206,6 +281,76 @@ const handleForceClose = async (row: OpsTenantVO) => {
   await forceCloseOpsTenant({ tenantId: row.id })
   message.success('已强制歇业')
   await getList()
+}
+
+const parseConfigJson = (configJson?: string) => {
+  homeConfig.notice = ''
+  homeConfig.businessHours = ''
+  homeConfig.themeColor = '#1F6FEB'
+  homeConfig.banners = []
+  homeConfig.csEnabled = false
+  if (!configJson) return
+  try {
+    const parsed = JSON.parse(configJson)
+    homeConfig.notice = parsed.notice || ''
+    homeConfig.businessHours = parsed.businessHours || ''
+    homeConfig.themeColor = parsed.themeColor || '#1F6FEB'
+    homeConfig.banners = parsed.banners || []
+    homeConfig.csEnabled = !!parsed.csEnabled
+  } catch {
+    // ignore
+  }
+}
+
+/** 打开代维表单 */
+const openEdit = async (row: OpsTenantVO) => {
+  if (!row.id) return
+  editVisible.value = true
+  editLoading.value = true
+  try {
+    const data = await getOpsTenantProfile(row.id)
+    editForm.tenantId = row.id
+    editForm.name = data.name || ''
+    editForm.shortName = data.shortName || ''
+    editForm.category = data.category || ''
+    editForm.logoUrl = data.logoUrl || ''
+    editForm.address = data.address || ''
+    editForm.wxMchId = data.wxMchId || ''
+    editForm.latitude = data.latitude
+    editForm.longitude = data.longitude
+    parseConfigJson(data.configJson)
+  } finally {
+    editLoading.value = false
+  }
+}
+
+const handleSaveEdit = async () => {
+  if (!editForm.tenantId) return
+  editSaving.value = true
+  try {
+    await updateOpsTenantProfile({
+      tenantId: editForm.tenantId,
+      shortName: editForm.shortName,
+      category: editForm.category,
+      logoUrl: editForm.logoUrl,
+      address: editForm.address,
+      wxMchId: editForm.wxMchId,
+      latitude: editForm.latitude,
+      longitude: editForm.longitude,
+      configJson: JSON.stringify({
+        banners: homeConfig.banners || [],
+        notice: homeConfig.notice,
+        themeColor: homeConfig.themeColor,
+        businessHours: homeConfig.businessHours,
+        csEnabled: homeConfig.csEnabled
+      })
+    })
+    message.success('保存成功')
+    editVisible.value = false
+    await getList()
+  } finally {
+    editSaving.value = false
+  }
 }
 
 onMounted(getList)

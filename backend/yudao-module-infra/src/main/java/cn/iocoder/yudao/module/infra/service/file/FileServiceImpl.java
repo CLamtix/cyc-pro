@@ -17,9 +17,11 @@ import cn.iocoder.yudao.module.infra.dal.mysql.file.FileMapper;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.FileClient;
 import cn.iocoder.yudao.module.infra.framework.file.core.utils.FilePathUtils;
 import cn.iocoder.yudao.module.infra.framework.file.core.utils.FileTypeUtils;
+import cn.iocoder.yudao.module.infra.framework.file.core.utils.ReservationFilePaths;
 import com.google.common.annotations.VisibleForTesting;
 import jakarta.annotation.Resource;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -27,6 +29,7 @@ import java.util.List;
 import static cn.hutool.core.date.DatePattern.PURE_DATE_PATTERN;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.FILE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.FILE_PATH_INVALID;
 
 /**
  * 文件 Service 实现类
@@ -34,6 +37,7 @@ import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.FILE_NOT_EX
  * @author 芋道源码
  */
 @Service
+@Slf4j
 public class FileServiceImpl implements FileService {
 
     /**
@@ -241,6 +245,67 @@ public class FileServiceImpl implements FileService {
     @Override
     public FileDO getFileByConfigIdAndPath(Long configId, String path) {
         return fileMapper.selectLatestByConfigIdAndPath(configId, path);
+    }
+
+    @Override
+    @SneakyThrows
+    public String promoteTempToTenant(String url, String tenantCode) {
+        // 1. 空 URL 直接返回
+        if (StrUtil.isBlank(url)) {
+            return url;
+        }
+        ReservationFilePaths.validateTenantCode(tenantCode);
+        String cleanUrl = HttpUtils.removeUrlQuery(url.trim());
+
+        // 2. 解析相对 path（优先查库，其次从 URL 中截取 reservation/...）
+        String path = resolveRelativePath(cleanUrl);
+        if (StrUtil.isBlank(path) || !ReservationFilePaths.isTempPath(path)) {
+            return cleanUrl;
+        }
+
+        // 3. 读取 temp 内容并上传到租户目录
+        FilePathUtils.validatePath(path);
+        FileClient client = fileConfigService.getMasterFileClient();
+        Assert.notNull(client, "客户端(master) 不能为空");
+        byte[] content = client.getContent(path);
+        if (content == null || content.length == 0) {
+            throw exception(FILE_NOT_EXISTS);
+        }
+        String targetPath = ReservationFilePaths.toTenantPath(path, tenantCode);
+        FilePathUtils.validatePath(targetPath);
+        String type = FileTypeUtils.getMineType(content, FileUtil.getName(path));
+        String newUrl = client.upload(content, targetPath, type);
+
+        // 4. 记录新文件元数据
+        fileMapper.insert(new FileDO().setConfigId(client.getId())
+                .setName(FileUtil.getName(targetPath)).setPath(targetPath).setUrl(newUrl)
+                .setType(type).setSize((long) content.length));
+        log.info("[promoteTempToTenant][temp({}) -> tenant({})]", path, targetPath);
+        return newUrl;
+    }
+
+    /**
+     * 从访问 URL 解析文件相对 path。
+     *
+     * @param cleanUrl 已去除 query 的 URL
+     * @return 相对 path，无法解析时返回 null
+     */
+    private String resolveRelativePath(String cleanUrl) {
+        FileDO file = fileMapper.selectLatestByUrl(cleanUrl);
+        if (file != null && StrUtil.isNotEmpty(file.getPath())) {
+            return file.getPath();
+        }
+        String marker = StrUtil.SLASH + ReservationFilePaths.ROOT + StrUtil.SLASH;
+        int idx = cleanUrl.indexOf(marker);
+        if (idx < 0) {
+            return null;
+        }
+        try {
+            return HttpUtils.decodeUrlPath(cleanUrl.substring(idx + 1));
+        } catch (Exception ex) {
+            log.warn("[resolveRelativePath][url({}) 解析失败]", cleanUrl, ex);
+            throw exception(FILE_PATH_INVALID);
+        }
     }
 
 }

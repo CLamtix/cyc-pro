@@ -20,8 +20,8 @@ import cn.iocoder.yudao.module.booking.service.payment.wx.WxPayJsapiPrepayResp;
 import cn.iocoder.yudao.module.booking.service.payment.wx.WxPayNotifyResult;
 import cn.iocoder.yudao.module.system.api.social.SocialUserApi;
 import cn.iocoder.yudao.module.system.api.social.dto.SocialUserRespDTO;
-import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
-import cn.iocoder.yudao.module.system.dal.mysql.tenant.TenantMapper;
+import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
+import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
 import cn.iocoder.yudao.module.system.enums.social.SocialTypeEnum;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -62,7 +62,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Resource
     private SocialUserApi socialUserApi;
     @Resource
-    private TenantMapper tenantMapper;
+    private MerchantService merchantService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -140,9 +140,9 @@ public class PaymentServiceImpl implements PaymentService {
             throw exception(ORDER_TIMEOUT_CLOSED);
         }
         String openid = resolveOpenid(userId);
-        TenantDO tenant = TenantUtils.executeIgnore(() -> tenantMapper.selectById(order.getTenantId()));
-        String mchId = tenant != null && StrUtil.isNotBlank(tenant.getWxMchId())
-                ? tenant.getWxMchId() : wxPayProperties.getMchId();
+        MerchantDO merchant = merchantService.getByTenantId(order.getTenantId());
+        String mchId = merchant != null && StrUtil.isNotBlank(merchant.getWxMchId())
+                ? merchant.getWxMchId() : wxPayProperties.getMchId();
         WxPayJsapiPrepayReq req = new WxPayJsapiPrepayReq();
         req.setAppId(wxPayProperties.getAppId());
         req.setMchId(mchId);

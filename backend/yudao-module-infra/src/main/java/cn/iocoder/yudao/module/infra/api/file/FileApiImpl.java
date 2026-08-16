@@ -27,4 +27,9 @@ public class FileApiImpl implements FileApi {
         return fileService.presignGetUrl(url, expirationSeconds);
     }
 
+    @Override
+    public String promoteTempToTenant(String url, String tenantCode) {
+        return fileService.promoteTempToTenant(url, tenantCode);
+    }
+
 }

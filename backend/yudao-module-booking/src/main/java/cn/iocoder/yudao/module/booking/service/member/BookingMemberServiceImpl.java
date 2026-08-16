@@ -12,6 +12,7 @@ import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantMemb
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantMemberRespVO;
 import cn.iocoder.yudao.module.booking.controller.app.member.vo.AppMemberRespVO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.member.MemberDO;
+import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.member.MemberLevelDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.member.PointAccountDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.order.OrderDO;
@@ -24,7 +25,6 @@ import cn.iocoder.yudao.module.booking.service.point.PointService;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
 import cn.iocoder.yudao.module.system.api.social.SocialUserApi;
 import cn.iocoder.yudao.module.system.api.social.dto.SocialUserRespDTO;
-import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import cn.iocoder.yudao.module.system.enums.social.SocialTypeEnum;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -78,9 +78,9 @@ public class BookingMemberServiceImpl implements BookingMemberService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public MemberDO ensureMember(String tenantCode, Long userId) {
-        TenantDO tenant = requireTenant(tenantCode);
+        MerchantDO merchant = requireTenant(tenantCode);
         MemberDO[] holder = new MemberDO[1];
-        TenantUtils.execute(tenant.getId(), () -> holder[0] = doEnsure(tenant.getId(), userId));
+        TenantUtils.execute(merchant.getTenantId(), () -> holder[0] = doEnsure(merchant.getTenantId(), userId));
         return holder[0];
     }
 
@@ -320,15 +320,15 @@ public class BookingMemberServiceImpl implements BookingMemberService {
      * @param tenantCode 企业 code
      * @return 租户
      */
-    private TenantDO requireTenant(String tenantCode) {
+    private MerchantDO requireTenant(String tenantCode) {
         if (StrUtil.isBlank(tenantCode)) {
             throw exception(TENANT_NOT_EXISTS);
         }
-        TenantDO tenant = bookingTenantService.getByTenantCode(tenantCode);
-        if (tenant == null) {
+        MerchantDO merchant = bookingTenantService.getByTenantCode(tenantCode);
+        if (merchant == null) {
             throw exception(TENANT_NOT_EXISTS);
         }
-        return tenant;
+        return merchant;
     }
 
 }

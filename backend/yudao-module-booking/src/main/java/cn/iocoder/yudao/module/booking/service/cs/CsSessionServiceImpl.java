@@ -9,10 +9,10 @@ import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantCsSe
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.MerchantCsSessionRespVO;
 import cn.iocoder.yudao.module.booking.controller.app.cs.vo.AppCsSessionRespVO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.cs.CsSessionDO;
+import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
 import cn.iocoder.yudao.module.booking.dal.mysql.cs.CsSessionMapper;
 import cn.iocoder.yudao.module.booking.enums.CsSessionStatusEnum;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
-import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -46,10 +46,10 @@ public class CsSessionServiceImpl implements CsSessionService {
     @Transactional(rollbackFor = Exception.class)
     public AppCsSessionRespVO createOrGet(String tenantCode) {
         // 1. 解析租户与当前用户
-        TenantDO tenant = requireTenant(tenantCode);
+        MerchantDO merchant = requireTenant(tenantCode);
         Long userId = SecurityFrameworkUtils.getLoginUserId();
         AppCsSessionRespVO[] holder = new AppCsSessionRespVO[1];
-        TenantUtils.execute(tenant.getId(), () -> {
+        TenantUtils.execute(merchant.getTenantId(), () -> {
             // 2. 已有 OPEN 会话则复用
             CsSessionDO open = csSessionMapper.selectOpenByUserId(userId);
             if (open != null) {
@@ -109,15 +109,15 @@ public class CsSessionServiceImpl implements CsSessionService {
      * @param tenantCode 企业 code
      * @return 租户
      */
-    private TenantDO requireTenant(String tenantCode) {
+    private MerchantDO requireTenant(String tenantCode) {
         if (StrUtil.isBlank(tenantCode)) {
             throw exception(TENANT_NOT_EXISTS);
         }
-        TenantDO tenant = bookingTenantService.getByTenantCode(tenantCode);
-        if (tenant == null) {
+        MerchantDO merchant = bookingTenantService.getByTenantCode(tenantCode);
+        if (merchant == null) {
             throw exception(TENANT_NOT_EXISTS);
         }
-        return tenant;
+        return merchant;
     }
 
 }

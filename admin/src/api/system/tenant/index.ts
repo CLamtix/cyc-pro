@@ -3,6 +3,7 @@ import request from '@/config/axios'
 export interface TenantVO {
   id: number
   name: string
+  tenantType?: number
   contactName: string
   contactMobile: string
   status: number

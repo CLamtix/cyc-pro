@@ -13,9 +13,9 @@ import cn.iocoder.yudao.module.booking.dal.mysql.room.RoomBusyMapper;
 import cn.iocoder.yudao.module.booking.dal.mysql.room.RoomMapper;
 import cn.iocoder.yudao.module.booking.enums.RoomSlotStatusEnum;
 import cn.iocoder.yudao.module.booking.enums.RoomStatusEnum;
+import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
+import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
-import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
-import cn.iocoder.yudao.module.system.dal.mysql.tenant.TenantMapper;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -54,7 +54,7 @@ public class RoomAvailabilityServiceImpl implements RoomAvailabilityService {
     @Resource
     private BookingTenantService bookingTenantService;
     @Resource
-    private TenantMapper tenantMapper;
+    private MerchantService merchantService;
     @Resource
     private RoomLockService roomLockService;
 
@@ -62,10 +62,10 @@ public class RoomAvailabilityServiceImpl implements RoomAvailabilityService {
     public AppRoomAvailabilityRespVO getAvailability(Long roomId, LocalDate date) {
         // 1. 校验房间上架且租户开业
         RoomDO room = getOnShelfRoom(roomId);
-        TenantDO tenant = TenantUtils.executeIgnore(() -> tenantMapper.selectById(room.getTenantId()));
-        bookingTenantService.validateOpen(tenant);
+        MerchantDO merchant = merchantService.getRequiredByTenantId(room.getTenantId());
+        bookingTenantService.validateOpen(merchant);
         LocalDate queryDate = date != null ? date : LocalDate.now();
-        return TenantUtils.execute(room.getTenantId(), () -> buildAvailability(room, tenant, queryDate));
+        return TenantUtils.execute(room.getTenantId(), () -> buildAvailability(room, merchant, queryDate));
     }
 
     @Override
@@ -80,15 +80,15 @@ public class RoomAvailabilityServiceImpl implements RoomAvailabilityService {
     /**
      * 组装某日 slots
      *
-     * @param room   房间
-     * @param tenant 租户
-     * @param date   日期
+     * @param room     房间
+     * @param merchant 商家
+     * @param date     日期
      * @return 可约结果
      */
-    private AppRoomAvailabilityRespVO buildAvailability(RoomDO room, TenantDO tenant, LocalDate date) {
+    private AppRoomAvailabilityRespVO buildAvailability(RoomDO room, MerchantDO merchant, LocalDate date) {
         List<RoomPriceRuleDO> rules = roomPriceService.listEnableByRoomIds(Collections.singleton(room.getId()));
         int slotMinutes = roomPriceService.resolveSlotMinutes(rules);
-        LocalTime[] hours = resolveBusinessHours(tenant);
+        LocalTime[] hours = resolveBusinessHours(merchant);
         LocalDateTime dayStart = date.atTime(hours[0]);
         LocalDateTime dayEnd = date.atTime(hours[1]);
         LocalDateTime now = LocalDateTime.now();
@@ -142,16 +142,16 @@ public class RoomAvailabilityServiceImpl implements RoomAvailabilityService {
     /**
      * 从 config_json.businessHours 解析营业时段，默认 09:00-22:00
      *
-     * @param tenant 租户
+     * @param merchant 商家
      * @return [open, close]
      */
-    private LocalTime[] resolveBusinessHours(TenantDO tenant) {
+    private LocalTime[] resolveBusinessHours(MerchantDO merchant) {
         LocalTime open = DEFAULT_OPEN;
         LocalTime close = DEFAULT_CLOSE;
-        if (tenant == null || StrUtil.isBlank(tenant.getConfigJson())) {
+        if (merchant == null || StrUtil.isBlank(merchant.getConfigJson())) {
             return new LocalTime[]{open, close};
         }
-        AppTenantHomeRespVO.HomeConfig home = JsonUtils.parseObject(tenant.getConfigJson(), AppTenantHomeRespVO.HomeConfig.class);
+        AppTenantHomeRespVO.HomeConfig home = JsonUtils.parseObject(merchant.getConfigJson(), AppTenantHomeRespVO.HomeConfig.class);
         if (home == null || StrUtil.isBlank(home.getBusinessHours())) {
             return new LocalTime[]{open, close};
         }

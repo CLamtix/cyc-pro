@@ -11,6 +11,7 @@ import cn.iocoder.yudao.module.booking.controller.app.point.vo.AppPointAccountRe
 import cn.iocoder.yudao.module.booking.controller.app.point.vo.AppPointLedgerPageReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.point.vo.AppPointLedgerRespVO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.member.PointAccountDO;
+import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.member.PointLedgerDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.booking.dal.mysql.member.PointAccountMapper;
@@ -19,7 +20,6 @@ import cn.iocoder.yudao.module.booking.dal.mysql.order.OrderMapper;
 import cn.iocoder.yudao.module.booking.enums.PointBizTypeEnum;
 import cn.iocoder.yudao.module.booking.framework.config.BookingPointProperties;
 import cn.iocoder.yudao.module.booking.service.tenant.BookingTenantService;
-import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
@@ -83,11 +83,11 @@ public class PointServiceImpl implements PointService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public AppPointAccountRespVO getMe(String tenantCode) {
-        TenantDO tenant = requireTenant(tenantCode);
+        MerchantDO merchant = requireTenant(tenantCode);
         Long userId = SecurityFrameworkUtils.getLoginUserId();
         AppPointAccountRespVO[] holder = new AppPointAccountRespVO[1];
-        TenantUtils.execute(tenant.getId(), () -> {
-            PointAccountDO account = ensureAccount(tenant.getId(), userId);
+        TenantUtils.execute(merchant.getTenantId(), () -> {
+            PointAccountDO account = ensureAccount(merchant.getTenantId(), userId);
             holder[0] = toAccountResp(account);
         });
         return holder[0];
@@ -95,11 +95,11 @@ public class PointServiceImpl implements PointService {
 
     @Override
     public PageResult<AppPointLedgerRespVO> getLedgerPage(AppPointLedgerPageReqVO reqVO) {
-        TenantDO tenant = requireTenant(reqVO.getTenantCode());
+        MerchantDO merchant = requireTenant(reqVO.getTenantCode());
         Long userId = SecurityFrameworkUtils.getLoginUserId();
         PageResult<AppPointLedgerRespVO>[] holder = new PageResult[1];
-        TenantUtils.execute(tenant.getId(), () -> {
-            ensureAccount(tenant.getId(), userId);
+        TenantUtils.execute(merchant.getTenantId(), () -> {
+            ensureAccount(merchant.getTenantId(), userId);
             PageResult<PointLedgerDO> page = pointLedgerMapper.selectPageByUserId(reqVO, userId);
             List<AppPointLedgerRespVO> list = page.getList() == null ? Collections.emptyList()
                     : page.getList().stream().map(this::toLedgerResp).collect(Collectors.toList());
@@ -285,15 +285,15 @@ public class PointServiceImpl implements PointService {
      * @param tenantCode 企业 code
      * @return 租户
      */
-    private TenantDO requireTenant(String tenantCode) {
+    private MerchantDO requireTenant(String tenantCode) {
         if (StrUtil.isBlank(tenantCode)) {
             throw exception(TENANT_NOT_EXISTS);
         }
-        TenantDO tenant = bookingTenantService.getByTenantCode(tenantCode);
-        if (tenant == null) {
+        MerchantDO merchant = bookingTenantService.getByTenantCode(tenantCode);
+        if (merchant == null) {
             throw exception(TENANT_NOT_EXISTS);
         }
-        return tenant;
+        return merchant;
     }
 
 }

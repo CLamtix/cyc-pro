@@ -95,4 +95,15 @@ public interface FileService {
      */
     FileDO getFileByConfigIdAndPath(Long configId, String path);
 
+    /**
+     * 将 temp 文件拷贝到租户目录。
+     * <p>
+     * 若 url 已不在 {@code reservation/temp} 下，原样返回；空串返回空串。
+     *
+     * @param url        文件访问 URL（表单字段中的值）
+     * @param tenantCode 租户存储目录名（一般为 tenant_code）
+     * @return 落库后的访问 URL
+     */
+    String promoteTempToTenant(String url, String tenantCode);
+
 }

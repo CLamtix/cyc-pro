@@ -45,6 +45,16 @@ export const forceCloseOpsTenant = (data: { tenantId: number }) => {
   return request.post({ url: '/booking/ops/tenant/force-close', data })
 }
 
+/** 商家资料详情 */
+export const getOpsTenantProfile = (id: number) => {
+  return request.get({ url: '/booking/ops/tenant/get', params: { id } })
+}
+
+/** 代维商家资料 */
+export const updateOpsTenantProfile = (data: Record<string, unknown>) => {
+  return request.post({ url: '/booking/ops/tenant/update-profile', data })
+}
+
 /** 跨租户订单分页 */
 export const getOpsOrderPage = (
   params: PageParam & { tenantId?: number; orderNo?: string; status?: string }

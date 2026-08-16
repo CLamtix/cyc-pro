@@ -1,33 +1,61 @@
 /*
   booking 模块业务增量 SQL（在 init.sql 初始化库上执行）
-  1) ALTER system_tenant 扩展 booking 字段（勿新建 rb_tenant_profile / rb_tenant_apply）
-  2) CREATE rb_* 业务表
+  1) system_tenant 增加 tenant_type
+  2) 新建 rb_merchant（商家经营资料，与租户 SaaS 信息拆分）
+  3) CREATE rb_* 业务表
+
+  已有库若曾把商家字段挂在 system_tenant，请改执行 tenant_merchant_split.sql
 */
 
 SET NAMES utf8mb4;
 
 -- ----------------------------
--- 1. 扩展 system_tenant（booking 业务信息直接加列）
+-- 1. 租户类型（1=系统 2=普通；全库仅允许 1 个系统租户）
 -- ----------------------------
 ALTER TABLE `system_tenant`
-  ADD COLUMN `tenant_code` varchar(32) NULL COMMENT '小程序入口 code，开业后生成' AFTER `name`,
-  ADD COLUMN `short_name` varchar(32) NULL COMMENT '展示简称' AFTER `tenant_code`,
-  ADD COLUMN `logo_url` varchar(512) NULL COMMENT 'Logo' AFTER `short_name`,
-  ADD COLUMN `category` varchar(32) NULL COMMENT '业态' AFTER `logo_url`,
-  ADD COLUMN `booking_status` varchar(16) NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/OPEN/CLOSED' AFTER `category`,
-  ADD COLUMN `opened_at` datetime NULL COMMENT '开业时间' AFTER `booking_status`,
-  ADD COLUMN `address` varchar(256) NULL COMMENT '地址' AFTER `opened_at`,
-  ADD COLUMN `latitude` decimal(10,7) NULL COMMENT '纬度' AFTER `address`,
-  ADD COLUMN `longitude` decimal(10,7) NULL COMMENT '经度' AFTER `latitude`,
-  ADD COLUMN `wx_mch_id` varchar(32) NULL COMMENT '微信商户号' AFTER `longitude`,
-  ADD COLUMN `config_json` json NULL COMMENT '主页配置' AFTER `wx_mch_id`;
+  ADD COLUMN `tenant_type` tinyint NOT NULL DEFAULT 2 COMMENT '1=系统租户 2=普通租户' AFTER `name`;
 
-ALTER TABLE `system_tenant`
-  ADD UNIQUE INDEX `uk_tenant_code` (`tenant_code`),
-  ADD INDEX `idx_booking_status` (`booking_status`);
+UPDATE `system_tenant` SET `tenant_type` = 1 WHERE `package_id` = 0 AND `deleted` = b'0';
+UPDATE `system_tenant` SET `tenant_type` = 2 WHERE (`package_id` IS NULL OR `package_id` <> 0) AND `deleted` = b'0';
 
 -- ----------------------------
--- 2. 房间
+-- 2. 商家经营资料（1:1 tenant_id，仅普通租户）
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `rb_merchant` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `tenant_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '小程序入口 code，开业后生成',
+  `short_name` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '展示简称',
+  `logo_url` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'Logo',
+  `category` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业态',
+  `booking_status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/OPEN/CLOSED',
+  `opened_at` datetime NULL DEFAULT NULL COMMENT '开业时间',
+  `address` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '地址',
+  `latitude` decimal(10,7) NULL DEFAULT NULL COMMENT '纬度',
+  `longitude` decimal(10,7) NULL DEFAULT NULL COMMENT '经度',
+  `wx_mch_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '微信商户号',
+  `config_json` json NULL COMMENT '主页配置',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE KEY `uk_tenant_id` (`tenant_id`) USING BTREE,
+  UNIQUE KEY `uk_tenant_code` (`tenant_code`) USING BTREE,
+  KEY `idx_booking_status` (`booking_status`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '商家经营资料';
+
+-- 为已有普通租户补空商家行（新库 init 后若无租户则无影响）
+INSERT INTO `rb_merchant` (`tenant_id`, `booking_status`)
+SELECT t.`id`, 'DRAFT'
+FROM `system_tenant` t
+WHERE t.`tenant_type` = 2
+  AND t.`deleted` = b'0'
+  AND NOT EXISTS (SELECT 1 FROM `rb_merchant` m WHERE m.`tenant_id` = t.`id` AND m.`deleted` = b'0');
+
+-- ----------------------------
+-- 3. 房间
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `rb_room` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '房间编号',
@@ -536,6 +564,9 @@ FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5201);
 INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
 SELECT 5202, '强制歇业', 'booking:ops-tenant:force-close', 3, 1, 5201, '', '', '', NULL, 0, b'1', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5202);
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT 5204, '代维商家资料', 'booking:ops-tenant:update', 3, 2, 5201, '', '', '', NULL, 0, b'1', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5204);
 
 INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
 SELECT 5203, '订单巡检', 'booking:ops-order:query', 2, 2, 5200, 'order', 'ep:search', 'booking/ops/order/index', NULL, 0, b'0', b'1', b'1', '1', NOW(), '1', NOW(), b'0'
@@ -545,7 +576,7 @@ FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `id` = 5203);
 INSERT INTO `system_role_menu` (`role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
 SELECT r.`id`, m.`id`, '1', NOW(), '1', NOW(), b'0', r.`tenant_id`
 FROM `system_role` r
-INNER JOIN `system_menu` m ON m.`id` BETWEEN 5200 AND 5203 AND m.`deleted` = b'0'
+INNER JOIN `system_menu` m ON m.`id` IN (5200, 5201, 5202, 5203, 5204) AND m.`deleted` = b'0'
 WHERE r.`code` = 'super_admin' AND r.`deleted` = b'0'
   AND NOT EXISTS (
     SELECT 1 FROM `system_role_menu` rm

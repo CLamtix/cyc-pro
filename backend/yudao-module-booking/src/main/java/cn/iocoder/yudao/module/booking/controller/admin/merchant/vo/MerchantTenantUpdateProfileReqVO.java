@@ -13,10 +13,6 @@ import java.math.BigDecimal;
 @Data
 public class MerchantTenantUpdateProfileReqVO {
 
-    @Schema(description = "企业名称", example = "星火自习室")
-    @Size(max = 30)
-    private String name;
-
     @Schema(description = "展示简称", example = "星火")
     @Size(max = 32)
     private String shortName;
@@ -45,13 +41,5 @@ public class MerchantTenantUpdateProfileReqVO {
 
     @Schema(description = "主页配置 JSON（banners/notice/themeColor/businessHours/csEnabled）")
     private String configJson;
-
-    @Schema(description = "联系人")
-    @Size(max = 30)
-    private String contactName;
-
-    @Schema(description = "联系手机")
-    @Size(max = 20)
-    private String contactMobile;
 
 }

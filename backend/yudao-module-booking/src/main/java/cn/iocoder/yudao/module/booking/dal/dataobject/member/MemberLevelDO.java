@@ -21,6 +21,8 @@ public class MemberLevelDO extends TenantBaseDO {
 
     @TableId
     private Long id;
+    /** 商户编号 */
+    private Long merchantId;
     /** 等级编码 */
     private String levelCode;
     /** 等级名称 */

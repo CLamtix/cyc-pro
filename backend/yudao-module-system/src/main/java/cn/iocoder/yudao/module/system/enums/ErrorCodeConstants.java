@@ -103,6 +103,7 @@ public interface ErrorCodeConstants {
     ErrorCode TENANT_WEBSITE_DUPLICATE = new ErrorCode(1_002_015_005, "域名为【{}】的租户已存在");
     ErrorCode TENANT_NOT_SYSTEM_OPERATOR = new ErrorCode(1_002_015_006, "仅系统租户可维护租户信息");
     ErrorCode TENANT_TYPE_SYSTEM_EXISTS = new ErrorCode(1_002_015_007, "系统租户已存在，全库仅允许 1 个");
+    ErrorCode TENANT_CODE_GENERATE_FAILED = new ErrorCode(1_002_015_008, "生成租户编码失败，请重试");
 
     // ========== 租户套餐 1-002-016-000 ==========
     ErrorCode TENANT_PACKAGE_NOT_EXISTS = new ErrorCode(1_002_016_000, "租户套餐不存在");

@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 租户 DO（SaaS 信息；商家经营资料见 booking 模块 rb_merchant）
+ * 租户 DO（SaaS 信息；商家见 rb_merchant，店铺见 rb_shop）
  *
  * @author 芋道源码
  */
@@ -43,6 +43,10 @@ public class TenantDO extends BaseDO {
      * 租户名，唯一
      */
     private String name;
+    /**
+     * 租户对内编码（非 C 端扫码入口；创建时生成）
+     */
+    private String tenantCode;
     /**
      * 租户类型
      *

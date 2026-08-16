@@ -23,6 +23,10 @@ public class RoomDO extends TenantBaseDO {
 
     @TableId
     private Long id;
+    /** 商户编号 */
+    private Long merchantId;
+    /** 店铺编号 */
+    private Long shopId;
     /** 房间名称 */
     private String name;
     /** 描述 */

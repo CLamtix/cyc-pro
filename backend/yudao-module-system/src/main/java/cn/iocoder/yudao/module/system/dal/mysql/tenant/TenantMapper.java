@@ -27,6 +27,10 @@ public interface TenantMapper extends BaseMapperX<TenantDO> {
         return selectOne(TenantDO::getName, name);
     }
 
+    default TenantDO selectByTenantCode(String tenantCode) {
+        return selectOne(TenantDO::getTenantCode, tenantCode);
+    }
+
     default List<TenantDO> selectListByWebsite(String website) {
         return selectList(new LambdaQueryWrapperX<TenantDO>()
                 .apply(MyBatisUtils.findInSet("websites"), website));

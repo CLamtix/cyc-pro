@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.booking.service.tenant;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
@@ -26,6 +25,7 @@ import cn.iocoder.yudao.module.booking.enums.RoomStatusEnum;
 import cn.iocoder.yudao.module.booking.service.merchant.MerchantService;
 import cn.iocoder.yudao.module.booking.service.room.RoomTagUtils;
 import cn.iocoder.yudao.module.booking.service.tenant.event.TenantOpenedEvent;
+import cn.iocoder.yudao.module.booking.util.BookingCodeGenerator;
 import cn.iocoder.yudao.module.booking.util.BookingFileHelper;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import cn.iocoder.yudao.module.system.dal.mysql.tenant.TenantMapper;
@@ -54,7 +54,6 @@ import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.*;
 public class BookingTenantServiceImpl implements BookingTenantService {
 
     private static final String MINI_PROGRAM_PATH_PREFIX = "pages/tenant/home?code=";
-    private static final int TENANT_CODE_LENGTH = 8;
 
     @Resource
     private TenantMapper tenantMapper;
@@ -70,6 +69,8 @@ public class BookingTenantServiceImpl implements BookingTenantService {
     private ApplicationEventPublisher eventPublisher;
     @Resource
     private BookingFileHelper bookingFileHelper;
+    @Resource
+    private BookingCodeGenerator bookingCodeGenerator;
 
     @Override
     public MerchantTenantRespVO getProfile() {
@@ -113,7 +114,8 @@ public class BookingTenantServiceImpl implements BookingTenantService {
         }
         String tenantCode = merchant.getTenantCode();
         if (StrUtil.isBlank(tenantCode)) {
-            tenantCode = generateUniqueTenantCode();
+            // P2：统一码生成；P3 开业迁 shop 后停写 merchant.tenant_code
+            tenantCode = bookingCodeGenerator.nextLegacyEntryCode();
         }
         LocalDateTime openedAt = LocalDateTime.now();
         MerchantDO update = new MerchantDO();
@@ -341,17 +343,6 @@ public class BookingTenantServiceImpl implements BookingTenantService {
             return Objects.equals(tenant.getTenantType(), TenantTypeEnum.SYSTEM.getType());
         }
         return Objects.equals(tenant.getPackageId(), TenantDO.PACKAGE_ID_SYSTEM);
-    }
-
-    private String generateUniqueTenantCode() {
-        for (int i = 0; i < 20; i++) {
-            String code = RandomUtil.randomString("abcdefghijklmnopqrstuvwxyz0123456789", TENANT_CODE_LENGTH);
-            MerchantDO exists = merchantService.getByTenantCode(code);
-            if (exists == null) {
-                return code;
-            }
-        }
-        throw exception(TENANT_OPEN_CONDITION_NOT_MET, "生成企业 code 失败，请重试");
     }
 
     private AppTenantHomeRespVO.TenantInfo buildTenantInfo(TenantDO tenant, MerchantDO merchant) {

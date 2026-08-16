@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.booking.service.merchant;
 
 import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
+import cn.iocoder.yudao.module.booking.util.BookingCodeGenerator;
 
 import java.util.Collection;
 import java.util.List;
@@ -11,15 +12,15 @@ import java.util.List;
 public interface MerchantService {
 
     /**
-     * 为普通租户初始化空商家行（幂等）
+     * 生成唯一 merchant_code（供创建商户使用，P3 CRUD 调用）
      *
-     * @param tenantId 租户编号
-     * @return 商家
+     * @return 8 位商户码
+     * @see BookingCodeGenerator#nextMerchantCode()
      */
-    MerchantDO initForTenant(Long tenantId);
+    String generateMerchantCode();
 
     /**
-     * 按租户编号查询
+     * 按租户编号查询（多商户时勿依赖；过渡期存量 1:1）
      *
      * @param tenantId 租户编号
      * @return 商家，可空
@@ -35,12 +36,20 @@ public interface MerchantService {
     MerchantDO getRequiredByTenantId(Long tenantId);
 
     /**
-     * 按小程序 code 查询（忽略租户隔离）
+     * 按小程序兼容入口 code 查询（忽略租户隔离；P7 前）
      *
-     * @param tenantCode 企业 code
+     * @param tenantCode 旧企业 code
      * @return 商家，可空
      */
     MerchantDO getByTenantCode(String tenantCode);
+
+    /**
+     * 按商户 code 查询
+     *
+     * @param merchantCode 商户入口码
+     * @return 商家，可空
+     */
+    MerchantDO getByMerchantCode(String merchantCode);
 
     /**
      * 按租户编号批量查询

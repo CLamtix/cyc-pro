@@ -28,6 +28,10 @@ public class CsSessionDO extends TenantBaseDO {
 
     @TableId
     private Long id;
+    /** 商户编号 */
+    private Long merchantId;
+    /** 店铺编号 */
+    private Long shopId;
     /** C 端用户编号 */
     private Long userId;
     /** 接待员工编号（system_users.id） */

@@ -21,6 +21,10 @@ public class RefundDO extends TenantBaseDO {
 
     @TableId
     private Long id;
+    /** 商户编号 */
+    private Long merchantId;
+    /** 店铺编号 */
+    private Long shopId;
     /** 订单编号 */
     private Long orderId;
     /** 支付单编号 */

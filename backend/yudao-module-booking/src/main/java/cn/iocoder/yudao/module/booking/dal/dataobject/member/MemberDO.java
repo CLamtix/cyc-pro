@@ -23,6 +23,8 @@ public class MemberDO extends TenantBaseDO {
 
     @TableId
     private Long id;
+    /** 商户编号 */
+    private Long merchantId;
     /** C 端用户编号（MEMBER 类型） */
     private Long userId;
     /** 会员等级编码 */

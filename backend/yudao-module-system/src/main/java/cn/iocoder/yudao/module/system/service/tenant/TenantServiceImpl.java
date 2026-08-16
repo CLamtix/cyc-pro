@@ -26,15 +26,14 @@ import cn.iocoder.yudao.module.system.enums.tenant.TenantTypeEnum;
 import cn.iocoder.yudao.module.system.service.permission.MenuService;
 import cn.iocoder.yudao.module.system.service.permission.PermissionService;
 import cn.iocoder.yudao.module.system.service.permission.RoleService;
-import cn.iocoder.yudao.module.system.service.tenant.event.TenantCreatedEvent;
 import cn.iocoder.yudao.module.system.service.tenant.handler.TenantInfoHandler;
 import cn.iocoder.yudao.module.system.service.tenant.handler.TenantMenuHandler;
 import cn.iocoder.yudao.module.system.service.user.AdminUserService;
+import cn.iocoder.yudao.module.system.util.TenantCodeGenerator;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -76,7 +75,7 @@ public class TenantServiceImpl implements TenantService {
     @Resource
     private PermissionService permissionService;
     @Resource
-    private ApplicationEventPublisher eventPublisher;
+    private TenantCodeGenerator tenantCodeGenerator;
 
     @Override
     public List<Long> getTenantIdList() {
@@ -110,9 +109,10 @@ public class TenantServiceImpl implements TenantService {
         // 校验套餐被禁用
         TenantPackageDO tenantPackage = tenantPackageService.validTenantPackage(createReqVO.getPackageId());
 
-        // 创建租户
+        // 创建租户（生成对内 tenant_code；不自动建商户，商户由租户管理员后续创建）
         TenantDO tenant = BeanUtils.toBean(createReqVO, TenantDO.class);
         tenant.setTenantType(TenantTypeEnum.NORMAL.getType());
+        tenant.setTenantCode(tenantCodeGenerator.nextTenantCode());
         tenantMapper.insert(tenant);
         // 创建租户的管理员
         TenantUtils.execute(tenant.getId(), () -> {
@@ -123,8 +123,6 @@ public class TenantServiceImpl implements TenantService {
             // 修改租户的管理员
             tenantMapper.updateById(new TenantDO().setId(tenant.getId()).setContactUserId(userId));
         });
-        // 通知 booking 初始化商家行
-        eventPublisher.publishEvent(new TenantCreatedEvent(this, tenant.getId()));
         return tenant.getId();
     }
 

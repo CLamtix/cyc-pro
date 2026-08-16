@@ -23,6 +23,10 @@ public class IotDeviceDO extends TenantBaseDO {
 
     @TableId
     private Long id;
+    /** 商户编号 */
+    private Long merchantId;
+    /** 店铺编号 */
+    private Long shopId;
     /** 设备序列号 */
     private String deviceSn;
     /** 设备名称 */

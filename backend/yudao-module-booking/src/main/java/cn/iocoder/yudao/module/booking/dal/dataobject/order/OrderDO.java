@@ -25,6 +25,10 @@ public class OrderDO extends TenantBaseDO {
     private Long id;
     /** 业务单号 */
     private String orderNo;
+    /** 商户编号 */
+    private Long merchantId;
+    /** 店铺编号 */
+    private Long shopId;
     /** C 端用户编号 */
     private Long userId;
     /** 房间编号 */

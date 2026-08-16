@@ -20,6 +20,10 @@ public interface MerchantMapper extends BaseMapperX<MerchantDO> {
         return selectOne(MerchantDO::getTenantId, tenantId);
     }
 
+    default MerchantDO selectByMerchantCode(String merchantCode) {
+        return selectOne(MerchantDO::getMerchantCode, merchantCode);
+    }
+
     default MerchantDO selectByTenantCode(String tenantCode) {
         return selectOne(MerchantDO::getTenantCode, tenantCode);
     }

@@ -5,11 +5,9 @@ import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.booking.dal.dataobject.merchant.MerchantDO;
 import cn.iocoder.yudao.module.booking.dal.mysql.merchant.MerchantMapper;
-import cn.iocoder.yudao.module.booking.enums.BookingStatusEnum;
+import cn.iocoder.yudao.module.booking.util.BookingCodeGenerator;
 import jakarta.annotation.Resource;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.Collection;
@@ -28,23 +26,12 @@ public class MerchantServiceImpl implements MerchantService {
 
     @Resource
     private MerchantMapper merchantMapper;
+    @Resource
+    private BookingCodeGenerator bookingCodeGenerator;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public MerchantDO initForTenant(Long tenantId) {
-        MerchantDO exists = TenantUtils.executeIgnore(() -> merchantMapper.selectByTenantId(tenantId));
-        if (exists != null) {
-            return exists;
-        }
-        MerchantDO merchant = new MerchantDO();
-        merchant.setTenantId(tenantId);
-        merchant.setBookingStatus(BookingStatusEnum.DRAFT.getStatus());
-        try {
-            TenantUtils.executeIgnore(() -> merchantMapper.insert(merchant));
-        } catch (DuplicateKeyException ignored) {
-            return TenantUtils.executeIgnore(() -> merchantMapper.selectByTenantId(tenantId));
-        }
-        return merchant;
+    public String generateMerchantCode() {
+        return bookingCodeGenerator.nextMerchantCode();
     }
 
     @Override
@@ -70,6 +57,14 @@ public class MerchantServiceImpl implements MerchantService {
             return null;
         }
         return TenantUtils.executeIgnore(() -> merchantMapper.selectByTenantCode(tenantCode));
+    }
+
+    @Override
+    public MerchantDO getByMerchantCode(String merchantCode) {
+        if (StrUtil.isBlank(merchantCode)) {
+            return null;
+        }
+        return TenantUtils.executeIgnore(() -> merchantMapper.selectByMerchantCode(merchantCode));
     }
 
     @Override

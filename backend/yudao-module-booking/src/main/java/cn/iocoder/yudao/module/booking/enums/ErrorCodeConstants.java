@@ -20,6 +20,7 @@ public interface ErrorCodeConstants {
     ErrorCode TENANT_ALREADY_OPEN = new ErrorCode(20_005, "企业已开业");
     ErrorCode TENANT_FORCE_CLOSE_NOT_ALLOWED = new ErrorCode(20_006, "系统租户不可强制歇业");
     ErrorCode MERCHANT_SYSTEM_TENANT_NOT_ALLOWED = new ErrorCode(20_007, "系统租户无商家资料");
+    ErrorCode BOOKING_CODE_GENERATE_FAILED = new ErrorCode(20_008, "生成业务编码失败：{}");
     ErrorCode WX_LOGIN_FAILED = new ErrorCode(40_102, "微信登录失败");
 
     // ========== 房间 / 库存 21000–21999 ==========

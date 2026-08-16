@@ -10,7 +10,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 商家经营资料 DO（与 system_tenant 1:1，仅普通租户）
+ * 商家 DO（租户 1:N）。
+ * <p>P1：保留 tenant_code / booking_status / 地址等兼容字段，供旧开业与 C 端入口使用；P3 起经营字段下沉 shop。
  */
 @TableName("rb_merchant")
 @KeySequence("rb_merchant_seq")
@@ -25,7 +26,11 @@ public class MerchantDO extends TenantBaseDO {
     @TableId
     private Long id;
     /**
-     * 小程序入口 code，开业后生成
+     * 商户入口 code（选店页）
+     */
+    private String merchantCode;
+    /**
+     * 兼容旧小程序入口 code（P7 前与 shop_code 同源回填）
      */
     private String tenantCode;
     /**
@@ -41,23 +46,27 @@ public class MerchantDO extends TenantBaseDO {
      */
     private String category;
     /**
-     * 开业状态：DRAFT / OPEN / CLOSED
+     * 商户状态：DRAFT / OPEN / CLOSED / CANCELLED
+     */
+    private String status;
+    /**
+     * 兼容旧开业状态：DRAFT / OPEN / CLOSED（P3 后停写）
      */
     private String bookingStatus;
     /**
-     * 开业时间
+     * 开业时间（兼容）
      */
     private LocalDateTime openedAt;
     /**
-     * 地址
+     * 地址（兼容，P3 下沉 shop）
      */
     private String address;
     /**
-     * 纬度
+     * 纬度（兼容）
      */
     private BigDecimal latitude;
     /**
-     * 经度
+     * 经度（兼容）
      */
     private BigDecimal longitude;
     /**
@@ -65,7 +74,7 @@ public class MerchantDO extends TenantBaseDO {
      */
     private String wxMchId;
     /**
-     * 主页配置 JSON
+     * 主页配置 JSON（兼容，P3 下沉 shop）
      */
     private String configJson;
 

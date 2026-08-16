@@ -1,10 +1,11 @@
 /*
   booking 模块业务增量 SQL（在 init.sql 初始化库上执行）
-  1) system_tenant 增加 tenant_type
-  2) 新建 rb_merchant（商家经营资料，与租户 SaaS 信息拆分）
-  3) CREATE rb_* 业务表
+  1) system_tenant 增加 tenant_type、tenant_code
+  2) 新建 rb_merchant（1:N 租户）、rb_shop（1:N 商户）
+  3) CREATE rb_* 业务表（含 merchant_id / shop_id）
 
-  已有库若曾把商家字段挂在 system_tenant，请改执行 tenant_merchant_split.sql
+  已有库若曾把商家字段挂在 system_tenant，先执行 tenant_merchant_split.sql
+  已有库已是「租户 1:1 商户」结构，执行 merchant_shop_hierarchy.sql（P1 层级迁移）
 */
 
 SET NAMES utf8mb4;
@@ -15,44 +16,96 @@ SET NAMES utf8mb4;
 ALTER TABLE `system_tenant`
   ADD COLUMN `tenant_type` tinyint NOT NULL DEFAULT 2 COMMENT '1=系统租户 2=普通租户' AFTER `name`;
 
+ALTER TABLE `system_tenant`
+  ADD COLUMN `tenant_code` varchar(32) NULL DEFAULT NULL COMMENT '租户对内编码' AFTER `tenant_type`;
+
+ALTER TABLE `system_tenant`
+  ADD UNIQUE KEY `uk_tenant_code` (`tenant_code`);
+
 UPDATE `system_tenant` SET `tenant_type` = 1 WHERE `package_id` = 0 AND `deleted` = b'0';
 UPDATE `system_tenant` SET `tenant_type` = 2 WHERE (`package_id` IS NULL OR `package_id` <> 0) AND `deleted` = b'0';
 
 -- ----------------------------
--- 2. 商家经营资料（1:1 tenant_id，仅普通租户）
+-- 2. 商家（租户 1:N；经营字段暂保留至 P3 下沉到 shop）
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `rb_merchant` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `tenant_id` bigint NOT NULL COMMENT '租户编号',
-  `tenant_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '小程序入口 code，开业后生成',
+  `merchant_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '商户入口 code',
+  `tenant_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '兼容旧入口 code，P7 前保留',
   `short_name` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '展示简称',
   `logo_url` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'Logo',
   `category` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '业态',
-  `booking_status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/OPEN/CLOSED',
-  `opened_at` datetime NULL DEFAULT NULL COMMENT '开业时间',
-  `address` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '地址',
-  `latitude` decimal(10,7) NULL DEFAULT NULL COMMENT '纬度',
-  `longitude` decimal(10,7) NULL DEFAULT NULL COMMENT '经度',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/OPEN/CLOSED/CANCELLED',
+  `booking_status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT' COMMENT '兼容旧开业字段，P3 后停写',
+  `opened_at` datetime NULL DEFAULT NULL COMMENT '开业时间（兼容）',
+  `address` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '地址（兼容，P3 下沉 shop）',
+  `latitude` decimal(10,7) NULL DEFAULT NULL COMMENT '纬度（兼容）',
+  `longitude` decimal(10,7) NULL DEFAULT NULL COMMENT '经度（兼容）',
   `wx_mch_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '微信商户号',
-  `config_json` json NULL COMMENT '主页配置',
+  `config_json` json NULL COMMENT '主页配置（兼容，P3 下沉 shop）',
   `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE KEY `uk_tenant_id` (`tenant_id`) USING BTREE,
+  UNIQUE KEY `uk_merchant_code` (`merchant_code`) USING BTREE,
   UNIQUE KEY `uk_tenant_code` (`tenant_code`) USING BTREE,
+  KEY `idx_tenant_id` (`tenant_id`) USING BTREE,
+  KEY `idx_status` (`status`) USING BTREE,
   KEY `idx_booking_status` (`booking_status`) USING BTREE
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '商家经营资料';
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '商家';
 
--- 为已有普通租户补空商家行（新库 init 后若无租户则无影响）
-INSERT INTO `rb_merchant` (`tenant_id`, `booking_status`)
-SELECT t.`id`, 'DRAFT'
+-- 为已有普通租户补空商家行（P2 起应用层不再自动建；本段仅照顾先有租户后跑 SQL 的库）
+INSERT INTO `rb_merchant` (`tenant_id`, `merchant_code`, `booking_status`, `status`)
+SELECT t.`id`, CONCAT('m', LPAD(t.`id`, 7, '0')), 'DRAFT', 'DRAFT'
 FROM `system_tenant` t
 WHERE t.`tenant_type` = 2
   AND t.`deleted` = b'0'
   AND NOT EXISTS (SELECT 1 FROM `rb_merchant` m WHERE m.`tenant_id` = t.`id` AND m.`deleted` = b'0');
+
+UPDATE `system_tenant` t
+INNER JOIN `rb_merchant` m ON m.`tenant_id` = t.`id` AND m.`deleted` = b'0'
+SET t.`tenant_code` = CONCAT('t', LPAD(t.`id`, 7, '0'))
+WHERE t.`tenant_code` IS NULL AND t.`tenant_type` = 2 AND t.`deleted` = b'0';
+
+-- ----------------------------
+-- 2b. 店铺（商户 1:N；C 端主入口 shop_code）
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `rb_shop` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `merchant_id` bigint NOT NULL COMMENT '商户编号',
+  `shop_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '店铺入口 code',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '店铺名称',
+  `logo_url` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'Logo',
+  `address` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '地址',
+  `latitude` decimal(10,7) NULL DEFAULT NULL COMMENT '纬度',
+  `longitude` decimal(10,7) NULL DEFAULT NULL COMMENT '经度',
+  `config_json` json NULL COMMENT '主页配置',
+  `booking_status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/OPEN/CLOSED/CANCELLED',
+  `opened_at` datetime NULL DEFAULT NULL COMMENT '开业时间',
+  `creator` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '更新者',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE KEY `uk_shop_code` (`shop_code`) USING BTREE,
+  KEY `idx_tenant_id` (`tenant_id`) USING BTREE,
+  KEY `idx_merchant_id` (`merchant_id`) USING BTREE,
+  KEY `idx_booking_status` (`booking_status`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '店铺';
+
+INSERT INTO `rb_shop` (`tenant_id`, `merchant_id`, `shop_code`, `name`, `booking_status`)
+SELECT m.`tenant_id`, m.`id`,
+       IFNULL(NULLIF(m.`tenant_code`, ''), CONCAT('s', LPAD(m.`id`, 7, '0'))),
+       IFNULL(m.`short_name`, '默认店'),
+       IFNULL(m.`booking_status`, 'DRAFT')
+FROM `rb_merchant` m
+WHERE m.`deleted` = b'0'
+  AND NOT EXISTS (SELECT 1 FROM `rb_shop` s WHERE s.`merchant_id` = m.`id` AND s.`deleted` = b'0');
 
 -- ----------------------------
 -- 3. 房间
@@ -60,6 +113,8 @@ WHERE t.`tenant_type` = 2
 CREATE TABLE IF NOT EXISTS `rb_room` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '房间编号',
   `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `merchant_id` bigint NULL DEFAULT NULL COMMENT '商户编号',
+  `shop_id` bigint NULL DEFAULT NULL COMMENT '店铺编号',
   `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '房间名称',
   `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '房间描述',
   `cover_url` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '封面图',
@@ -74,7 +129,8 @@ CREATE TABLE IF NOT EXISTS `rb_room` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   PRIMARY KEY (`id`) USING BTREE,
-  INDEX `idx_tenant_status` (`tenant_id`, `status`) USING BTREE
+  INDEX `idx_tenant_status` (`tenant_id`, `status`) USING BTREE,
+  INDEX `idx_shop_status` (`shop_id`, `status`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '房间';
 
 CREATE TABLE IF NOT EXISTS `rb_room_image` (
@@ -140,6 +196,8 @@ CREATE TABLE IF NOT EXISTS `rb_order` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '订单编号',
   `order_no` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '业务单号',
   `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `merchant_id` bigint NULL DEFAULT NULL COMMENT '商户编号',
+  `shop_id` bigint NULL DEFAULT NULL COMMENT '店铺编号',
   `user_id` bigint NOT NULL COMMENT 'C 端用户编号',
   `room_id` bigint NOT NULL COMMENT '房间编号',
   `start_at` datetime NOT NULL COMMENT '预约开始时间',
@@ -168,6 +226,7 @@ CREATE TABLE IF NOT EXISTS `rb_order` (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_order_no` (`order_no`) USING BTREE,
   INDEX `idx_tenant_user` (`tenant_id`, `user_id`, `create_time`) USING BTREE,
+  INDEX `idx_shop_user` (`shop_id`, `user_id`, `create_time`) USING BTREE,
   INDEX `idx_room_time` (`room_id`, `start_at`) USING BTREE,
   INDEX `idx_status` (`status`) USING BTREE,
   INDEX `idx_status_expire` (`status`, `pay_expire_at`) USING BTREE
@@ -176,6 +235,8 @@ CREATE TABLE IF NOT EXISTS `rb_order` (
 CREATE TABLE IF NOT EXISTS `rb_payment` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `merchant_id` bigint NULL DEFAULT NULL COMMENT '商户编号',
+  `shop_id` bigint NULL DEFAULT NULL COMMENT '店铺编号',
   `order_id` bigint NOT NULL COMMENT '订单编号',
   `order_no` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '业务单号',
   `pay_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '支付单号',
@@ -199,6 +260,8 @@ CREATE TABLE IF NOT EXISTS `rb_payment` (
 CREATE TABLE IF NOT EXISTS `rb_refund` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `merchant_id` bigint NULL DEFAULT NULL COMMENT '商户编号',
+  `shop_id` bigint NULL DEFAULT NULL COMMENT '店铺编号',
   `order_id` bigint NOT NULL COMMENT '订单编号',
   `payment_id` bigint NOT NULL COMMENT '支付单编号',
   `refund_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '退款单号',
@@ -223,6 +286,7 @@ CREATE TABLE IF NOT EXISTS `rb_refund` (
 CREATE TABLE IF NOT EXISTS `rb_member` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `merchant_id` bigint NULL DEFAULT NULL COMMENT '商户编号',
   `user_id` bigint NOT NULL COMMENT 'C 端用户编号',
   `level_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '会员等级编码',
   `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ENABLE' COMMENT 'ENABLE/DISABLE',
@@ -234,12 +298,14 @@ CREATE TABLE IF NOT EXISTS `rb_member` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE INDEX `uk_tenant_user` (`tenant_id`, `user_id`) USING BTREE
+  UNIQUE INDEX `uk_tenant_user` (`tenant_id`, `user_id`) USING BTREE,
+  UNIQUE INDEX `uk_merchant_user` (`merchant_id`, `user_id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '企业会员档案';
 
 CREATE TABLE IF NOT EXISTS `rb_member_level` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `merchant_id` bigint NULL DEFAULT NULL COMMENT '商户编号',
   `level_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '等级编码',
   `level_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '等级名称',
   `discount_bp` int NOT NULL DEFAULT 10000 COMMENT '折扣基点，10000=100%',
@@ -251,12 +317,14 @@ CREATE TABLE IF NOT EXISTS `rb_member_level` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE INDEX `uk_tenant_level` (`tenant_id`, `level_code`) USING BTREE
+  UNIQUE INDEX `uk_tenant_level` (`tenant_id`, `level_code`) USING BTREE,
+  UNIQUE INDEX `uk_merchant_level` (`merchant_id`, `level_code`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '会员等级';
 
 CREATE TABLE IF NOT EXISTS `rb_point_account` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `merchant_id` bigint NULL DEFAULT NULL COMMENT '商户编号',
   `user_id` bigint NOT NULL COMMENT 'C 端用户编号',
   `balance` int NOT NULL DEFAULT 0 COMMENT '可用积分',
   `frozen` int NOT NULL DEFAULT 0 COMMENT '冻结积分',
@@ -267,12 +335,14 @@ CREATE TABLE IF NOT EXISTS `rb_point_account` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE INDEX `uk_tenant_user` (`tenant_id`, `user_id`) USING BTREE
+  UNIQUE INDEX `uk_tenant_user` (`tenant_id`, `user_id`) USING BTREE,
+  UNIQUE INDEX `uk_merchant_user` (`merchant_id`, `user_id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '积分账户';
 
 CREATE TABLE IF NOT EXISTS `rb_point_ledger` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `merchant_id` bigint NULL DEFAULT NULL COMMENT '商户编号',
   `user_id` bigint NOT NULL COMMENT 'C 端用户编号',
   `account_id` bigint NOT NULL COMMENT '积分账户编号',
   `change_amount` int NOT NULL COMMENT '变动积分(+/-)',
@@ -287,6 +357,7 @@ CREATE TABLE IF NOT EXISTS `rb_point_ledger` (
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_tenant_biz` (`tenant_id`, `biz_type`, `biz_id`) USING BTREE,
+  UNIQUE INDEX `uk_merchant_biz` (`merchant_id`, `biz_type`, `biz_id`) USING BTREE,
   INDEX `idx_account` (`account_id`, `create_time`) USING BTREE,
   INDEX `idx_user` (`tenant_id`, `user_id`, `create_time`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '积分流水';
@@ -297,6 +368,8 @@ CREATE TABLE IF NOT EXISTS `rb_point_ledger` (
 CREATE TABLE IF NOT EXISTS `rb_iot_device` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `merchant_id` bigint NULL DEFAULT NULL COMMENT '商户编号',
+  `shop_id` bigint NULL DEFAULT NULL COMMENT '店铺编号',
   `device_sn` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '设备序列号',
   `device_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '设备名称',
   `gateway_type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'MQTT' COMMENT 'MQTT/HTTP',
@@ -311,7 +384,8 @@ CREATE TABLE IF NOT EXISTS `rb_iot_device` (
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_device_sn` (`device_sn`) USING BTREE,
-  INDEX `idx_tenant` (`tenant_id`) USING BTREE
+  INDEX `idx_tenant` (`tenant_id`) USING BTREE,
+  INDEX `idx_shop` (`shop_id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '物联网设备';
 
 CREATE TABLE IF NOT EXISTS `rb_room_device` (
@@ -359,6 +433,8 @@ CREATE TABLE IF NOT EXISTS `rb_iot_command` (
 CREATE TABLE IF NOT EXISTS `rb_cs_session` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号',
   `tenant_id` bigint NOT NULL COMMENT '租户编号',
+  `merchant_id` bigint NULL DEFAULT NULL COMMENT '商户编号',
+  `shop_id` bigint NULL DEFAULT NULL COMMENT '店铺编号',
   `user_id` bigint NOT NULL COMMENT 'C 端用户编号',
   `staff_id` bigint NULL DEFAULT NULL COMMENT '接待员工编号(system_users.id)',
   `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'OPEN' COMMENT 'OPEN/CLOSED',
@@ -370,6 +446,7 @@ CREATE TABLE IF NOT EXISTS `rb_cs_session` (
   `deleted` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_tenant_user` (`tenant_id`, `user_id`) USING BTREE,
+  INDEX `idx_shop_user` (`shop_id`, `user_id`) USING BTREE,
   INDEX `idx_status` (`status`, `last_msg_at`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客服会话';
 

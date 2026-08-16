@@ -21,6 +21,8 @@ public class PointLedgerDO extends TenantBaseDO {
 
     @TableId
     private Long id;
+    /** 商户编号 */
+    private Long merchantId;
     /** C 端用户编号 */
     private Long userId;
     /** 积分账户编号 */

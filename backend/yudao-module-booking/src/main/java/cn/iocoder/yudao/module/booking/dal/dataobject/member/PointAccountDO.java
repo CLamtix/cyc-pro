@@ -23,6 +23,8 @@ public class PointAccountDO extends TenantBaseDO {
 
     @TableId
     private Long id;
+    /** 商户编号 */
+    private Long merchantId;
     /** C 端用户编号 */
     private Long userId;
     /** 可用积分 */

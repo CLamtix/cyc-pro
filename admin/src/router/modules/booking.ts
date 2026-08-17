@@ -9,7 +9,7 @@ const bookingRouter: AppRouteRecordRaw[] = [
     component: Layout,
     name: 'Booking',
     meta: {
-      title: '房间预约',
+      title: '门店经营',
       icon: 'ep:office-building',
       alwaysShow: true
     },

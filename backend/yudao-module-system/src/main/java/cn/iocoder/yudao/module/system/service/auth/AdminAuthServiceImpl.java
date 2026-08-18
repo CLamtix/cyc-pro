@@ -1,32 +1,46 @@
 package cn.iocoder.yudao.module.system.service.auth;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.util.monitor.TracerUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.servlet.ServletUtils;
+import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
+import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.system.api.logger.dto.LoginLogCreateReqDTO;
 import cn.iocoder.yudao.module.system.api.sms.SmsCodeApi;
 import cn.iocoder.yudao.module.system.controller.admin.auth.vo.*;
 import cn.iocoder.yudao.module.system.convert.auth.AuthConvert;
 import cn.iocoder.yudao.module.system.dal.dataobject.oauth2.OAuth2AccessTokenDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import cn.iocoder.yudao.module.system.enums.logger.LoginLogTypeEnum;
 import cn.iocoder.yudao.module.system.enums.logger.LoginResultEnum;
 import cn.iocoder.yudao.module.system.enums.oauth2.OAuth2ClientConstants;
+import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
 import cn.iocoder.yudao.module.system.enums.sms.SmsSceneEnum;
 import cn.iocoder.yudao.module.system.service.logger.LoginLogService;
 import cn.iocoder.yudao.module.system.service.member.MemberService;
 import cn.iocoder.yudao.module.system.service.oauth2.OAuth2TokenService;
+import cn.iocoder.yudao.module.system.service.permission.PermissionService;
+import cn.iocoder.yudao.module.system.service.permission.RoleService;
+import cn.iocoder.yudao.module.system.service.tenant.TenantService;
 import cn.iocoder.yudao.module.system.service.user.AdminUserService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.servlet.ServletUtils.getClientIP;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
 
@@ -49,6 +63,12 @@ public class AdminAuthServiceImpl implements AdminAuthService {
     private MemberService memberService;
     @Resource
     private SmsCodeApi smsCodeApi;
+    @Resource
+    private TenantService tenantService;
+    @Resource
+    private PermissionService permissionService;
+    @Resource
+    private RoleService roleService;
 
     @Override
     public AdminUserDO authenticate(String username, String password) {
@@ -186,6 +206,86 @@ public class AdminAuthServiceImpl implements AdminAuthService {
 
         // 2. 创建 Token 令牌，记录登录日志
         return createTokenAfterLoginSuccess(userId, registerReqVO.getUsername(), LoginLogTypeEnum.LOGIN_USERNAME);
+    }
+
+    @Override
+    public AuthLoginRespVO switchUser(AuthSwitchUserReqVO reqVO) {
+        validateSwitchPermission();
+        Long loginUserId = SecurityFrameworkUtils.getLoginUserId();
+        if (Objects.equals(loginUserId, reqVO.getUserId())
+                && Objects.equals(SecurityFrameworkUtils.getLoginUser().getTenantId(), reqVO.getTenantId())) {
+            throw exception(AUTH_SWITCH_SELF);
+        }
+
+        AtomicReference<AdminUserDO> targetUserRef = new AtomicReference<>();
+        TenantUtils.execute(reqVO.getTenantId(), () -> {
+            AdminUserDO user = userService.getUser(reqVO.getUserId());
+            if (user == null || CommonStatusEnum.isDisable(user.getStatus())) {
+                throw exception(AUTH_SWITCH_USER_INVALID);
+            }
+            targetUserRef.set(user);
+        });
+        AdminUserDO targetUser = targetUserRef.get();
+
+        // 在目标租户上下文签发 Token，保证 token.tenant_id 正确（用 Runnable，避免 Callable 包装业务异常）
+        AtomicReference<AuthLoginRespVO> respRef = new AtomicReference<>();
+        TenantUtils.execute(reqVO.getTenantId(), () ->
+                respRef.set(createTokenAfterLoginSuccess(targetUser.getId(), targetUser.getUsername(),
+                        LoginLogTypeEnum.LOGIN_SWITCH)));
+        log.info("[switchUser][operator({}) switched to user({}/tenant{})]",
+                loginUserId, targetUser.getId(), reqVO.getTenantId());
+        return respRef.get();
+    }
+
+    @Override
+    public List<AuthSwitchUserRespVO> getSwitchUsers(Long tenantId) {
+        validateSwitchPermission();
+        if (tenantId == null) {
+            return Collections.emptyList();
+        }
+        AtomicReference<List<AuthSwitchUserRespVO>> resultRef = new AtomicReference<>();
+        TenantUtils.execute(tenantId, () -> {
+            List<AdminUserDO> users = userService.getUserListByStatus(CommonStatusEnum.ENABLE.getStatus());
+            if (CollUtil.isEmpty(users)) {
+                resultRef.set(Collections.emptyList());
+                return;
+            }
+            List<AuthSwitchUserRespVO> list = new ArrayList<>(users.size());
+            for (AdminUserDO user : users) {
+                Set<Long> roleIds = permissionService.getUserRoleIdListByUserId(user.getId());
+                List<String> roleNames = Collections.emptyList();
+                if (CollUtil.isNotEmpty(roleIds)) {
+                    List<RoleDO> roles = roleService.getRoleList(roleIds);
+                    roles.removeIf(role -> !CommonStatusEnum.ENABLE.getStatus().equals(role.getStatus()));
+                    roleNames = convertList(roles, RoleDO::getName);
+                }
+                list.add(AuthSwitchUserRespVO.builder()
+                        .id(user.getId())
+                        .username(user.getUsername())
+                        .nickname(user.getNickname())
+                        .roleNames(roleNames)
+                        .build());
+            }
+            resultRef.set(list);
+        });
+        return resultRef.get() != null ? resultRef.get() : Collections.emptyList();
+    }
+
+    /**
+     * 校验当前登录用户为系统租户的超级管理员
+     */
+    private void validateSwitchPermission() {
+        var loginUser = SecurityFrameworkUtils.getLoginUser();
+        if (loginUser == null || loginUser.getTenantId() == null) {
+            throw exception(AUTH_SWITCH_NOT_ALLOWED);
+        }
+        if (!tenantService.isSystemTenant(loginUser.getTenantId())) {
+            throw exception(AUTH_SWITCH_NOT_ALLOWED);
+        }
+        Long userId = loginUser.getId();
+        if (!permissionService.hasAnyRoles(userId, RoleCodeEnum.SUPER_ADMIN.getCode())) {
+            throw exception(AUTH_SWITCH_NOT_ALLOWED);
+        }
     }
 
 }

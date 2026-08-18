@@ -343,6 +343,14 @@ public class TenantServiceImpl implements TenantService {
         handler.handle(menuIds);
     }
 
+    @Override
+    public boolean isSystemTenant(Long tenantId) {
+        if (tenantId == null) {
+            return false;
+        }
+        return isSystemTenant(tenantMapper.selectById(tenantId));
+    }
+
     private static boolean isSystemTenant(TenantDO tenant) {
         if (tenant == null) {
             return false;

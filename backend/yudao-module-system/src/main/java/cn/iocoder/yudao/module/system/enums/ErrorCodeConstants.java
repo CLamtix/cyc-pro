@@ -14,6 +14,9 @@ public interface ErrorCodeConstants {
     ErrorCode AUTH_LOGIN_USER_DISABLED = new ErrorCode(1_002_000_001, "登录失败，账号被禁用");
     ErrorCode AUTH_THIRD_LOGIN_NOT_BIND = new ErrorCode(1_002_000_005, "未绑定账号，需要进行绑定");
     ErrorCode AUTH_MOBILE_NOT_EXISTS = new ErrorCode(1_002_000_007, "手机号不存在");
+    ErrorCode AUTH_SWITCH_NOT_ALLOWED = new ErrorCode(1_002_000_008, "仅系统租户超级管理员可切换账号");
+    ErrorCode AUTH_SWITCH_USER_INVALID = new ErrorCode(1_002_000_009, "切换失败，目标用户不存在或已禁用");
+    ErrorCode AUTH_SWITCH_SELF = new ErrorCode(1_002_000_010, "不能切换到当前登录账号");
 
     // ========== 菜单模块 1-002-001-000 ==========
     ErrorCode MENU_NAME_DUPLICATE = new ErrorCode(1_002_001_000, "已经存在该名字的菜单");

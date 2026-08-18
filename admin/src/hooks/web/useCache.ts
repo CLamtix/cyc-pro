@@ -11,6 +11,8 @@ export const CACHE_KEY = {
   ROLE_ROUTERS: 'roleRouters',
   USER: 'user',
   VisitTenantId: 'visitTenantId',
+  /** 一键切换账号：缓存的原超管会话 */
+  OriginalSession: 'originalSession',
   // 系统设置
   IS_DARK: 'isDark',
   LANG: 'lang',
@@ -37,5 +39,6 @@ export const deleteUserCache = () => {
   wsCache.delete(CACHE_KEY.USER)
   wsCache.delete(CACHE_KEY.ROLE_ROUTERS)
   wsCache.delete(CACHE_KEY.VisitTenantId)
+  wsCache.delete(CACHE_KEY.OriginalSession)
   // 注意，不要清理 LoginForm 登录表单
 }

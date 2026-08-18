@@ -84,3 +84,60 @@ export const getVisitTenantId = () => {
 export const setVisitTenantId = (visitTenantId: number) => {
   wsCache.set(CACHE_KEY.VisitTenantId, visitTenantId)
 }
+
+export const clearVisitTenantId = () => {
+  wsCache.delete(CACHE_KEY.VisitTenantId)
+}
+
+// ========== 一键切换账号（原超管会话） ==========
+
+export type OriginalSessionType = {
+  accessToken: string
+  refreshToken: string
+  tenantId: number
+}
+
+/** 仅首次从超管切出时写入；已存在则不覆盖 */
+export const stashOriginalSession = () => {
+  if (wsCache.get(CACHE_KEY.OriginalSession)) {
+    return
+  }
+  const accessToken = getAccessToken()
+  const refreshToken = getRefreshToken()
+  const tenantId = getTenantId()
+  if (!accessToken || !refreshToken || tenantId == null) {
+    return
+  }
+  const session: OriginalSessionType = {
+    accessToken,
+    refreshToken,
+    tenantId: Number(tenantId)
+  }
+  wsCache.set(CACHE_KEY.OriginalSession, session)
+  clearVisitTenantId()
+}
+
+export const getOriginalSession = (): OriginalSessionType | null => {
+  return wsCache.get(CACHE_KEY.OriginalSession) || null
+}
+
+export const clearOriginalSession = () => {
+  wsCache.delete(CACHE_KEY.OriginalSession)
+}
+
+export const hasOriginalSession = (): boolean => {
+  return !!getOriginalSession()
+}
+
+/** 切回原超管：恢复 token/tenantId 并清除 stash */
+export const restoreOriginalSession = () => {
+  const session = getOriginalSession()
+  if (!session) {
+    return false
+  }
+  setToken({ accessToken: session.accessToken, refreshToken: session.refreshToken } as TokenType)
+  setTenantId(session.tenantId)
+  clearOriginalSession()
+  clearVisitTenantId()
+  return true
+}

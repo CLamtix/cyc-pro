@@ -25,6 +25,13 @@ const prefixCls = getPrefixCls('user-info')
 
 const avatar = computed(() => userStore.user.avatar || avatarImg)
 const userName = computed(() => userStore.user.nickname ?? 'Admin')
+const tenantName = computed(() => userStore.tenantName)
+const displayTitle = computed(() => {
+  if (tenantName.value) {
+    return `${tenantName.value} · ${userName.value}`
+  }
+  return userName.value
+})
 
 // 锁定屏幕
 const lockStore = useLockStore()
@@ -56,14 +63,20 @@ const toDocument = () => {
 
 <template>
   <ElDropdown class="custom-hover" :class="prefixCls" trigger="click">
-    <div class="flex items-center">
+    <div class="flex items-center" :title="displayTitle">
       <ElAvatar :src="avatar" alt="" class="w-[calc(var(--logo-height)-25px)] rounded-[50%]" />
-      <span class="pl-[5px] text-14px text-[var(--top-header-text-color)] <lg:hidden">
-        {{ userName }}
-      </span>
+      <div
+        class="pl-[5px] max-w-140px leading-tight text-[var(--top-header-text-color)] <lg:hidden"
+      >
+        <div class="truncate text-14px">{{ userName }}</div>
+        <div v-if="tenantName" class="truncate text-12px opacity-70">{{ tenantName }}</div>
+      </div>
     </div>
     <template #dropdown>
       <ElDropdownMenu>
+        <ElDropdownItem v-if="tenantName" disabled>
+          <span class="text-12px text-[var(--el-text-color-secondary)]">当前：{{ tenantName }}</span>
+        </ElDropdownItem>
         <ElDropdownItem>
           <Icon icon="ep:tools" />
           <div @click="toProfile">{{ t('common.profile') }}</div>

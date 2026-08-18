@@ -7,10 +7,12 @@ import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.security.config.SecurityProperties;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.module.system.controller.admin.auth.vo.*;
 import cn.iocoder.yudao.module.system.convert.auth.AuthConvert;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.MenuDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import cn.iocoder.yudao.module.system.enums.logger.LoginLogTypeEnum;
 import cn.iocoder.yudao.module.system.service.auth.AdminAuthService;
@@ -18,6 +20,7 @@ import cn.iocoder.yudao.module.system.service.permission.MenuService;
 import cn.iocoder.yudao.module.system.service.permission.PermissionService;
 import cn.iocoder.yudao.module.system.service.permission.RoleService;
 import cn.iocoder.yudao.module.system.service.social.SocialClientService;
+import cn.iocoder.yudao.module.system.service.tenant.TenantService;
 import cn.iocoder.yudao.module.system.service.user.AdminUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -58,6 +61,8 @@ public class AuthController {
     private PermissionService permissionService;
     @Resource
     private SocialClientService socialClientService;
+    @Resource
+    private TenantService tenantService;
 
     @Resource
     private SecurityProperties securityProperties;
@@ -100,19 +105,33 @@ public class AuthController {
 
         // 1.2 获得角色列表
         Set<Long> roleIds = permissionService.getUserRoleIdListByUserId(getLoginUserId());
-        if (CollUtil.isEmpty(roleIds)) {
-            return success(AuthConvert.INSTANCE.convert(user, Collections.emptyList(), Collections.emptyList()));
+        List<RoleDO> roles = Collections.emptyList();
+        List<MenuDO> menuList = Collections.emptyList();
+        if (CollUtil.isNotEmpty(roleIds)) {
+            roles = roleService.getRoleList(roleIds);
+            roles.removeIf(role -> !CommonStatusEnum.ENABLE.getStatus().equals(role.getStatus())); // 移除禁用的角色
+            // 1.3 获得菜单列表
+            Set<Long> menuIds = permissionService.getRoleMenuListByRoleId(convertSet(roles, RoleDO::getId));
+            menuList = menuService.filterDisableMenus(menuService.getMenuList(menuIds));
         }
-        List<RoleDO> roles = roleService.getRoleList(roleIds);
-        roles.removeIf(role -> !CommonStatusEnum.ENABLE.getStatus().equals(role.getStatus())); // 移除禁用的角色
 
-        // 1.3 获得菜单列表
-        Set<Long> menuIds = permissionService.getRoleMenuListByRoleId(convertSet(roles, RoleDO::getId));
-        List<MenuDO> menuList = menuService.getMenuList(menuIds);
-        menuList = menuService.filterDisableMenus(menuList);
+        // 2. 拼接结果返回（含当前租户，供顶栏展示）
+        AuthPermissionInfoRespVO respVO = AuthConvert.INSTANCE.convert(user, roles, menuList);
+        fillTenantInfo(respVO);
+        return success(respVO);
+    }
 
-        // 2. 拼接结果返回
-        return success(AuthConvert.INSTANCE.convert(user, roles, menuList));
+    /** 填充当前租户编号与名称 */
+    private void fillTenantInfo(AuthPermissionInfoRespVO respVO) {
+        Long tenantId = TenantContextHolder.getTenantId();
+        if (tenantId == null) {
+            return;
+        }
+        respVO.setTenantId(tenantId);
+        TenantDO tenant = tenantService.getTenant(tenantId);
+        if (tenant != null) {
+            respVO.setTenantName(tenant.getName());
+        }
     }
 
     @PostMapping("/register")
@@ -120,6 +139,19 @@ public class AuthController {
     @Operation(summary = "注册用户")
     public CommonResult<AuthLoginRespVO> register(@RequestBody @Valid AuthRegisterReqVO registerReqVO) {
         return success(authService.register(registerReqVO));
+    }
+
+    @PostMapping("/switch-user")
+    @Operation(summary = "一键切换账号")
+    public CommonResult<AuthLoginRespVO> switchUser(@RequestBody @Valid AuthSwitchUserReqVO reqVO) {
+        return success(authService.switchUser(reqVO));
+    }
+
+    @GetMapping("/switch-users")
+    @Operation(summary = "获得可切换的用户列表")
+    @Parameter(name = "tenantId", description = "租户编号", required = true)
+    public CommonResult<List<AuthSwitchUserRespVO>> getSwitchUsers(@RequestParam("tenantId") Long tenantId) {
+        return success(authService.getSwitchUsers(tenantId));
     }
 
     // ========== 短信登录相关 ==========

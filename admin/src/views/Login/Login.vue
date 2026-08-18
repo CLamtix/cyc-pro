@@ -1,115 +1,115 @@
 <template>
   <div
-    :class="prefixCls"
-    class="relative h-[100%] lt-md:px-10px lt-sm:px-10px lt-xl:px-10px lt-xl:px-10px"
+    :class="[prefixCls, isDarkBg ? 'is-dark-bg' : 'is-light-bg']"
+    class="relative h-full min-h-100vh overflow-auto"
+    :style="{ backgroundColor: bgColor }"
   >
-    <div class="relative mx-auto h-full flex">
-      <div
-        :class="`${prefixCls}__left flex-1 bg-gray-500 bg-opacity-20 relative p-30px lt-xl:hidden overflow-x-hidden overflow-y-auto`"
-      >
-        <!-- 左上角的 logo + 系统标题 -->
-        <div class="relative flex items-center text-white">
-          <img alt="" class="mr-10px h-48px w-48px" src="@/assets/imgs/logo.png" />
-          <span class="text-20px font-bold">{{ underlineToHump(appStore.getTitle) }}</span>
-        </div>
-        <!-- 左边的背景图 + 欢迎语 -->
-        <div class="h-[calc(100%-60px)] flex items-center justify-center">
-          <TransitionGroup
-            appear
-            enter-active-class="animate__animated animate__bounceInLeft"
-            tag="div"
-          >
-            <img key="1" alt="" class="w-350px" src="@/assets/svgs/login-box-bg.svg" />
-            <div key="2" class="text-3xl text-white">{{ t('login.welcome') }}</div>
-            <div key="3" class="mt-5 text-14px font-normal text-white">
-              {{ t('login.message') }}
-            </div>
-          </TransitionGroup>
-        </div>
+    <!-- 右上角：背景色切换 -->
+    <div class="absolute right-24px top-24px z-10 flex items-center gap-16px">
+      <div class="flex items-center gap-8px rounded-full bg-black/10 px-10px py-6px backdrop-blur-sm">
+        <button
+          v-for="color in bgColors"
+          :key="color"
+          type="button"
+          class="h-18px w-18px cursor-pointer rounded-full border-2 border-solid transition-transform hover:scale-110"
+          :class="bgColor === color ? 'border-[#409eff] scale-110' : 'border-white/80'"
+          :style="{ backgroundColor: color }"
+          :aria-label="`背景 ${color}`"
+          @click="setBgColor(color)"
+        />
       </div>
-      <div
-        class="relative flex-1 p-30px dark:bg-[var(--login-bg-color)] lt-sm:p-10px overflow-x-hidden overflow-y-auto"
-      >
-        <!-- 右上角的主题、语言选择 -->
-        <div
-          class="flex items-center justify-between at-2xl:justify-end at-xl:justify-end"
-          style="color: var(--el-text-color-primary)"
-        >
-          <div class="flex items-center at-2xl:hidden at-xl:hidden">
-            <img alt="" class="mr-10px h-48px w-48px" src="@/assets/imgs/logo.png" />
+    </div>
+
+    <!-- 居中登录表单 -->
+    <div class="relative flex min-h-100vh items-center justify-center p-24px">
+      <Transition appear enter-active-class="animate__animated animate__fadeInUp">
+        <div class="w-full max-w-420px">
+          <div class="mb-24px flex items-center justify-center">
+<!--            <img alt="" class="mr-10px h-40px w-40px" src="@/assets/imgs/logo.png" />-->
             <span class="text-20px font-bold">{{ underlineToHump(appStore.getTitle) }}</span>
           </div>
-          <div class="flex items-center justify-end space-x-10px h-48px">
-            <ThemeSwitch />
-            <LocaleDropdown />
+          <div class="login-form-card rounded-16px bg-white p-28px shadow-lg">
+            <LoginForm class="m-auto h-auto" />
+            <MobileForm class="m-auto h-auto" />
+            <RegisterForm class="m-auto h-auto" />
           </div>
         </div>
-        <!-- 右边的登录界面 -->
-        <Transition appear enter-active-class="animate__animated animate__bounceInRight">
-          <div
-            class="m-auto h-[calc(100%-60px)] w-[100%] flex items-center at-2xl:max-w-500px at-lg:max-w-500px at-md:max-w-500px at-xl:max-w-500px"
-          >
-            <!-- 账号登录 -->
-            <LoginForm class="m-auto h-auto p-20px lt-xl:(rounded-3xl light:bg-white)" />
-            <!-- 手机登录 -->
-            <MobileForm class="m-auto h-auto p-20px lt-xl:(rounded-3xl light:bg-white)" />
-            <!-- 注册 -->
-            <RegisterForm class="m-auto h-auto p-20px lt-xl:(rounded-3xl light:bg-white)" />
-          </div>
-        </Transition>
-      </div>
+      </Transition>
     </div>
   </div>
 </template>
 <script lang="ts" setup>
 import { underlineToHump } from '@/utils'
-
+import { useCache } from '@/hooks/web/useCache'
 import { useDesign } from '@/hooks/web/useDesign'
 import { useAppStore } from '@/store/modules/app'
-import { ThemeSwitch } from '@/layout/components/ThemeSwitch'
-import { LocaleDropdown } from '@/layout/components/LocaleDropdown'
-
 import { LoginForm, MobileForm, RegisterForm } from './components'
 
 defineOptions({ name: 'Login' })
 
-const { t } = useI18n()
+const LOGIN_BG_CACHE_KEY = 'loginBgColor'
+
+/** 可选纯色背景 */
+const BG_COLORS = [
+  '#e8eef5',
+  '#d4e4f7',
+  '#dceee6',
+  '#f3e8dc',
+  '#e2e8f0',
+  '#cfd8e3',
+  '#94a3b8',
+  '#64748b'
+] as const
+
 const appStore = useAppStore()
+const { wsCache } = useCache()
 const { getPrefixCls } = useDesign()
 const prefixCls = getPrefixCls('login')
+
+const bgColors = BG_COLORS
+const cached = wsCache.get(LOGIN_BG_CACHE_KEY)
+const bgColor = ref<string>(
+  typeof cached === 'string' && (BG_COLORS as readonly string[]).includes(cached)
+    ? cached
+    : BG_COLORS[0]
+)
+
+const isDarkBg = computed(() => {
+  const hex = bgColor.value.replace('#', '')
+  if (hex.length !== 6) return false
+  const r = parseInt(hex.slice(0, 2), 16)
+  const g = parseInt(hex.slice(2, 4), 16)
+  const b = parseInt(hex.slice(4, 6), 16)
+  // 相对亮度（简化）
+  return (r * 299 + g * 587 + b * 114) / 1000 < 150
+})
+
+const setBgColor = (color: string) => {
+  bgColor.value = color
+  wsCache.set(LOGIN_BG_CACHE_KEY, color)
+}
 </script>
 
 <style lang="scss" scoped>
 $prefix-cls: #{$namespace}-login;
 
 .#{$prefix-cls} {
-  overflow: auto;
+  color: #303133;
 
-  &__left {
-    &::before {
-      position: absolute;
-      top: 0;
-      left: 0;
-      z-index: -1;
-      width: 100%;
-      height: 100%;
-      background-image: url('@/assets/svgs/login-bg.svg');
-      background-position: center;
-      background-repeat: no-repeat;
-      content: '';
-    }
+  &.is-dark-bg {
+    color: #fff;
+  }
+
+  :deep(.login-form) {
+    width: 100%;
   }
 }
-</style>
 
-<style lang="scss">
-.dark .login-form {
-  .el-divider__text {
-    background-color: var(--login-bg-color);
-  }
+.login-form-card {
+  color: var(--el-text-color-primary);
 
-  .el-card {
-    background-color: var(--login-bg-color);
+  :deep(.el-divider__text) {
+    background-color: #fff;
   }
 }
 </style>

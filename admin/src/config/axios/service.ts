@@ -55,17 +55,26 @@ service.interceptors.request.use(
       isToken = false
     }
     if (getAccessToken() && isToken) {
-      config.headers.Authorization = 'Bearer ' + getAccessToken() // 让每个请求携带自定义 token
+      // 已显式传入 Authorization（如一键切换用原超管 token）时不覆盖
+      if (!config.headers.Authorization) {
+        config.headers.Authorization = 'Bearer ' + getAccessToken()
+      }
     }
     // 管理端标识，便于后端区分 merchant / ops
     config.headers['X-Client'] = 'merchant'
     // 设置租户
     if (tenantEnable && tenantEnable === 'true') {
       const tenantId = getTenantId()
-      if (tenantId) config.headers['tenant-id'] = tenantId
-      // 只有登录时，才设置 visit-tenant-id 访问租户
+      // 已显式传入 tenant-id（如一键切换用原超管租户）时不覆盖
+      if (tenantId && config.headers['tenant-id'] == null && config.headers['Tenant-Id'] == null) {
+        config.headers['tenant-id'] = tenantId
+      }
+      // 只有登录时，才设置 visit-tenant-id 访问租户（显式 Authorization 时不带，避免干扰一键切换）
       const visitTenantId = getVisitTenantId()
-      if (config.headers.Authorization && visitTenantId) {
+      const authIsCustom =
+        !!config.headers.Authorization &&
+        config.headers.Authorization !== 'Bearer ' + getAccessToken()
+      if (config.headers.Authorization && visitTenantId && !authIsCustom) {
         config.headers['visit-tenant-id'] = visitTenantId
       }
     }

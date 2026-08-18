@@ -19,19 +19,25 @@ interface UserInfoVO {
   roles: string[]
   isSetUser: boolean
   user: UserVO
+  tenantId: number | null
+  tenantName: string
 }
+
+const emptyUser = (): UserVO => ({
+  id: 0,
+  avatar: '',
+  nickname: '',
+  deptId: 0
+})
 
 export const useUserStore = defineStore('admin-user', {
   state: (): UserInfoVO => ({
     permissions: new Set<string>(),
     roles: [],
     isSetUser: false,
-    user: {
-      id: 0,
-      avatar: '',
-      nickname: '',
-      deptId: 0
-    }
+    user: emptyUser(),
+    tenantId: null,
+    tenantName: ''
   }),
   getters: {
     getPermissions(): Set<string> {
@@ -45,6 +51,12 @@ export const useUserStore = defineStore('admin-user', {
     },
     getUser(): UserVO {
       return this.user
+    },
+    getTenantId(): number | null {
+      return this.tenantId
+    },
+    getTenantName(): string {
+      return this.tenantName
     }
   },
   actions: {
@@ -65,6 +77,8 @@ export const useUserStore = defineStore('admin-user', {
       this.permissions = new Set(userInfo.permissions || []) // 兜底为 [] https://t.zsxq.com/xCJew
       this.roles = userInfo.roles
       this.user = userInfo.user
+      this.tenantId = userInfo.tenantId ?? null
+      this.tenantName = userInfo.tenantName || ''
       this.isSetUser = true
       wsCache.set(CACHE_KEY.USER, userInfo)
       wsCache.set(CACHE_KEY.ROLE_ROUTERS, userInfo.menus)
@@ -93,12 +107,9 @@ export const useUserStore = defineStore('admin-user', {
       this.permissions = new Set<string>()
       this.roles = []
       this.isSetUser = false
-      this.user = {
-        id: 0,
-        avatar: '',
-        nickname: '',
-        deptId: 0
-      }
+      this.user = emptyUser()
+      this.tenantId = null
+      this.tenantName = ''
     }
   }
 })

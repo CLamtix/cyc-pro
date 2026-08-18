@@ -5,6 +5,8 @@ import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 
 import jakarta.validation.Valid;
 
+import java.util.List;
+
 /**
  * 管理后台的认证 Service 接口
  *
@@ -69,5 +71,21 @@ public interface AdminAuthService {
      * @return 注册结果
      */
     AuthLoginRespVO register(AuthRegisterReqVO createReqVO);
+
+    /**
+     * 一键切换账号（签发目标用户 Token）
+     *
+     * @param reqVO 切换信息
+     * @return 登录结果
+     */
+    AuthLoginRespVO switchUser(@Valid AuthSwitchUserReqVO reqVO);
+
+    /**
+     * 获得指定租户下可切换的启用用户列表（含角色名）
+     *
+     * @param tenantId 租户编号
+     * @return 用户列表
+     */
+    List<AuthSwitchUserRespVO> getSwitchUsers(Long tenantId);
 
 }

@@ -19,6 +19,12 @@ public class AuthPermissionInfoRespVO {
     @Schema(description = "用户信息", requiredMode = Schema.RequiredMode.REQUIRED)
     private UserVO user;
 
+    @Schema(description = "当前租户编号", example = "1")
+    private Long tenantId;
+
+    @Schema(description = "当前租户名称", example = "芋道源码")
+    private String tenantName;
+
     @Schema(description = "角色标识数组", requiredMode = Schema.RequiredMode.REQUIRED)
     private Set<String> roles;
 

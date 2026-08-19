@@ -58,7 +58,8 @@ public class TenantController {
     public CommonResult<List<TenantRespVO>> getTenantSimpleList() {
         List<TenantDO> list = tenantService.getTenantListByStatus(CommonStatusEnum.ENABLE.getStatus());
         return success(convertList(list, tenantDO ->
-                new TenantRespVO().setId(tenantDO.getId()).setName(tenantDO.getName())));
+                new TenantRespVO().setId(tenantDO.getId()).setName(tenantDO.getName())
+                        .setTenantType(tenantDO.getTenantType()).setPackageId(tenantDO.getPackageId())));
     }
 
     @GetMapping("/get-by-website")

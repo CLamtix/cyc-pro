@@ -1353,6 +1353,8 @@ INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_i
 INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (5207, '强制歇业(店)', 'booking:ops-shop:force-close', 3, 2, 5205, '', '', '', NULL, 0, b'1', b'1', b'1', '1', '2026-08-16 23:47:32', '1', '2026-08-16 23:47:32', b'0');
 INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (5208, '注销店铺', 'booking:ops-shop:cancel', 3, 3, 5205, '', '', '', NULL, 0, b'1', b'1', b'1', '1', '2026-08-16 23:47:32', '1', '2026-08-16 23:47:32', b'0');
 INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (5209, '注销商户', 'booking:ops-merchant:cancel', 3, 4, 5205, '', '', '', NULL, 0, b'1', b'1', b'1', '1', '2026-08-16 23:47:32', '1', '2026-08-16 23:47:32', b'0');
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (5210, '定时任务', 'infra:scheduled-job:query', 2, 3, 5200, 'scheduled-job', 'ep:timer', 'booking/ops/scheduledJob/index', 'BookingOpsScheduledJob', 0, b'1', b'1', b'1', '1', '2026-08-25 23:00:00', '1', '2026-08-25 23:00:00', b'0');
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (5211, '手动触发', 'infra:scheduled-job:trigger', 3, 1, 5210, '', '', '', NULL, 0, b'1', b'1', b'1', '1', '2026-08-25 23:00:00', '1', '2026-08-25 23:00:00', b'0');
 COMMIT;
 
 -- ----------------------------
@@ -1796,6 +1798,8 @@ INSERT INTO `system_role_menu` (`id`, `role_id`, `menu_id`, `creator`, `create_t
 INSERT INTO `system_role_menu` (`id`, `role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (6487, 1, 5207, '1', '2026-08-16 23:47:32', '1', '2026-08-16 23:47:32', b'0', 1);
 INSERT INTO `system_role_menu` (`id`, `role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (6488, 1, 5208, '1', '2026-08-16 23:47:32', '1', '2026-08-16 23:47:32', b'0', 1);
 INSERT INTO `system_role_menu` (`id`, `role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (6489, 1, 5209, '1', '2026-08-16 23:47:32', '1', '2026-08-16 23:47:32', b'0', 1);
+INSERT INTO `system_role_menu` (`id`, `role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (6490, 1, 5210, '1', '2026-08-25 23:00:00', '1', '2026-08-25 23:00:00', b'0', 1);
+INSERT INTO `system_role_menu` (`id`, `role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`) VALUES (6491, 1, 5211, '1', '2026-08-25 23:00:00', '1', '2026-08-25 23:00:00', b'0', 1);
 COMMIT;
 
 -- ----------------------------

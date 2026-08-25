@@ -29,6 +29,11 @@ spring:
     redis:
       time-to-live: 1h # 设置过期时间为 1 小时
 
+  # 定时任务仅 prod 自动执行，其它环境通过页面手动触发
+  task:
+    scheduling:
+      enabled: false
+
   data:
     redis:
       repositories:

@@ -23,4 +23,12 @@ public interface TenantCommonApi {
      */
     void validateTenant(Long id);
 
+    /**
+     * 是否为系统租户
+     *
+     * @param id 租户编号
+     * @return 是否系统租户
+     */
+    boolean isSystemTenant(Long id);
+
 }

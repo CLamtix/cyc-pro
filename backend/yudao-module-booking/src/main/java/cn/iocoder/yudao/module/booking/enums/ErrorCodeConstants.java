@@ -82,4 +82,7 @@ public interface ErrorCodeConstants {
     ErrorCode CS_SESSION_NOT_EXISTS = new ErrorCode(27_001, "会话不存在");
     ErrorCode CS_SESSION_CLOSED = new ErrorCode(27_002, "会话已关闭");
 
+    // ========== 定时任务 28000–28999 ==========
+    ErrorCode SCHEDULED_JOB_TRIGGER_NOT_ALLOWED = new ErrorCode(28_001, "仅系统租户超级管理员可手动触发定时任务");
+
 }

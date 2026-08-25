@@ -28,4 +28,9 @@ public class TenantApiImpl implements TenantCommonApi {
         tenantService.validTenant(id);
     }
 
+    @Override
+    public boolean isSystemTenant(Long id) {
+        return tenantService.isSystemTenant(id);
+    }
+
 }

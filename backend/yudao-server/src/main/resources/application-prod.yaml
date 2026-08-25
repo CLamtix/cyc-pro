@@ -3,6 +3,9 @@ server:
 
 --- #################### 数据库相关配置 ####################
 spring:
+  task:
+    scheduling:
+      enabled: true
   autoconfigure:
     # noinspection SpringBootApplicationYaml
     exclude:

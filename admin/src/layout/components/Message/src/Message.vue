@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { formatDate } from '@/utils/formatTime'
 import * as NotifyMessageApi from '@/api/system/notify/message'
-import { useUserStoreWithOut } from '@/store/modules/user'
 import { propTypes } from '@/utils/propTypes'
 
 defineOptions({ name: 'Message' })
@@ -11,11 +10,10 @@ defineProps({
 })
 
 const { push } = useRouter()
-const userStore = useUserStoreWithOut()
 const activeName = ref('notice')
 const unreadCount = ref(0) // 未读消息数量
 const list = ref<any[]>([]) // 消息列表
-let unreadCountTimer: ReturnType<typeof setInterval> | undefined
+// let unreadCountTimer: ReturnType<typeof setInterval> | undefined
 
 // 获得消息列表
 const getList = async () => {
@@ -42,25 +40,25 @@ const goMyList = () => {
 onMounted(() => {
   // 首次加载小红点
   getUnreadCount()
-  // 轮询刷新小红点
-  unreadCountTimer = setInterval(
-    () => {
-      if (userStore.getIsSetUser) {
-        getUnreadCount()
-      } else {
-        unreadCount.value = 0
-      }
-    },
-    1000 * 60 * 2
-  )
+  // 轮询刷新小红点（已关闭，避免频繁请求 get-unread-count）
+  // unreadCountTimer = setInterval(
+  //   () => {
+  //     if (userStore.getIsSetUser) {
+  //       getUnreadCount()
+  //     } else {
+  //       unreadCount.value = 0
+  //     }
+  //   },
+  //   1000 * 60 * 2
+  // )
 })
 
-onBeforeUnmount(() => {
-  if (unreadCountTimer) {
-    clearInterval(unreadCountTimer)
-    unreadCountTimer = undefined
-  }
-})
+// onBeforeUnmount(() => {
+//   if (unreadCountTimer) {
+//     clearInterval(unreadCountTimer)
+//     unreadCountTimer = undefined
+//   }
+// })
 </script>
 <template>
   <div class="message">

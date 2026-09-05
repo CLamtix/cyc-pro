@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.booking.dal.mysql.room;
 
+import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
@@ -65,6 +66,22 @@ public interface RoomMapper extends BaseMapperX<RoomDO> {
      */
     default List<RoomDO> selectListByShopIdAndStatus(Long shopId, String status) {
         return selectList(new LambdaQueryWrapperX<RoomDO>()
+                .eq(RoomDO::getShopId, shopId)
+                .eq(RoomDO::getStatus, status)
+                .orderByAsc(RoomDO::getSortNo)
+                .orderByDesc(RoomDO::getId));
+    }
+
+    /**
+     * C 端上架房间分页
+     *
+     * @param pageParam 分页
+     * @param shopId    店铺编号
+     * @param status    状态
+     * @return 分页结果
+     */
+    default PageResult<RoomDO> selectAppPage(PageParam pageParam, Long shopId, String status) {
+        return selectPage(pageParam, new LambdaQueryWrapperX<RoomDO>()
                 .eq(RoomDO::getShopId, shopId)
                 .eq(RoomDO::getStatus, status)
                 .orderByAsc(RoomDO::getSortNo)

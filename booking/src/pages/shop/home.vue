@@ -1,5 +1,5 @@
 <template>
-  <!-- 店铺主页：展示资料、公告与上架房间摘要 -->
+  <!-- 店铺主页：展示资料与公告，点击进入房间分页列表 -->
   <view class="bk-page home">
     <bk-navbar :title="shopName" />
 
@@ -51,32 +51,13 @@
         <view v-if="home.home?.notice" class="home__notice">{{ home.home.notice }}</view>
       </view>
 
-      <view class="home__section">
-        <text class="home__section-title">房间</text>
-        <view v-if="!rooms.length" class="home__empty-inline">
-          <bk-empty text="暂无上架房间" />
-        </view>
-        <view
-          v-for="room in rooms"
-          :key="room.id"
-          class="home__room"
-          @click="onRoomTap(room)"
-        >
-          <image class="home__room-cover" :src="room.coverUrl || '/static/logo.png'" mode="aspectFill" />
-          <view class="home__room-info">
-            <text class="home__room-name">{{ room.name }}</text>
-            <text class="home__room-sub">
-              {{ room.capacity ? `${room.capacity}人` : '' }}
-              <text v-if="room.startingPriceFen"> · 起 ¥{{ fenToYuan(room.startingPriceFen) }}</text>
-            </text>
-            <view v-if="room.tags?.length" class="home__tags">
-              <text v-for="tag in room.tags" :key="tag" class="home__tag">{{ tag }}</text>
-            </view>
-          </view>
-        </view>
-      </view>
-
       <view class="home__footer">
+        <bk-button
+          class="home__footer-btn"
+          block
+          text="查看房间"
+          @click="goRooms"
+        />
         <bk-button
           v-if="csEnabled"
           class="home__footer-btn"
@@ -112,7 +93,7 @@
  */
 import { getShopHome } from '@/api/shop'
 import { useShopStore } from '@/store/shop'
-import { errorMessage, fenToYuan, parseEntryCode } from '@/utils/format'
+import { errorMessage, parseEntryCode } from '@/utils/format'
 
 export default {
   data() {
@@ -130,9 +111,6 @@ export default {
     },
     banners() {
       return this.home?.home?.banners || []
-    },
-    rooms() {
-      return this.home?.rooms || []
     },
     csEnabled() {
       return !!this.home?.home?.csEnabled
@@ -169,7 +147,6 @@ export default {
     }
   },
   methods: {
-    fenToYuan,
     /**
      * 拉取店铺主页
      *
@@ -207,8 +184,11 @@ export default {
         this.loading = false
       }
     },
-    onRoomTap(room) {
-      uni.navigateTo({ url: `/pages/room/detail?id=${room.id}` })
+    goRooms() {
+      const code = useShopStore().shopCode
+      if (!code) return
+      const name = encodeURIComponent(this.shopName || '')
+      uni.navigateTo({ url: `/pages/room/list?code=${code}&name=${name}` })
     },
     onCall() {
       const phone = this.home?.shop?.contactMobile
@@ -282,65 +262,6 @@ export default {
     color: #555;
     background: #f7f8fa;
     border-radius: 8rpx;
-  }
-
-  &__section {
-    margin: 8rpx 32rpx 0;
-  }
-
-  &__section-title {
-    display: block;
-    margin-bottom: 16rpx;
-    font-size: 30rpx;
-    font-weight: 600;
-  }
-
-  &__room {
-    display: flex;
-    gap: 20rpx;
-    margin-bottom: 20rpx;
-    padding: 20rpx;
-    background: #fff;
-    border-radius: 16rpx;
-  }
-
-  &__room-cover {
-    width: 160rpx;
-    height: 160rpx;
-    border-radius: 12rpx;
-    flex-shrink: 0;
-    background: #eee;
-  }
-
-  &__room-info {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 8rpx;
-  }
-
-  &__room-name {
-    font-size: 30rpx;
-    font-weight: 500;
-  }
-
-  &__room-sub {
-    font-size: 24rpx;
-    color: #888;
-  }
-
-  &__tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8rpx;
-  }
-
-  &__tag {
-    padding: 4rpx 12rpx;
-    font-size: 22rpx;
-    color: #1f6feb;
-    background: rgba(31, 111, 235, 0.08);
-    border-radius: 6rpx;
   }
 
   &__empty {

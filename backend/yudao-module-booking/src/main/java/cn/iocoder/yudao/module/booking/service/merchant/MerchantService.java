@@ -19,7 +19,7 @@ public interface MerchantService {
     /**
      * 生成唯一 merchant_code
      *
-     * @return 8 位商户码
+     * @return 8 位大写字母+数字商户码
      * @see BookingCodeGenerator#nextMerchantCode()
      */
     String generateMerchantCode();

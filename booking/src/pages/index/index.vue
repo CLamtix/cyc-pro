@@ -25,9 +25,9 @@
 /**
  * 平台入口：?code= 解析为店铺主页或商户选店
  */
-import { resolveEntry } from '@/api/shop'
 import { useShopStore } from '@/store/shop'
-import { errorMessage, parseEntryCode } from '@/utils/format'
+import { enterByCode as navigateByEntryCode, showEntryError } from '@/utils/entry'
+import { parseEntryCode } from '@/utils/format'
 
 export default {
   data() {
@@ -64,17 +64,9 @@ export default {
       if (this.resolving) return
       this.resolving = true
       try {
-        const data = await resolveEntry(code)
-        const nav = replace ? uni.redirectTo : uni.navigateTo
-        if (data?.type === 'MERCHANT' && data.merchantCode) {
-          nav({ url: `/pages/merchant/shops?code=${data.merchantCode}` })
-          return
-        }
-        const shopCode = data?.shopCode || code
-        useShopStore().setShopCode(shopCode)
-        nav({ url: `/pages/shop/home?code=${shopCode}` })
+        await navigateByEntryCode(code, { replace })
       } catch (err) {
-        uni.showToast({ title: errorMessage(err, '入口无效'), icon: 'none' })
+        showEntryError(err)
       } finally {
         this.resolving = false
       }

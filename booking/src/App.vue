@@ -1,6 +1,6 @@
 <script>
 /**
- * 小程序入口：扫码/分享带来的 code 写入当前店铺上下文
+ * 小程序入口：扫码/分享带来的 code 写入店铺上下文（页面 onLoad 负责跳转）
  */
 import { useShopStore } from '@/store/shop'
 import { parseEntryCode } from '@/utils/format'

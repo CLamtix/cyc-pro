@@ -1,7 +1,7 @@
 <template>
-  <!-- 商户选店：merchant_code 进入 -->
+  <!-- 商户选店：小程序首页，默认展示配置商户下店铺列表 -->
   <view class="bk-page shops">
-    <bk-navbar :title="merchantName" />
+    <bk-navbar :title="merchantName" :show-back="false" />
 
     <view v-if="errorMsg" class="shops__empty">
       <bk-empty :text="errorMsg" />
@@ -52,16 +52,19 @@
 
 <script>
 /**
- * 商户选店页：?code=merchantCode
+ * 小程序首页：默认展示配置商户下的店铺列表；?code= 可覆盖（店铺 / 商户码扫码进入）
  */
-import { getMerchantShops } from '@/api/shop'
+import config from '@/config'
+import { getMerchantShops, resolveEntry } from '@/api/shop'
 import { useShopStore } from '@/store/shop'
+import { enterByCode, showEntryError } from '@/utils/entry'
 import { errorMessage, parseEntryCode } from '@/utils/format'
 
 export default {
   data() {
     return {
       loading: false,
+      resolving: false,
       data: null,
       errorMsg: '',
     }
@@ -74,15 +77,36 @@ export default {
       return this.data?.shops || []
     },
   },
-  onLoad(query) {
-    const code = parseEntryCode(query)
-    if (!code) {
-      this.errorMsg = '缺少商户 code'
+  async onLoad(query) {
+    const entryCode = parseEntryCode(query)
+    if (entryCode) {
+      await this.enterFromCode(entryCode)
       return
     }
-    this.fetchShops(code)
+    const merchantCode = config.defaultMerchantCode
+    if (!merchantCode) {
+      this.errorMsg = '未配置默认商户 code'
+      return
+    }
+    this.fetchShops(merchantCode)
   },
   methods: {
+    async enterFromCode(code) {
+      if (this.resolving) return
+      this.resolving = true
+      try {
+        const data = await resolveEntry(code)
+        if (data?.type === 'MERCHANT' && data.merchantCode) {
+          this.fetchShops(data.merchantCode)
+          return
+        }
+        await enterByCode(code, { replace: true })
+      } catch (err) {
+        showEntryError(err)
+      } finally {
+        this.resolving = false
+      }
+    },
     statusText(status) {
       if (status === 'OPEN') return '营业中'
       if (status === 'CLOSED') return '已歇业'
@@ -98,11 +122,6 @@ export default {
       try {
         const data = await getMerchantShops(code)
         this.data = data
-        // 仅一家开业店时直接进店
-        const openShops = (data?.shops || []).filter((s) => s.status === 'OPEN')
-        if (openShops.length === 1) {
-          this.goShop(openShops[0].shopCode)
-        }
       } catch (err) {
         if (err && err.code === 20009) {
           this.errorMsg = err.msg || '租户已停用，店铺不可用'
@@ -119,11 +138,14 @@ export default {
         uni.showToast({ title: this.statusText(shop.status) || '暂不可预约', icon: 'none' })
         return
       }
-      this.goShop(shop.shopCode)
+      this.goShop(shop)
     },
-    goShop(shopCode) {
+    goShop(shop) {
+      const shopCode = shop?.shopCode
+      if (!shopCode) return
       useShopStore().setShopCode(shopCode)
-      uni.redirectTo({ url: `/pages/shop/home?code=${shopCode}` })
+      const name = encodeURIComponent(shop.name || '')
+      uni.navigateTo({ url: `/pages/room/list?code=${shopCode}&name=${name}` })
     },
   },
 }

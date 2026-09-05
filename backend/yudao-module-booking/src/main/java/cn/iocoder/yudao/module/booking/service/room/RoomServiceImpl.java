@@ -7,6 +7,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.*;
+import cn.iocoder.yudao.module.booking.controller.app.room.vo.AppRoomPageReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.room.vo.AppRoomRespVO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomDO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomImageDO;
@@ -221,25 +222,28 @@ public class RoomServiceImpl implements RoomService {
     @Override
     public List<AppRoomRespVO> getAppRoomList(String entryCode) {
         // 1. 入口码 → 店铺，校验可对外
-        ShopDO shop = bookingTenantService.resolveShopByEntryCode(entryCode);
-        if (shop == null) {
-            throw exception(TENANT_NOT_EXISTS);
-        }
-        shopService.validateShopAvailable(shop);
+        ShopDO shop = requireAvailableShop(entryCode);
         // 2. 本店上架房间摘要
         return TenantUtils.execute(shop.getTenantId(), () -> {
             List<RoomDO> rooms = roomMapper.selectListByShopIdAndStatus(shop.getId(),
                     RoomStatusEnum.ON_SHELF.getStatus());
-            if (CollUtil.isEmpty(rooms)) {
-                return Collections.emptyList();
+            return toAppSummaries(rooms);
+        });
+    }
+
+    @Override
+    public PageResult<AppRoomRespVO> getAppRoomPage(AppRoomPageReqVO reqVO) {
+        // 1. 入口码 → 店铺，校验可对外
+        String entryCode = StrUtil.blankToDefault(reqVO.getShopCode(), reqVO.getTenantCode());
+        ShopDO shop = requireAvailableShop(entryCode);
+        // 2. 本店上架房间分页
+        return TenantUtils.execute(shop.getTenantId(), () -> {
+            PageResult<RoomDO> page = roomMapper.selectAppPage(reqVO, shop.getId(),
+                    RoomStatusEnum.ON_SHELF.getStatus());
+            if (CollUtil.isEmpty(page.getList())) {
+                return PageResult.empty(page.getTotal());
             }
-            Set<Long> roomIds = rooms.stream().map(RoomDO::getId).collect(Collectors.toSet());
-            Map<Long, Integer> priceMap = roomPriceService.buildStartingPriceMap(roomIds);
-            List<AppRoomRespVO> list = new ArrayList<>(rooms.size());
-            for (RoomDO room : rooms) {
-                list.add(toAppSummary(room, priceMap.getOrDefault(room.getId(), 0)));
-            }
-            return list;
+            return new PageResult<>(toAppSummaries(page.getList()), page.getTotal());
         });
     }
 
@@ -264,6 +268,21 @@ public class RoomServiceImpl implements RoomService {
             throw exception(ROOM_NOT_EXISTS);
         }
         return room;
+    }
+
+    /**
+     * 入口码解析为可对外店铺
+     *
+     * @param entryCode shopCode，兼容旧 tenantCode
+     * @return 店铺
+     */
+    private ShopDO requireAvailableShop(String entryCode) {
+        ShopDO shop = bookingTenantService.resolveShopByEntryCode(entryCode);
+        if (shop == null) {
+            throw exception(TENANT_NOT_EXISTS);
+        }
+        shopService.validateShopAvailable(shop);
+        return shop;
     }
 
     /**
@@ -409,6 +428,25 @@ public class RoomServiceImpl implements RoomService {
             item.setPriority(rule.getPriority());
             item.setStatus(rule.getStatus());
             list.add(item);
+        }
+        return list;
+    }
+
+    /**
+     * 批量转 C 端摘要
+     *
+     * @param rooms 房间
+     * @return 摘要列表
+     */
+    private List<AppRoomRespVO> toAppSummaries(List<RoomDO> rooms) {
+        if (CollUtil.isEmpty(rooms)) {
+            return Collections.emptyList();
+        }
+        Set<Long> roomIds = rooms.stream().map(RoomDO::getId).collect(Collectors.toSet());
+        Map<Long, Integer> priceMap = roomPriceService.buildStartingPriceMap(roomIds);
+        List<AppRoomRespVO> list = new ArrayList<>(rooms.size());
+        for (RoomDO room : rooms) {
+            list.add(toAppSummary(room, priceMap.getOrDefault(room.getId(), 0)));
         }
         return list;
     }

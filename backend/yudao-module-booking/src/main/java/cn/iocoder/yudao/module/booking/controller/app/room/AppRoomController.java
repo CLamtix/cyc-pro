@@ -2,8 +2,10 @@ package cn.iocoder.yudao.module.booking.controller.app.room;
 
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import cn.iocoder.yudao.module.booking.controller.app.room.vo.AppRoomAvailabilityRespVO;
+import cn.iocoder.yudao.module.booking.controller.app.room.vo.AppRoomPageReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.room.vo.AppRoomRespVO;
 import cn.iocoder.yudao.module.booking.service.room.RoomAvailabilityService;
 import cn.iocoder.yudao.module.booking.service.room.RoomService;
@@ -12,6 +14,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.annotation.security.PermitAll;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
@@ -49,6 +52,20 @@ public class AppRoomController {
             @RequestParam(value = "shopCode", required = false) String shopCode,
             @RequestParam(value = "tenantCode", required = false) String tenantCode) {
         return success(roomService.getAppRoomList(StrUtil.blankToDefault(shopCode, tenantCode)));
+    }
+
+    /**
+     * 上架房间分页，供进店后房间列表使用
+     *
+     * @param reqVO 店铺码与分页
+     * @return 分页
+     */
+    @GetMapping("/page")
+    @PermitAll
+    @TenantIgnore
+    @Operation(summary = "上架房间分页")
+    public CommonResult<PageResult<AppRoomRespVO>> page(@Valid AppRoomPageReqVO reqVO) {
+        return success(roomService.getAppRoomPage(reqVO));
     }
 
     @GetMapping("/get")

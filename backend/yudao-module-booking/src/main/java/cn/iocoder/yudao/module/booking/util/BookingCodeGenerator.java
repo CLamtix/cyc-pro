@@ -14,13 +14,14 @@ import static cn.iocoder.yudao.module.booking.enums.ErrorCodeConstants.BOOKING_C
 
 /**
  * 预约业务码生成：merchant_code / shop_code（及兼容期 merchant.tenant_code）
- * <p>规则：8 位 [a-z0-9]，全库唯一。
+ * <p>merchant_code：8 位 [A-Z0-9]；shop_code：8 位 [a-z0-9]；均全库唯一。
  */
 @Component
 public class BookingCodeGenerator {
 
     public static final int CODE_LENGTH = 8;
-    private static final String ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
+    private static final String MERCHANT_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private static final String SHOP_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
     private static final int MAX_RETRY = 20;
 
     @Resource
@@ -33,7 +34,7 @@ public class BookingCodeGenerator {
      */
     public String nextMerchantCode() {
         for (int i = 0; i < MAX_RETRY; i++) {
-            String code = randomCode();
+            String code = randomMerchantCode();
             MerchantDO exists = TenantUtils.executeIgnore(() -> merchantMapper.selectByMerchantCode(code));
             if (exists == null) {
                 // 兼容期：避免与旧 tenant_code 撞车
@@ -76,8 +77,12 @@ public class BookingCodeGenerator {
         return nextShopCode();
     }
 
+    public static String randomMerchantCode() {
+        return RandomUtil.randomString(MERCHANT_ALPHABET, CODE_LENGTH);
+    }
+
     public static String randomCode() {
-        return RandomUtil.randomString(ALPHABET, CODE_LENGTH);
+        return RandomUtil.randomString(SHOP_ALPHABET, CODE_LENGTH);
     }
 
 }

@@ -1,33 +1,37 @@
 ---
-description: 数据库 DDL/DML 增量脚本存放与命名约定
+description: 开发阶段数据库变更约定（直连 MySQL 执行）
 alwaysApply: true
 ---
 
-# 数据库脚本约定
+# 数据库脚本约定（开发阶段）
 
-涉及表结构变更（DDL）或数据变更（DML）时，**必须**新增 SQL 文件到 `backend/script/sql/`，**禁止**只改 Java/Mapper 而不留脚本。
+当前处于**开发阶段**：涉及 DDL/DML 时，**直接连接本地 MySQL 执行**，不要只改 Java/Mapper 而不落库。
 
-## 目录
+## 连接信息
 
-| 用途 | 路径 |
-|------|------|
-| 基线库（已有，勿随意改） | `backend/script/sql/init.sql` |
-| **增量 DDL/DML** | `backend/script/sql/update/` |
+以 `backend/yudao-server/src/main/resources/application-local.yaml` 为准（`spring.datasource.dynamic.datasource.master`）：
 
-## 命名规则
+- 主机：`127.0.0.1:3306`
+- 库名：`reservation`
+- 账号：`root`（密码见配置文件）
 
-- 格式：`NN-需求描述.sql`（`NN` 为两位序号，从 `01` 起递增）
-- 示例：`01-扩展system_tenant预约字段.sql`、`02-新增rb_order表.sql`
-- 新增前先看 `update/` 下已有文件，**序号 = 当前最大序号 + 1**，禁止跳号、重复号
+执行方式任选其一：
 
-## 脚本内容
+- **优先**：MCP `user-mysql`（若已配置）
+- **备选**：`mysql` 命令行（需 `all` 权限以访问本机 MySQL）
 
-- 一个文件对应一次可独立执行的需求变更
-- 文件开头用注释写明：需求背景、影响表、是否可重复执行
-- DDL（CREATE/ALTER/DROP）与 DML（INSERT/UPDATE/DELETE）均走同一套序号规则
+## 开发阶段不要求维护脚本文件
 
-## 禁止自动执行
+- **不要**再维护 `backend/script/sql/init.sql`
+- **不要**再新增 `backend/script/sql/update/` 增量脚本
+- 全量 DDL/DML 备份由开发者自行处理，AI 无需同步改这些文件
 
-- **不要**连接 MySQL、不要调用 MCP mysql 工具自动执行脚本
-- **不要**在对话中擅自 `mysql < xxx.sql` 或等价命令
-- 脚本写好后告知用户路径与执行方式，由人工在目标环境执行
+## 执行原则
+
+- 本地开发库可直接执行；**生产/预发**须用户明确授权后再执行
+- DML 尽量幂等（`WHERE` 条件明确），避免误伤其它数据
+- 执行后简要说明改了哪些表、关键 SQL 与结果
+
+## 与代码联动
+
+表结构变更时，同步修改对应的 DO / Mapper / VO；不要只执行 SQL 而不改代码。

@@ -13,6 +13,15 @@ export function getRoomList(shopCode) {
 }
 
 /**
+ * 上架房间分页
+ *
+ * @param {{ shopCode: string, pageNo?: number, pageSize?: number }} params
+ */
+export function getRoomPage(params) {
+  return get('/app-api/booking/rooms/page', params, { auth: false })
+}
+
+/**
  * 房间详情
  *
  * @param {number|string} id 房间编号

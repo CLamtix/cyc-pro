@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.booking.service.room;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.booking.controller.admin.merchant.vo.*;
+import cn.iocoder.yudao.module.booking.controller.app.room.vo.AppRoomPageReqVO;
 import cn.iocoder.yudao.module.booking.controller.app.room.vo.AppRoomRespVO;
 import cn.iocoder.yudao.module.booking.dal.dataobject.room.RoomDO;
 
@@ -78,6 +79,14 @@ public interface RoomService {
      * @return 列表
      */
     List<AppRoomRespVO> getAppRoomList(String entryCode);
+
+    /**
+     * C 端上架房间分页
+     *
+     * @param reqVO 店铺码与分页
+     * @return 分页
+     */
+    PageResult<AppRoomRespVO> getAppRoomPage(AppRoomPageReqVO reqVO);
 
     /**
      * C 端上架房间详情

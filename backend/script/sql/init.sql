@@ -445,7 +445,7 @@ CREATE TABLE `rb_merchant` (
 -- Records of rb_merchant
 -- ----------------------------
 BEGIN;
-INSERT INTO `rb_merchant` (`id`, `tenant_id`, `merchant_code`, `tenant_code`, `short_name`, `logo_url`, `category`, `status`, `booking_status`, `opened_at`, `address`, `latitude`, `longitude`, `wx_mch_id`, `config_json`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (1, 162, 'm0000001', NULL, NULL, NULL, NULL, 'DRAFT', 'DRAFT', NULL, NULL, NULL, NULL, NULL, NULL, '1', '2026-08-16 17:51:24', '1', '2026-08-16 23:47:26', b'0');
+INSERT INTO `rb_merchant` (`id`, `tenant_id`, `merchant_code`, `tenant_code`, `short_name`, `logo_url`, `category`, `status`, `booking_status`, `opened_at`, `address`, `latitude`, `longitude`, `wx_mch_id`, `config_json`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (1, 162, 'P9XK7M2A', NULL, '四个朋友', NULL, NULL, 'DRAFT', 'DRAFT', NULL, NULL, NULL, NULL, NULL, NULL, '1', '2026-08-16 17:51:24', '1', '2026-08-16 23:47:26', b'0');
 COMMIT;
 
 -- ----------------------------

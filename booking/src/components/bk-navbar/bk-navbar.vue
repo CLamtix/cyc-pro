@@ -63,7 +63,7 @@ export default {
       if (pages.length > 1) {
         uni.navigateBack()
       } else {
-        uni.reLaunch({ url: '/pages/index/index' })
+        uni.reLaunch({ url: '/pages/merchant/shops' })
       }
     },
   },

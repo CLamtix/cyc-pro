@@ -21,6 +21,10 @@ const mode = process.env.NODE_ENV === 'production' ? 'production' : 'development
 
 export default {
   ...ENV[mode],
+  /**
+   * 小程序默认商户入口码（「四个朋友」）
+   */
+  defaultMerchantCode: 'P9XK7M2A',
   /** 与后端统一响应约定：0 成功 */
   successCode: 0,
   /** 本地存储 key */

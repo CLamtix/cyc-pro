@@ -15,4 +15,5 @@ public class YudaoServerApplication {
         SpringApplication.run(YudaoServerApplication.class, args);
     }
 
+
 }

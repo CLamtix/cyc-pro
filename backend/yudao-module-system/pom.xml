@@ -59,11 +59,6 @@
             <artifactId>yudao-spring-boot-starter-excel</artifactId>
         </dependency>
 
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-mail</artifactId>
-        </dependency>
-
         <!-- 三方云服务相关 -->
         <dependency>
             <groupId>me.zhyd.oauth</groupId>

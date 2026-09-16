@@ -2,7 +2,6 @@ package cn.iocoder.yudao.module.system.controller.admin.user.vo.user;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.validation.Mobile;
-import cn.iocoder.yudao.module.system.framework.operatelog.core.DeptParseFunction;
 import cn.iocoder.yudao.module.system.framework.operatelog.core.SexParseFunction;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mzt.logapi.starter.annotation.DiffLogField;
@@ -33,10 +32,6 @@ public class UserSaveReqVO {
     @Schema(description = "备注", example = "我是一个用户")
     @DiffLogField(name = "备注")
     private String remark;
-
-    @Schema(description = "部门编号", example = "我是一个用户")
-    @DiffLogField(name = "部门", function = DeptParseFunction.NAME)
-    private Long deptId;
 
     @Schema(description = "绑定商户编号（商户管理员/店长）", example = "1")
     @DiffLogField(name = "商户编号")

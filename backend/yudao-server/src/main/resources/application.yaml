@@ -96,8 +96,6 @@ yudao:
       - user_role_ids
       - permission_menu_ids
       - oauth_client
-      - mail_account
-      - mail_template
       - sms_template
       - iot:device
       - iot:thing_model_list

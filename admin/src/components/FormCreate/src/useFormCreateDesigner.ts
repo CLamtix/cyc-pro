@@ -73,29 +73,6 @@ export const useFormCreateDesigner = async (designer: Ref) => {
       }
     ]
   })
-  const deptSelectRule = useSelectRule({
-    name: 'DeptSelect',
-    label: '部门选择器',
-    icon: 'icon-address-card-o',
-    props: [
-      {
-        type: 'select',
-        field: 'returnType',
-        title: '返回值类型',
-        value: 'id',
-        options: [
-          { label: '部门编号', value: 'id' },
-          { label: '部门名称', value: 'name' }
-        ]
-      },
-      {
-        type: 'switch',
-        field: 'defaultCurrentDept',
-        title: '默认选中当前部门',
-        value: false
-      }
-    ]
-  })
   const dictSelectRule = useDictSelectRule()
   const apiSelectRule0 = useSelectRule({
     name: 'ApiSelect',
@@ -113,7 +90,7 @@ export const useFormCreateDesigner = async (designer: Ref) => {
     // designer.value?.removeMenuItem('select')
     // designer.value?.removeMenuItem('radio')
     // designer.value?.removeMenuItem('checkbox')
-    const components = [userSelectRule, deptSelectRule, dictSelectRule, apiSelectRule0]
+    const components = [userSelectRule, dictSelectRule, apiSelectRule0]
     const menu: Menu = {
       name: 'system',
       title: '系统字段',

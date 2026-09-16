@@ -15,14 +15,7 @@
 <template>
   <Dialog :title="title" v-model="dialogVisible" width="80%" align-center append-to-body>
     <el-row class="h-[calc(100vh-196px)]" :gutter="15">
-      <!-- 左侧部门树 -->
-      <el-col class="h-full" :span="5" :xs="24">
-        <ContentWrap class="h-full" :body-style="{ height: '100%', '--el-card-padding': '0px' }">
-          <DeptTreeSelect ref="deptTreeRef" @node-click="handleDeptNodeClick" />
-        </ContentWrap>
-      </el-col>
-      <!-- 右侧：搜索表单 + 用户表格 -->
-      <el-col class="h-full overflow-auto" :span="19" :xs="24">
+      <el-col class="h-full overflow-auto" :span="24" :xs="24">
         <ContentWrap>
           <el-form class="-mb-[15px]" :inline="true" :model="queryParams" label-width="72px">
             <el-form-item label="用户名称">
@@ -154,7 +147,6 @@
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { CommonStatusEnum } from '@/utils/constants'
 import * as UserApi from '@/api/system/user'
-import DeptTreeSelect from '@/views/system/dept/components/DeptTreeSelect.vue'
 import { dateFormatter } from '@/utils/formatTime'
 
 defineOptions({ name: 'UserSelectDialogV2' })
@@ -167,7 +159,6 @@ const props = withDefaults(
   defineProps<{
     title?: string
     multiple?: boolean // true 多选（checkbox），false 单选（radio）
-    deptId?: number // 部门 ID
   }>(),
   {
     title: '人员选择',
@@ -185,15 +176,6 @@ const loading = ref(false) // 列表加载中
 const list = ref<UserSelectRow[]>([]) // 用户列表
 const total = ref(0) // 总条数
 const activityId = ref()
-
-// ==================== 部门树 ====================
-const deptTreeRef = ref() // 部门树 Ref
-
-/** 部门节点点击 */
-const handleDeptNodeClick = (deptId: number | undefined) => {
-  queryParams.deptId = deptId
-  handleQuery()
-}
 
 // ==================== 选中状态 ====================
 const tableRef = ref() // 表格 Ref
@@ -309,9 +291,6 @@ const resetQuery = () => {
   queryParams.username = undefined
   queryParams.mobile = undefined
   queryParams.status = CommonStatusEnum.ENABLE
-  queryParams.deptId = undefined
-  // 清空部门树选中
-  deptTreeRef.value?.reset()
   handleQuery()
 }
 
@@ -344,7 +323,6 @@ const open = async (selectedIds?: number[], disabledIds?: number[], _activityId?
   queryParams.username = undefined
   queryParams.mobile = undefined
   queryParams.status = CommonStatusEnum.ENABLE
-  queryParams.deptId = props.deptId
   queryParams.pageNo = 1
   // 清空上一次的选中状态
   selectedRows.value = []
@@ -353,12 +331,8 @@ const open = async (selectedIds?: number[], disabledIds?: number[], _activityId?
   preSelectedIds.value = (selectedIds ?? []).filter((id) => !preDisabledIds.value.includes(id))
   // 清空部门树选中 + 多选模式清空跨页缓存的勾选
   await nextTick()
-  deptTreeRef.value?.reset()
   tableRef.value?.clearSelection()
   await getList()
-  if (queryParams.deptId) {
-    deptTreeRef.value?.setCurrent(queryParams.deptId)
-  }
 }
 defineExpose({ open })
 </script>

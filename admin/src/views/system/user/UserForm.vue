@@ -14,20 +14,6 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="归属部门" prop="deptId">
-            <el-tree-select
-              v-model="formData.deptId"
-              :data="deptList"
-              :props="defaultProps"
-              check-strictly
-              node-key="id"
-              placeholder="请选择归属部门"
-            />
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-row>
-        <el-col :span="12">
           <el-form-item label="手机号码" prop="mobile">
             <el-input v-model="formData.mobile" maxlength="11" placeholder="请输入手机号码" />
           </el-form-item>
@@ -132,8 +118,6 @@
 <script lang="ts" setup>
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { CommonStatusEnum } from '@/utils/constants'
-import { defaultProps, handleTree } from '@/utils/tree'
-import * as DeptApi from '@/api/system/dept'
 import * as UserApi from '@/api/system/user'
 import * as MerchantApi from '@/api/booking/merchant'
 import * as ShopApi from '@/api/booking/shop'
@@ -150,7 +134,6 @@ const formLoading = ref(false)
 const formType = ref('')
 const formData = ref({
   nickname: '',
-  deptId: '',
   mobile: '',
   email: '',
   id: undefined as number | undefined,
@@ -183,7 +166,6 @@ const formRules = reactive<FormRules>({
   ]
 })
 const formRef = ref()
-const deptList = ref<Tree[]>([])
 const merchantOptions = ref<MerchantApi.MerchantVO[]>([])
 const shopOptions = ref<ShopApi.ShopVO[]>([])
 
@@ -231,7 +213,6 @@ const open = async (type: string, id?: number) => {
       formLoading.value = false
     }
   }
-  deptList.value = handleTree(await DeptApi.getSimpleDeptList())
 }
 defineExpose({ open })
 
@@ -260,7 +241,6 @@ const submitForm = async () => {
 const resetForm = () => {
   formData.value = {
     nickname: '',
-    deptId: '',
     mobile: '',
     email: '',
     id: undefined,

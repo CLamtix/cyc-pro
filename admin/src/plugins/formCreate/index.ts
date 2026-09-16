@@ -68,7 +68,6 @@ import { UploadFile, UploadImg, UploadImgs } from '@/components/UploadFile'
 import { useApiSelect } from '@/components/FormCreate'
 import { Editor } from '@/components/Editor'
 import DictSelect from '@/components/FormCreate/src/components/DictSelect.vue'
-import DeptSelect from '@/components/FormCreate/src/components/DeptSelect.vue'
 import IframeComponent from '@/components/FormCreate/src/components/IframeComponent.vue'
 import AreaSelect from '@/components/FormCreate/src/components/AreaSelect.vue'
 
@@ -113,7 +112,6 @@ const components = [
   UploadFile,
   DictSelect,
   UserSelect,
-  DeptSelect,
   ApiSelect,
   Editor,
   IframeComponent,

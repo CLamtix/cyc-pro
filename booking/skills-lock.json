@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "skills": {
+    "uni-app": {
+      "source": "uni-helper/skills",
+      "sourceType": "github",
+      "skillPath": "skills/uniapp/SKILL.md",
+      "computedHash": "7fc7ec0b7e578553db961eda533a82193ccb59553f97b0fc0134f9e0a75703bb"
+    },
+    "wechat-miniprogram-designUI": {
+      "source": "Billzhouheart/wechat-miniprogram-designUI",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "266c26c8599419caab1b5a1bd89a59c43582d1bda5fa56ab462d3b4e1a3da966"
+    }
+  }
+}

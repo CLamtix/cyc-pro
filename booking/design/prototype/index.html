@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>预约小程序 UI 原型</title>
+  <link rel="stylesheet" href="app.css?v=11" />
+</head>
+<body>
+  <div class="studio">
+    <aside class="side">
+      <h1>预约小程序</h1>
+      <div class="ver">HTML 原型 v1 · 按页点、按号改</div>
+      <div class="help">
+        <strong>跟我说改哪里，这样最快</strong>
+        <ol>
+          <li><strong>页名</strong>：左侧点开的这一页</li>
+          <li><strong>位置</strong>：上 / 中 / 下，或打开「显示标注」后说编号</li>
+          <li><strong>现在 → 想要</strong>：一句人话即可</li>
+        </ol>
+        例：<code>首页，标注 2 已预约再紧凑一点</code><br />
+        例：<code>房间详情底部按钮再大一点</code><br />
+        直接截图圈出来发我也行。
+      </div>
+      <div class="toggles">
+        <button type="button" id="btn-marks">显示标注</button>
+      </div>
+      <nav id="page-nav"></nav>
+    </aside>
+
+    <div class="stage-wrap">
+      <div class="phone">
+        <div class="phone-inner">
+          <div class="status">
+            <span>9:41</span>
+            <div class="capsule" title="微信胶囊，内容必须避开">
+              <span class="dots"></span>
+              <span class="close"></span>
+            </div>
+          </div>
+          <div id="screen-root">
+
+            <!-- 总览 -->
+            <section class="screen" id="overview">
+              <div class="nav"><div class="title">怎么看、怎么改</div></div>
+              <div class="scroll pad-b">
+                <div class="card" data-mark="说明">
+                  <div class="t-title">这不是真小程序</div>
+                  <p class="t-body" style="margin:8px 0 0;color:rgba(0,0,0,.6)">
+                    左边点页面，中间当手机用。按钮可以点，用来走完整预约流程。
+                    打开「显示标注」后，红色数字就是你跟我说的编号。
+                  </p>
+                </div>
+                <div class="flow">
+                  <div class="muted" style="margin:0 0 8px 4px">主路径（点卡片跳转）</div>
+                  <div class="flow-step" data-go="shop-home" data-mark="首页Tab">
+                    <div class="k">打开小程序</div>
+                    <div class="t-title">首页</div>
+                    <div class="muted">轮播、已预约、收藏店铺、活动。底栏五个 Tab：首页 · 店铺 · 充值 · 订单 · 我的</div>
+                  </div>
+                  <div class="flow-arrow">↓ 点底栏「店铺」</div>
+                  <div class="flow-step" data-go="rooms" data-mark="店铺Tab">
+                    <div class="k">店铺</div>
+                    <div class="t-title">房间列表 → 房间详情</div>
+                    <div class="muted">选日期和连续时段去预约；详情页无 Tab，有返回</div>
+                  </div>
+                  <div class="flow-arrow">↓ 未登录会先登录</div>
+                  <div class="flow-step" data-go="order-create" data-mark="下单">
+                    <div class="k">下单</div>
+                    <div class="t-title">确认订单 → 支付 → 订单详情</div>
+                    <div class="muted">会员价、积分抵扣、微信支付</div>
+                  </div>
+                  <div class="flow-arrow">↓ 使用中</div>
+                  <div class="flow-step" data-go="order-detail" data-mark="开闸">
+                    <div class="k">到店</div>
+                    <div class="t-title">开启电源 / 结束使用 / 客服</div>
+                    <div class="muted">设备离线会弹窗问要不要找客服</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 店铺主页 -->
+            <section class="screen" id="shop-home">
+              <div class="nav">
+                <div class="title">四个朋友</div>
+              </div>
+              <div id="shop-home-open" style="flex:1;min-height:0;display:flex;flex-direction:column">
+                <div class="scroll pad-b">
+                  <div class="swiper" data-mark="头图轮播">
+                    <div class="swiper-track" id="banner-track">
+                      <div class="slide ph-a"></div>
+                      <div class="slide ph-b"></div>
+                      <div class="slide ph-c"></div>
+                    </div>
+                    <div class="swiper-dots" id="banner-dots">
+                      <button type="button" class="on" data-banner="0"></button>
+                      <button type="button" data-banner="1"></button>
+                      <button type="button" data-banner="2"></button>
+                    </div>
+                  </div>
+                  <div class="card book-card" data-mark="已预约">
+                    <div class="book-head">
+                      <div class="today-k">已预约</div>
+                      <div class="book-dots" id="book-dots">
+                        <button type="button" class="on" data-book="0"></button>
+                        <button type="button" data-book="1"></button>
+                        <button type="button" data-book="2"></button>
+                      </div>
+                    </div>
+                    <div class="book-swiper" id="book-swiper">
+                      <div class="book-track" id="book-track">
+                        <div class="book-slide" onclick="orderStatus='PAID';go('order-detail')">
+                          <div>
+                            <div class="book-shop">朝阳店</div>
+                            <div class="t-title">阳光房 A</div>
+                            <div class="muted">今天 12:00–14:00 · 待使用</div>
+                          </div>
+                          <span class="today-go">查看 ›</span>
+                        </div>
+                        <div class="book-slide" onclick="orderStatus='PAID';go('order-detail')">
+                          <div>
+                            <div class="book-shop">三里屯店</div>
+                            <div class="t-title">影音房 B</div>
+                            <div class="muted">今天 19:00–21:00 · 待使用</div>
+                          </div>
+                          <span class="today-go">查看 ›</span>
+                        </div>
+                        <div class="book-slide" onclick="orderStatus='CREATED';go('order-detail')">
+                          <div>
+                            <div class="book-shop">望京店</div>
+                            <div class="t-title">阳光房 A</div>
+                            <div class="muted">明天 10:00–12:00 · 待支付</div>
+                          </div>
+                          <span class="today-go">去支付 ›</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="icon-grid" data-mark="功能入口">
+                    <button type="button" data-go="cs">
+                      <span class="icon-well cs">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.2A2.2 2.2 0 0 1 7.2 3h9.6A2.2 2.2 0 0 1 19 5.2V13a2.2 2.2 0 0 1-2.2 2.2H11l-4.4 2.9c-.55.36-1.3-.02-1.3-.68V15.2A2.2 2.2 0 0 1 5 13V5.2z"/></svg>
+                      </span>
+                      联系客服
+                    </button>
+                    <button type="button" data-go="invite">
+                      <span class="icon-well gift">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.15 3.4c.85-1.05 2.35-1.4 3.5-.55.3.22.55.52.7.88.15-.36.4-.66.7-.88 1.15-.85 2.65-.5 3.5.55.7.85.6 2.05-.15 2.85H19.2c.44 0 .8.36.8.8v2.1H4V7.05c0-.44.36-.8.8-.8h1.6c-.75-.8-.85-2-.15-2.85zm1.95 1.55c-.35-.2-.8.02-1 .45-.12.24-.05.5.15.7h1.35V5.2c0-.12-.15-.2-.5-.25zm3.7.45c-.2-.43-.65-.65-1-.45-.35.05-.5.13-.5.25v.9h1.35c.2-.2.27-.46.15-.7zM4.8 11.2H12v9.3H6.2A1.4 1.4 0 0 1 4.8 19.1v-7.9zm7.2 0h7.2v7.9a1.4 1.4 0 0 1-1.4 1.4H12v-9.3z"/></svg>
+                      </span>
+                      邀请新人<br />得奖励
+                    </button>
+                    <div class="icon-slot" aria-hidden="true"></div>
+                    <div class="icon-slot" aria-hidden="true"></div>
+                  </div>
+                  <div class="act-sec" data-mark="收藏店铺">
+                    <div class="sec-head">
+                      <span class="sec-title">收藏店铺</span>
+                      <button type="button" class="more" onclick="toast('暂无更多收藏')">全部 ›</button>
+                    </div>
+                    <div class="home-room" onclick="toast('将切换到三里屯店')">
+                      <div class="home-room-cover ph-b"></div>
+                      <div class="home-room-info">
+                        <div class="act-name">三里屯店</div>
+                        <div class="muted">朝阳区三里屯路 19 号</div>
+                        <div class="muted">营业 10:00–22:00</div>
+                      </div>
+                      <span class="st-open">营业中</span>
+                    </div>
+                    <div class="home-room" onclick="toast('将切换到望京店')">
+                      <div class="home-room-cover ph-c"></div>
+                      <div class="home-room-info">
+                        <div class="act-name">望京店</div>
+                        <div class="muted">朝阳区望京街 10 号</div>
+                        <div class="muted">营业 11:00–23:00</div>
+                      </div>
+                      <span class="st-open">营业中</span>
+                    </div>
+                  </div>
+                  <div class="act-sec" data-mark="活动">
+                    <div class="sec-title" style="margin:0 16px 8px">活动</div>
+                    <div class="act-card">
+                      <div class="act-cover ph-b"></div>
+                      <div class="act-info">
+                        <div class="act-name">新客首单立减 ¥20</div>
+                        <div class="muted">即日起 – 9/30 · 每人限 1 次</div>
+                      </div>
+                      <span class="act-tag">优惠</span>
+                    </div>
+                    <div class="act-card">
+                      <div class="act-cover ph-a"></div>
+                      <div class="act-info">
+                        <div class="act-name">工作日下午茶 8 折</div>
+                        <div class="muted">周一至周五 14:00–17:00</div>
+                      </div>
+                      <span class="act-tag">折扣</span>
+                    </div>
+                    <div class="act-card">
+                      <div class="act-cover ph-c"></div>
+                      <div class="act-info">
+                        <div class="act-name">积分兑 1 小时免费场</div>
+                        <div class="muted">满 500 积分可兑 · 本月有效</div>
+                      </div>
+                      <span class="act-tag">积分</span>
+                    </div>
+                  </div>
+                  <div class="card" data-mark="预约须知">
+                    <span class="sec-title">预约须知</span>
+                    <ul class="rules">
+                      <li>请提前 10 分钟到店，到点后可在订单里开闸</li>
+                      <li>超时未支付将自动取消</li>
+                      <li>结束使用后电源会关闭</li>
+                    </ul>
+                  </div>
+                  <div style="height:8px"></div>
+                </div>
+              </div>
+              <div class="scroll" id="shop-home-closed" hidden>
+                <div class="closed-wrap" data-mark="歇业空态">
+                  <div class="logo"></div>
+                  <div class="t-title">四个朋友</div>
+                  <div class="t-xl" style="margin-top:16px">本店已歇业</div>
+                  <div class="muted" style="margin-top:8px">暂时无法预约，请稍后再来</div>
+                </div>
+              </div>
+              <div class="scroll" id="shop-home-empty" hidden>
+                <div class="empty" data-mark="未开业空态">店铺未开业</div>
+              </div>
+            </section>
+
+            <!-- 房间列表 -->
+            <section class="screen" id="rooms">
+              <div class="nav">
+                <div class="title">店铺</div>
+              </div>
+              <div class="scroll pad-b">
+                <div style="height:12px"></div>
+                <div class="room-card" data-go="room-detail" data-mark="房间卡片">
+                  <div class="room-cover ph-a"><span class="price-on">起 ¥128</span></div>
+                  <div class="room-body">
+                    <div class="name">阳光房 A</div>
+                    <div class="sub">4 人 · 落地窗</div>
+                    <div class="tags"><span class="tag">投影</span><span class="tag">茶水</span></div>
+                  </div>
+                </div>
+                <div class="room-card" data-go="room-detail" data-mark="房间卡片2">
+                  <div class="room-cover ph-b"><span class="price-on">起 ¥168</span></div>
+                  <div class="room-body">
+                    <div class="name">影音房 B</div>
+                    <div class="sub">6 人 · 隔音</div>
+                    <div class="tags"><span class="tag">环绕音响</span><span class="tag">沙发</span></div>
+                  </div>
+                </div>
+                <div class="muted" style="text-align:center;padding:12px 0 24px">没有更多了</div>
+              </div>
+            </section>
+
+            <!-- 房间详情 -->
+            <section class="screen" id="room-detail">
+              <div class="nav">
+                <div class="back" data-back>‹</div>
+                <div class="title">阳光房 A</div>
+              </div>
+              <div class="scroll" style="padding-bottom:8px">
+                <div class="hero-img ph-a" data-mark="相册"></div>
+                <div class="card" data-mark="房间信息">
+                  <div class="t-xl">阳光房 A</div>
+                  <div class="price" style="margin-top:4px">起 ¥128</div>
+                  <div class="muted" style="margin-top:4px">容纳 4 人</div>
+                  <div class="tags" style="margin-top:8px"><span class="tag">投影</span><span class="tag">茶水</span></div>
+                  <div class="t-body" style="margin-top:8px;color:rgba(0,0,0,.6)">落地窗朝南，适合下午时段。含茶水和投影。</div>
+                </div>
+                <div class="card" data-mark="日期">
+                  <span class="sec-title">选择日期</span>
+                  <div class="dates">
+                    <div class="date on"><span>今天</span><b>9/21</b></div>
+                    <div class="date"><span>周二</span><b>9/22</b></div>
+                    <div class="date"><span>周三</span><b>9/23</b></div>
+                    <div class="date"><span>周四</span><b>9/24</b></div>
+                    <div class="date"><span>周五</span><b>9/25</b></div>
+                  </div>
+                </div>
+                <div class="card" data-mark="时段">
+                  <span class="sec-title">可约时段</span>
+                  <div class="slots">
+                    <div class="slot sold" onclick="tapSlot(this)"><b>10:00</b><div class="p">¥128</div><span class="flag">已满</span></div>
+                    <div class="slot" onclick="tapSlot(this)"><b>11:00</b><div class="p">¥128</div></div>
+                    <div class="slot on" onclick="tapSlot(this)"><b>12:00</b><div class="p">¥98</div><span class="flag">会员</span></div>
+                    <div class="slot on" onclick="tapSlot(this)"><b>13:00</b><div class="p">¥98</div><span class="flag">会员</span></div>
+                    <div class="slot" onclick="tapSlot(this)"><b>14:00</b><div class="p">¥128</div></div>
+                    <div class="slot" onclick="tapSlot(this)"><b>15:00</b><div class="p">¥128</div></div>
+                    <div class="slot closed" onclick="tapSlot(this)"><b>16:00</b><div class="p">—</div></div>
+                    <div class="slot" onclick="tapSlot(this)"><b>17:00</b><div class="p">¥148</div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="bar" id="room-bar" data-mark="底部预约条">
+                <div>
+                  <div class="t-body">12:00–14:00</div>
+                  <div class="muted">原价 ¥256 · 会员优惠 ¥60</div>
+                  <div class="price">实付 ¥196</div>
+                </div>
+                <button class="btn primary" type="button" data-go="login">去预约</button>
+              </div>
+            </section>
+
+            <!-- 登录 -->
+            <section class="screen" id="login">
+              <div class="nav">
+                <div class="back" data-back>‹</div>
+                <div class="title">登录</div>
+              </div>
+              <div class="scroll">
+                <div class="card center-card" data-mark="登录卡片">
+                  <div class="t-xl">微信授权登录</div>
+                  <p class="muted" style="margin:8px 0 20px;line-height:1.5">
+                    下单与支付前需要登录。当前店铺不会因重新登录而丢失。
+                  </p>
+                  <button class="btn primary block" type="button" data-go="order-create">微信一键登录</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 确认订单 -->
+            <section class="screen" id="order-create">
+              <div class="nav">
+                <div class="back" data-back>‹</div>
+                <div class="title">确认订单</div>
+              </div>
+              <div class="scroll">
+                <div class="card" data-mark="时段摘要">
+                  <div class="t-title">阳光房 A</div>
+                  <div class="muted" style="margin-top:4px">12:00–14:00</div>
+                </div>
+                <div class="card" data-mark="价格明细">
+                  <div class="row"><span>原价</span><span>¥256.00</span></div>
+                  <div class="row"><span>会员优惠</span><span class="minus">-¥60.00</span></div>
+                  <div class="row">
+                    <span>积分抵扣（可用 320）</span>
+                    <input class="point-in" value="20" readonly />
+                  </div>
+                  <div class="row"><span>积分抵扣金额</span><span class="minus">-¥2.00</span></div>
+                  <div class="row sum"><span>实付</span><span class="price">¥194.00</span></div>
+                </div>
+                <div class="card" data-mark="联系手机">
+                  <div class="muted" style="margin-bottom:8px">联系手机（选填）</div>
+                  <input class="input-line" placeholder="便于商家联系" />
+                </div>
+              </div>
+              <div class="bar" data-mark="提交栏">
+                <div class="price">¥194.00</div>
+                <button class="btn primary" type="button" data-go="pay">提交订单</button>
+              </div>
+            </section>
+
+            <!-- 支付 -->
+            <section class="screen" id="pay">
+              <div class="nav">
+                <div class="back" data-back>‹</div>
+                <div class="title">支付</div>
+              </div>
+              <div class="scroll">
+                <div class="card center-card" style="text-align:center" data-mark="待支付金额">
+                  <div class="muted">待支付</div>
+                  <div class="pay-amt">¥194.00</div>
+                  <div class="muted">阳光房 A · 12:00–14:00</div>
+                  <div class="muted" style="margin-top:8px">剩余 14:59 请完成支付</div>
+                </div>
+              </div>
+              <div class="bar" data-mark="支付按钮">
+                <button class="btn primary block" type="button" data-go="order-detail">立即支付</button>
+              </div>
+            </section>
+
+            <!-- 订单详情 -->
+            <section class="screen" id="order-detail">
+              <div class="nav">
+                <div class="back" data-back>‹</div>
+                <div class="title">订单详情</div>
+              </div>
+              <div class="scroll pad-b">
+                <div class="card" data-mark="订单状态">
+                  <div class="t-xl" id="od-status">待支付</div>
+                  <div class="muted" style="margin-top:4px">单号 BK20260921001</div>
+                  <div class="hint-bar" id="od-hint" style="margin:12px 0 0;display:none"></div>
+                </div>
+                <div class="card" data-mark="订单明细">
+                  <div class="row"><span>房间</span><span>阳光房 A</span></div>
+                  <div class="row"><span>时段</span><span>2026-09-21 12:00–14:00</span></div>
+                  <div class="row"><span>原价</span><span>¥256.00</span></div>
+                  <div class="row"><span>优惠</span><span>-¥60.00</span></div>
+                  <div class="row"><span>积分抵扣</span><span>-¥2.00</span></div>
+                  <div class="row sum"><span>实付</span><span class="price">¥194.00</span></div>
+                </div>
+                <div style="margin:20px 16px 0" data-mark="操作按钮">
+                  <button id="od-pay" class="btn primary block" type="button" data-go="pay">去支付</button>
+                  <button id="od-start" class="btn primary block" type="button" style="display:none;margin-top:10px"
+                    onclick="modal('设备离线','暂时无法开闸，是否联系客服？',()=>go('cs'))">开启电源</button>
+                  <button id="od-finish" class="btn warn block" type="button" style="display:none;margin-top:10px"
+                    onclick="modal('结束使用','确认提前结束并关闸？',()=>{orderStatus='COMPLETED';render();toast('已结束')})">结束使用</button>
+                  <button id="od-cancel" class="btn ghost block" type="button" style="margin-top:10px"
+                    onclick="modal('取消订单','确认取消该待支付订单？',()=>{orderStatus='COMPLETED';render();toast('已取消')})">取消订单</button>
+                  <button class="btn ghost block" type="button" style="margin-top:10px" data-go="cs">联系客服</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 充值 -->
+            <section class="screen" id="recharge">
+              <div class="nav">
+                <div class="title">充值</div>
+              </div>
+              <div class="scroll">
+                <div class="card recharge-hero" data-mark="储值余额">
+                  <div class="muted" style="color:rgba(255,255,255,.8)">储值余额</div>
+                  <div class="recharge-bal">¥128.00</div>
+                  <div class="muted" style="color:rgba(255,255,255,.8);margin-top:6px">四个朋友 · 朝阳店</div>
+                </div>
+                <div class="sec-title" style="margin:16px 16px 8px" data-mark="套餐">选择金额</div>
+                <div class="pack-grid">
+                  <button type="button" class="pack" data-pack="50">
+                    <b>¥50</b>
+                    <span>到账 50</span>
+                  </button>
+                  <button type="button" class="pack on" data-pack="100">
+                    <b>¥100</b>
+                    <span>送 ¥10</span>
+                  </button>
+                  <button type="button" class="pack" data-pack="200">
+                    <b>¥200</b>
+                    <span>送 ¥30</span>
+                  </button>
+                  <button type="button" class="pack" data-pack="500">
+                    <b>¥500</b>
+                    <span>送 ¥80</span>
+                  </button>
+                </div>
+                <div class="card" data-mark="说明">
+                  <div class="muted" style="line-height:1.5">储值仅限本店使用，可用于预约抵扣。充值到账后不支持退款。</div>
+                </div>
+              </div>
+              <div class="bar" data-mark="充值按钮">
+                <button class="btn primary block" type="button" onclick="toast('将拉起微信支付')">立即充值 ¥100</button>
+              </div>
+            </section>
+
+            <!-- 个人中心 -->
+            <section class="screen" id="user">
+              <div class="nav">
+                <div class="title">我的</div>
+              </div>
+              <div class="scroll pad-b">
+                <div class="card profile" data-mark="头像资料">
+                  <div class="avatar-r"></div>
+                  <div style="flex:1">
+                    <div class="t-title">微信用户</div>
+                    <div class="muted">四个朋友 · 朝阳店</div>
+                  </div>
+                </div>
+                <div class="card menu" data-mark="功能菜单">
+                  <div class="menu-item" data-go="member">会员与积分<span class="arrow">›</span></div>
+                  <div class="menu-item" data-go="cs">在线客服<span class="arrow">›</span></div>
+                </div>
+                <div style="margin:24px 16px 0" data-mark="退出">
+                  <button class="btn ghost block" type="button" onclick="toast('已退出')">退出登录</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 订单列表 -->
+            <section class="screen" id="orders">
+              <div class="nav">
+                <div class="title">订单</div>
+              </div>
+              <div class="scroll pad-b">
+                <div style="height:12px"></div>
+                <div class="card order-card" data-go="order-detail" data-mark="订单卡片">
+                  <div class="head">
+                    <span class="t-title">阳光房 A</span>
+                    <span style="color:#07c160;font-size:12px">待支付</span>
+                  </div>
+                  <div class="muted" style="margin-top:6px">2026-09-21 12:00–14:00</div>
+                  <div class="row" style="padding-bottom:0">
+                    <span class="muted">BK20260921001</span>
+                    <span class="price">¥194.00</span>
+                  </div>
+                </div>
+                <div class="card order-card" data-go="order-detail">
+                  <div class="head">
+                    <span class="t-title">影音房 B</span>
+                    <span class="muted">已完成</span>
+                  </div>
+                  <div class="muted" style="margin-top:6px">2026-09-18 19:00–21:00</div>
+                  <div class="row" style="padding-bottom:0">
+                    <span class="muted">BK20260918008</span>
+                    <span class="price">¥336.00</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 会员 -->
+            <section class="screen" id="member">
+              <div class="nav">
+                <div class="back" data-back>‹</div>
+                <div class="title">会员与积分</div>
+              </div>
+              <div class="scroll pad-b">
+                <div class="member-hero" data-mark="会员卡">
+                  <div class="lv">黄金会员</div>
+                  <div class="muted" style="color:rgba(255,255,255,.75);margin-top:4px">GOLD</div>
+                  <div><span class="bal">320</span><span class="unit">积分</span></div>
+                  <div style="margin-top:8px;font-size:12px;opacity:.9">冻结 0 · 会员折扣 80%</div>
+                </div>
+                <div class="t-title" style="margin:16px 16px 8px" data-mark="积分明细标题">积分明细</div>
+                <div class="ledger" data-mark="流水">
+                  <div>
+                    <div class="t-body">下单抵扣</div>
+                    <div class="muted">2026-09-21 11:20</div>
+                  </div>
+                  <span class="neg">-20</span>
+                </div>
+                <div class="ledger">
+                  <div>
+                    <div class="t-body">消费赠送</div>
+                    <div class="muted">2026-09-18 21:05</div>
+                  </div>
+                  <span class="plus">+40</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- 邀请新人 -->
+            <section class="screen" id="invite">
+              <div class="nav">
+                <div class="back" data-back>‹</div>
+                <div class="title">邀请新人</div>
+              </div>
+              <div class="scroll">
+                <div class="card invite-hero" data-mark="奖励说明">
+                  <div class="invite-badge">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.15 3.4c.85-1.05 2.35-1.4 3.5-.55.3.22.55.52.7.88.15-.36.4-.66.7-.88 1.15-.85 2.65-.5 3.5.55.7.85.6 2.05-.15 2.85H19.2c.44 0 .8.36.8.8v2.1H4V7.05c0-.44.36-.8.8-.8h1.6c-.75-.8-.85-2-.15-2.85zm1.95 1.55c-.35-.2-.8.02-1 .45-.12.24-.05.5.15.7h1.35V5.2c0-.12-.15-.2-.5-.25zm3.7.45c-.2-.43-.65-.65-1-.45-.35.05-.5.13-.5.25v.9h1.35c.2-.2.27-.46.15-.7zM4.8 11.2H12v9.3H6.2A1.4 1.4 0 0 1 4.8 19.1v-7.9zm7.2 0h7.2v7.9a1.4 1.4 0 0 1-1.4 1.4H12v-9.3z"/></svg>
+                  </div>
+                  <div class="t-xl">邀请新人得奖励</div>
+                  <p class="muted" style="margin:8px 0 0;line-height:1.5">好友完成首单，你得 50 积分，对方立减 ¥20</p>
+                </div>
+                <div class="card" data-mark="活动规则">
+                  <span class="sec-title">活动规则</span>
+                  <ul class="rules">
+                    <li>仅限未在本店注册过的新用户</li>
+                    <li>好友完成首单后奖励自动到账</li>
+                    <li>每成功邀请 1 人可获得一次奖励</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="bar" data-mark="邀请按钮">
+                <button class="btn primary block" type="button" onclick="toast('将打开微信分享')">邀请微信好友</button>
+              </div>
+            </section>
+
+            <!-- 客服 -->
+            <section class="screen" id="cs">
+              <div class="nav">
+                <div class="back" data-back>‹</div>
+                <div class="title">在线客服</div>
+              </div>
+              <div class="scroll chat-scroll" data-mark="消息区">
+                <div class="bubble-row other">
+                  <div class="bubble">您好，我是朝阳店客服，有什么可以帮您？<time>10:02</time></div>
+                </div>
+                <div class="bubble-row mine">
+                  <div class="bubble">开闸一直失败<time>10:03</time></div>
+                </div>
+                <div class="bubble-row other">
+                  <div class="bubble">收到，我帮您看一下设备状态。<time>10:03</time></div>
+                </div>
+              </div>
+              <div class="composer" data-mark="输入栏">
+                <input placeholder="输入消息" />
+                <button class="btn primary sm" type="button" onclick="toast('原型里发送仅示意')">发送</button>
+              </div>
+            </section>
+
+          </div>
+          <nav class="tabbar" id="tabbar" hidden data-mark="底部Tab">
+            <button type="button" class="tab" data-tab="shop-home">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.2 12 4l8 6.2V20a1 1 0 0 1-1 1h-5.2v-6.2H10.2V21H5a1 1 0 0 1-1-1v-9.8z"/></svg>
+              <span>首页</span>
+            </button>
+            <button type="button" class="tab" data-tab="rooms">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7.2V11H4V5.5zm8.8 0H20V11h-7.2V5.5zM4 13h7.2v5.5H4V13zm8.8 0H20v5.5h-7.2V13z"/></svg>
+              <span>店铺</span>
+            </button>
+            <button type="button" class="tab" data-tab="recharge">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zm.8 4h-1.6v3.2H8v1.6h3.2V16h1.6v-3.7H16v-1.6h-3.2V7.5z"/></svg>
+              <span>充值</span>
+            </button>
+            <button type="button" class="tab" data-tab="orders">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10c.83 0 1.5.67 1.5 1.5v14c0 .83-.67 1.5-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5c0-.83.67-1.5 1.5-1.5zm0 1.5v14h10V5H7zm2 3h6v1.5H9V8zm0 3.5h6V13H9v-1.5zm0 3.5h4V16.5H9V15z"/></svg>
+              <span>订单</span>
+            </button>
+            <button type="button" class="tab" data-tab="user">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5a3.75 3.75 0 1 1 0 7.5 3.75 3.75 0 0 1 0-7.5zm0 1.5a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5zM6.2 19.2c.3-2.85 2.7-4.7 5.8-4.7s5.5 1.85 5.8 4.7c.04.38-.26.8-.8.8H7c-.54 0-.84-.42-.8-.8zm1.55-.7h8.5c-.38-1.85-2.05-3.1-4.25-3.1s-3.87 1.25-4.25 3.1z"/></svg>
+              <span>我的</span>
+            </button>
+          </nav>
+          <div id="toast"></div>
+          <div id="mask">
+            <div class="modal">
+              <h4 id="modal-title">提示</h4>
+              <p id="modal-body"></p>
+              <div class="acts">
+                <button type="button" id="modal-cancel">取消</button>
+                <button type="button" id="modal-ok">确定</button>
+              </div>
+            </div>
+          </div>
+          <div id="notice-mask">
+            <div class="modal notice-modal" data-mark="使用须知">
+              <h4>使用须知</h4>
+              <div class="notice-copy">
+                <p>进入本店请遵守以下约定：</p>
+                <ul>
+                  <li>禁止黄赌毒及任何违法违规活动</li>
+                  <li>请文明交流，勿喧哗或滋扰他人</li>
+                  <li>控制音量，不影响周围住户</li>
+                  <li>爱护设施，离店带走个人物品与垃圾</li>
+                </ul>
+              </div>
+              <div class="acts">
+                <button type="button" id="notice-ok">我知道了</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="legend">
+        <h3 id="legend-title">当前页</h3>
+        <p>底栏五个 Tab：<strong>首页</strong> · <strong>店铺</strong> · <strong>充值</strong> · <strong>订单</strong> · <strong>我的</strong>。房间详情、下单、支付没有 Tab，用返回。</p>
+        <p><strong>店铺主页状态</strong></p>
+        <div class="chip-row">
+          <button type="button" data-variant-btn="open">正常</button>
+          <button type="button" data-variant-btn="closed">歇业</button>
+          <button type="button" data-variant-btn="empty">未开业</button>
+        </div>
+        <p style="margin-top:16px"><strong>订单详情状态</strong></p>
+        <div class="chip-row">
+          <button type="button" data-status-btn="CREATED">待支付</button>
+          <button type="button" data-status-btn="PAID">已支付</button>
+          <button type="button" data-status-btn="IN_USE">使用中</button>
+          <button type="button" data-status-btn="COMPLETED">已完成</button>
+        </div>
+        <p style="margin-top:16px"><strong>首页须知</strong></p>
+        <div class="chip-row">
+          <button type="button" id="btn-notice">再弹使用须知</button>
+        </div>
+        <p style="margin-top:16px">第一版先把结构和交互定住。颜色、间距、文案你看完用上面那套说法丢给我即可。</p>
+      </aside>
+    </div>
+  </div>
+  <script src="app.js?v=11"></script>
+</body>
+</html>

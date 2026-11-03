@@ -1,0 +1,54 @@
+:root {
+  --wx-green: #07c160;
+  --wx-green-dark: #06ad56;
+  --wx-link: #576b95;
+  --wx-danger: #fa5151;
+  --wx-warn: #ffc300;
+  --wx-info: #10aeff;
+  --wx-success: #07c160;
+
+  --t1: rgba(0, 0, 0, 0.9);
+  --t2: rgba(0, 0, 0, 0.6);
+  --t3: rgba(0, 0, 0, 0.4);
+  --t4: rgba(0, 0, 0, 0.2);
+  --t-inverse: #fff;
+
+  --bg-page: #f6f6f6;
+  --bg-card: #fff;
+  --line: rgba(0, 0, 0, 0.1);
+  --mask: rgba(0, 0, 0, 0.6);
+
+  --space-1: 8px;   /* 16rpx */
+  --space-2: 12px;  /* 24rpx */
+  --space-3: 16px;  /* 32rpx */
+  --space-4: 24px;  /* 48rpx */
+
+  --r-btn: 4px;     /* 8rpx */
+  --r-card: 8px;    /* 16rpx */
+  --r-sheet: 8px;
+
+  --h-btn: 44px;    /* 88rpx */
+  --h-btn-sm: 32px; /* 64rpx */
+  --hit: 44px;      /* min tap */
+
+  --fs-xl: 18px;    /* 36rpx */
+  --fs-title: 16px; /* 32rpx */
+  --fs-body: 14px;  /* 28rpx */
+  --fs-sub: 12px;   /* 24rpx */
+
+  --lh-xl: 24px;
+  --lh-title: 22px;
+  --lh-body: 20px;
+  --lh-sub: 16px;
+
+  --nav-h: 44px;
+  --status-h: 44px;
+  --safe-bottom: 17px; /* 34rpx */
+  --tab-h: 49px;       /* 98rpx 内容区 */
+  --tab-total: 66px;   /* 98rpx + 34rpx */
+  --phone-w: 375px;
+  --phone-h: 812px;
+
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue",
+    "Microsoft YaHei", sans-serif;
+}

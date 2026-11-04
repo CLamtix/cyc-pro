@@ -19,6 +19,9 @@ public interface WebFilterOrderEnum {
 
     // OrderedRequestContextFilter 默认为 -105，用于国际化上下文等等
 
+    // 必须早于 Spring Security（-100）。非本机访问管理端时在这里直接返回空成功，避免先被认证过滤器打成 401
+    int ADMIN_LOCALHOST_FILTER = -106;
+
     int TENANT_CONTEXT_FILTER = - 104; // 需要保证在 ApiAccessLogFilter 前面
 
     int API_ACCESS_LOG_FILTER = -103; // 需要保证在 RequestBodyCacheFilter 后面

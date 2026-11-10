@@ -5,8 +5,8 @@ FROM eclipse-temurin:21-jre
 RUN mkdir -p /yudao-server/logs/history
 WORKDIR /yudao-server
 
-## 部署目录需同时提供 yudao-server.jar 与 docker-entrypoint.sh
-COPY yudao-server.jar app.jar
+## 部署目录需同时提供 reservation.jar 与 docker-entrypoint.sh
+COPY reservation.jar app.jar
 COPY docker-entrypoint.sh /yudao-server/docker-entrypoint.sh
 RUN chmod +x /yudao-server/docker-entrypoint.sh
 

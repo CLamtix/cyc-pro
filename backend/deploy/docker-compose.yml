@@ -1,5 +1,5 @@
 # 仅部署 yudao-server；MySQL / Redis 使用宿主机 127.0.0.1（需 network_mode: host）
-# 构建上下文应为含 yudao-server.jar、Dockerfile、docker-entrypoint.sh 的目录（如 ~/app/yudao-server）
+# 构建上下文应为含 reservation.jar、Dockerfile、docker-entrypoint.sh 的目录（如 ~/app/yudao-server）
 
 services:
   yudao-server:

@@ -20,7 +20,7 @@ done
 log() { echo "[deploy $(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 
 log "工作目录: $APP_DIR"
-for f in yudao-server.jar Dockerfile docker-entrypoint.sh docker-compose.yml; do
+for f in reservation.jar Dockerfile docker-entrypoint.sh docker-compose.yml; do
   if [[ ! -f "$f" ]]; then
     log "缺少文件: $f" >&2
     exit 1

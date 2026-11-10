@@ -27,7 +27,12 @@
         </dependency>
         <dependency>
             <groupId>cn.iocoder.boot</groupId>
-            <artifactId>yudao-module-booking</artifactId>
+            <artifactId>yudao-module-booking-app</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.iocoder.boot</groupId>
+            <artifactId>yudao-module-booking-admin</artifactId>
             <version>${revision}</version>
         </dependency>
 

@@ -20,7 +20,9 @@ alwaysApply: true
 | 场景 | 需同步改动的目录 |
 |------|------------------|
 | 系统模块 CRUD（用户、角色等） | `backend/` + `admin/` |
-| 房间预约业务 | `backend/yudao-module-booking/` + `admin/` + `booking/` |
+| 房间预约业务 | `backend/yudao-module-booking/`（pom：base、app、admin 三个 jar）+ `admin/` + `booking/` |
+
+`yudao-module-booking` 是 pom，下面三个 jar：base、app、admin。仍然一个 `yudao-server` 进程，同时依赖 app 和 admin。base 不依赖 app/admin。Java 包：base 是 `cn.iocoder.yudao.module.booking`，app 是 `cn.iocoder.yudao.module.booking.app`，admin 是 `cn.iocoder.yudao.module.booking.admin`。端上专用 SQL 写在子模块 Mapper（子接口 extends base Mapper，default 方法或本模块 `resources/mapper` 下的 XML，namespace 用子接口全名）。定时任务和支付/设备回调在 app；管理端手动触发走 base 的 `BookingJobExecutor`，app 提供实现。HTTP 路径、权限、表结构不变。
 
 ## 全栈开发顺序
 
@@ -36,6 +38,8 @@ alwaysApply: true
 |----|------|-------------------|
 | 管理端 | `/admin-api` | `**.controller.admin.**` |
 | C 端 | `/app-api` | `**.controller.app.**` |
+
+booking 的 Controller 不在 `controller.admin` / `controller.app`：管理端在 `cn.iocoder.yudao.module.booking.admin.controller`，C 端在 `cn.iocoder.yudao.module.booking.app.controller`。HTTP 前缀仍是 `/admin-api`、`/app-api`。
 
 booking 模块 HTTP 约定（仅 GET/POST、POST 用 JSON Body）见 `room-booking-api.mdc`。
 

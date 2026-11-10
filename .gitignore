@@ -18,3 +18,5 @@
 **/.env.local
 **/application-local.yaml
 mall-uniapp/.codegraph/codegraph.db
+
+.pnpm-store/

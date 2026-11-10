@@ -78,6 +78,32 @@ public class DufsFileClient extends AbstractFileClient<DufsFileClientConfig> {
     }
 
     /**
+     * dufs 无鉴权，预签名上传地址就是对象的 PUT 直链。
+     */
+    @Override
+    public String presignPutUrl(String path) {
+        return buildFileUrl(path);
+    }
+
+    /**
+     * dufs 公开可读，预签名读取地址就是对象直链。
+     */
+    @Override
+    public String presignGetUrl(String url, Integer expirationSeconds) {
+        if (StrUtil.isBlank(url)) {
+            return url;
+        }
+        String domain = StrUtil.removeSuffix(config.getDomain(), StrUtil.SLASH);
+        String path = url;
+        if (StrUtil.startWith(url, domain + StrUtil.SLASH)) {
+            path = StrUtil.removePrefix(url, domain + StrUtil.SLASH);
+            path = HttpUtils.removeUrlPathQueryAndFragment(path);
+            path = HttpUtils.decodeUrlPath(path);
+        }
+        return buildFileUrl(path);
+    }
+
+    /**
      * 拼接公开访问 / API 地址：{domain}/{basePath}/{path}
      */
     private String buildFileUrl(String path) {

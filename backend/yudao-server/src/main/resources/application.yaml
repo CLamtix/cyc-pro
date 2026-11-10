@@ -36,9 +36,55 @@ spring:
 
   data:
     redis:
+      host: 127.0.0.1 # 与进程同机。prod 容器 network_mode: host，连宿主机 Redis
+      port: 6379
+      database: 0
+      password: 123456
       repositories:
         enabled: false
+  # 数据源配置项
+  datasource:
+    druid:
+      web-stat-filter:
+        enabled: true
+      stat-view-servlet:
+        enabled: true
+        allow:
+        url-pattern: /druid/*
+        login-username:
+        login-password:
+      filter:
+        stat:
+          enabled: true
+          log-slow-sql: true
+          slow-sql-millis: 100
+          merge-sql: true
+        wall:
+          config:
+            multi-statement-allow: true
+    dynamic:
+      druid:
+        initial-size: 1
+        min-idle: 1
+        max-active: 20
+        max-wait: 60000
+        time-between-eviction-runs-millis: 60000
+        min-evictable-idle-time-millis: 600000
+        max-evictable-idle-time-millis: 1800000
+        validation-query: SELECT 1 FROM DUAL
+        test-while-idle: true
+        test-on-borrow: false
+        test-on-return: false
+        pool-prepared-statements: true
+        max-pool-prepared-statement-per-connection-size: 20
+      primary: master
+      datasource:
+        master:
+          url: jdbc:mysql://127.0.0.1:3306/reservation?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+          username: root
+          password: CYC%asdf123
 server:
+  port: 48080
   servlet:
     encoding:
       enabled: true
@@ -77,6 +123,16 @@ yudao:
     exclude-urls:
   security:
     permit-all_urls: []
+  access-log:
+    enable: false
+  demo: false
+  websocket:
+    enable: false # 当前没有 WebSocket 消息监听
+  file:
+    dufs:
+      # 无鉴权。启动时写入主文件配置。prod 容器与 dufs 同机。
+      domain: http://127.0.0.1:5000
+      base-path:
   api-encrypt:
     enable: false # 是否开启 API 加密
     algorithm: AES # 加密算法，支持 AES、RSA 等
@@ -105,6 +161,77 @@ yudao:
     send-maximum-quantity-per-day: 10
     begin-code: 9999 # 这里配置 9999 的原因是，测试方便。
     end-code: 9999 # 这里配置 9999 的原因是，测试方便。
+
+--- #################### 监控相关配置 ####################
+
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: '*'
+
+--- #################### 微信公众号、小程序相关配置 ####################
+
+wx:
+  mp:
+    app-id: wxf56b1542b9e85f8a
+    secret: 496379dcef1ba869e9234de8d598cfd3
+    config-storage:
+      type: RedisTemplate
+      key-prefix: wx
+      http-client-type: HttpComponents
+  miniapp:
+    appid: wxc4598c446f8a9cb3
+    secret: 4a1a04e07f6a4a0751b39c3064a92c8b
+    config-storage:
+      type: RedisTemplate
+      key-prefix: wa
+      http-client-type: HttpComponents
+
+justauth:
+  enabled: true
+  type:
+    WECHAT_MINI_PROGRAM:
+      client-id: ${wx.miniapp.appid}
+      client-secret: ${wx.miniapp.secret}
+      ignore-check-redirect-uri: true
+      ignore-check-state: true
+    WECHAT_MP:
+      client-id: ${wx.mp.app-id}
+      client-secret: ${wx.mp.secret}
+      ignore-check-redirect-uri: true
+  cache:
+    type: REDIS
+    prefix: 'social_auth_state:'
+    timeout: 24h
+
+--- #################### 房间预约 booking ####################
+
+booking:
+  order:
+    pay-expire-minutes: 15
+  point:
+    fen-per-point: 1
+    max-deduct-bp: 10000
+    reward-fen-per-point: 100
+  wx-pay:
+    mock: true
+    app-id: ${wx.miniapp.appid}
+    mch-id:
+    notify-url: http://127.0.0.1:48080/app-api/booking/payments/wx/notify
+    refund-notify-url: http://127.0.0.1:48080/app-api/booking/payments/wx/refund-notify
+  iot:
+    mock: true
+    mock-auto-ack: true
+    http-base-url:
+    callback-secret: dev-iot-secret
+    max-retry: 3
+    sent-timeout-seconds: 60
+  sms:
+    freq-seconds: 60
+    max-retry: 3
+    retry-init-seconds: 120
 
 debug: false
 

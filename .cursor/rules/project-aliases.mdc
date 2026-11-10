@@ -1,5 +1,5 @@
 ---
-description: 项目中文别名映射（后端 / h5 / booking）
+description: 项目中文别名映射（后端 / 管理端 / 小程序）
 alwaysApply: true
 ---
 
@@ -9,10 +9,12 @@ alwaysApply: true
 
 | 用户说法 | 目录 |
 |---------|------|
-| 后端 | `backend/` |
-| h5 / 管理端 | `admin/` |
-| booking / C 端 / 小程序 | `booking/` |
+| 后端 / server | `server/` |
+| h5 / 管理端 / admin | `admin/` |
+| 小程序 / C 端 / miniapp | `miniapp/` |
 
-- 用户说「后端 / h5 / booking / C 端」时，直接定位到上表目录，无需再确认。
+- 用户说「后端 / 管理端 / 小程序 / C 端」时，直接定位到上表目录，无需再确认。
+- 旧目录名 `backend/`、`booking/` 已分别更名为 `server/`、`miniapp/`；若仍听到旧叫法，按上表定位。
 - 已不再使用 `mall-uniapp/`（原 C 端商城），请勿再引用或二次开发该目录。
 - 回复中可沿用用户说法；涉及路径、命令、改文件时用实际目录名。
+- Java 模块与接口路径中的 `booking`、`yudao` 是业务/框架名，不要当成目录名去改。

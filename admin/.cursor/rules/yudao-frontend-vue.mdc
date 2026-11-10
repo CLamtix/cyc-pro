@@ -34,7 +34,7 @@ export const getXxxPage = (params: PageParam) => {
 
 ## 与后端对齐
 
-- 新增/修改前端 API 时，同步检查 backend 对应 Controller 路径与字段
+- 新增/修改前端 API 时，同步检查 server 对应 Controller 路径与字段
 - 参考：`src/api/system/user/index.ts` + `src/views/system/user/`
 
 ## 禁止

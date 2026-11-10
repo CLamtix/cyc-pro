@@ -24,7 +24,7 @@
 ## 实现清单
 
 ```
-booking/src/
+miniapp/src/
   api/order.js（扩展）, member.js, point.js, cs.js
   pages/order/list.vue
   pages/order/detail.vue   # 增加开闸/结束按钮

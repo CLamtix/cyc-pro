@@ -27,7 +27,7 @@
 ## 实现清单
 
 ```
-backend/
+server/
   pom.xml                              # 增加 <module>yudao-module-booking</module>
   yudao-module-booking/
     pom.xml

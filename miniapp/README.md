@@ -1,4 +1,4 @@
-# booking
+# miniapp
 
 房间预约 C 端：uni-app（Vue3 + Vite）多端项目，主打微信小程序。
 

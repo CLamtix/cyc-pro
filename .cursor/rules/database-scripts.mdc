@@ -9,7 +9,7 @@ alwaysApply: true
 
 ## 连接信息
 
-以 `backend/yudao-server/src/main/resources/application-local.yaml` 为准（`spring.datasource.dynamic.datasource.master`）：
+以 `server/yudao-server/src/main/resources/application-local.yaml` 为准（`spring.datasource.dynamic.datasource.master`）：
 
 - 主机：`127.0.0.1:3306`
 - 库名：`reservation`
@@ -22,8 +22,8 @@ alwaysApply: true
 
 ## 开发阶段不要求维护脚本文件
 
-- **不要**再维护 `backend/script/sql/init.sql`
-- **不要**再新增 `backend/script/sql/update/` 增量脚本
+- **不要**再维护 `server/script/sql/init.sql`
+- **不要**再新增 `server/script/sql/update/` 增量脚本
 - 全量 DDL/DML 备份由开发者自行处理，AI 无需同步改这些文件
 
 ## 执行原则

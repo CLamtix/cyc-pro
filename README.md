@@ -1,6 +1,5 @@
-# yudao monorepo
+# reservation
 
-- `backend/` Java 后端（ruoyi-vue-pro）
-- `admin/` 管理后台（yudao-ui-admin-vue3）
-
-C 端小程序位于 `booking/`（uni-app），不再使用 `mall-uniapp/`。
+- `server/` Java 后端
+- `admin/` 管理后台
+- `miniapp/` C 端小程序（uni-app）

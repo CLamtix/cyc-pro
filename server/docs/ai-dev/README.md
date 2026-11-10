@@ -8,13 +8,13 @@
 2. 新开对话，粘贴以下模板：
 
 ```
-请按 backend/docs/ai-dev/XX-xxx.md 实现本批次功能。
+请按 server/docs/ai-dev/XX-xxx.md 实现本批次功能。
 
 必须遵循：
-- backend/.cursor/rules/room-booking-deployment.mdc
-- backend/.cursor/rules/room-booking-api.mdc
-- backend/.cursor/rules/room-booking-code-style.mdc
-- backend/.cursor/rules/yudao-fullstack.mdc（全栈同步改 admin / booking）
+- server/.cursor/rules/room-booking-deployment.mdc
+- server/.cursor/rules/room-booking-api.mdc
+- server/.cursor/rules/room-booking-code-style.mdc
+- server/.cursor/rules/yudao-fullstack.mdc（全栈同步改 admin / miniapp）
 ```
 
 3. 完成后对照该文档「验收标准」自测，再进入下一批

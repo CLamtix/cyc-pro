@@ -12,8 +12,8 @@
 
 ## 参考实现
 
-- 目录：[booking/README.md](../../../booking/README.md)
-- 请求：现有 `booking/src/utils/request.js`
+- 目录：[miniapp/README.md](../../../miniapp/README.md)
+- 请求：现有 `miniapp/src/utils/request.js`
 - 页面设计：[07-miniprogram.md](../07-miniprogram.md)
 
 ## 数据与接口
@@ -24,7 +24,7 @@
 ## 实现清单
 
 ```
-booking/src/
+miniapp/src/
   api/shop.js, room.js, order.js, payment.js
   pages/shop/home.vue
   pages/merchant/shops.vue

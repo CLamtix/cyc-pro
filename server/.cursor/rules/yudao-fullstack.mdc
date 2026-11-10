@@ -1,17 +1,17 @@
 ---
-description: 芋道 monorepo 全栈开发约定（backend + admin + booking）
+description: 全栈开发约定（server + admin + miniapp）
 alwaysApply: true
 ---
 
 # 芋道全栈 Workspace
 
-本 monorepo（`yudao/`）含三个子项目。实现功能时**一次对话改齐相关端**，不要只改一侧。
+本 monorepo（`reservation/`）含三个子项目。实现功能时**一次对话改齐相关端**，不要只改一侧。
 
 | 目录 | 用户说法 | 技术栈 |
 |------|----------|--------|
-| `backend/` | 后端 | Java 21, Spring Boot 3.5, Maven 多模块 |
+| `server/` | 后端 | Java 21, Spring Boot 3.5, Maven 多模块 |
 | `admin/` | h5 / 管理端 | Vue 3, Vite, Element Plus, TypeScript |
-| `booking/` | booking / C 端 / 小程序 | uni-app + Vue 3, Vite, Pinia |
+| `miniapp/` | 小程序 / C 端 | uni-app + Vue 3, Vite, Pinia |
 
 别名详见 workspace 根目录 `.cursor/rules/project-aliases.mdc`。已不再使用 `mall-uniapp/`。
 
@@ -19,8 +19,8 @@ alwaysApply: true
 
 | 场景 | 需同步改动的目录 |
 |------|------------------|
-| 系统模块 CRUD（用户、角色等） | `backend/` + `admin/` |
-| 房间预约业务 | `backend/yudao-module-booking/`（pom：base、app、admin 三个 jar）+ `admin/` + `booking/` |
+| 系统模块 CRUD（用户、角色等） | `server/` + `admin/` |
+| 房间预约业务 | `server/yudao-module-booking/`（pom：base、app、admin 三个 jar）+ `admin/` + `miniapp/` |
 
 `yudao-module-booking` 是 pom，下面三个 jar：base、app、admin。仍然一个 `yudao-server` 进程，同时依赖 app 和 admin。base 不依赖 app/admin。Java 包：base 是 `cn.iocoder.yudao.module.booking`，app 是 `cn.iocoder.yudao.module.booking.app`，admin 是 `cn.iocoder.yudao.module.booking.admin`。端上专用 SQL 写在子模块 Mapper（子接口 extends base Mapper，default 方法或本模块 `resources/mapper` 下的 XML，namespace 用子接口全名）。定时任务和支付/设备回调在 app；管理端手动触发走 base 的 `BookingJobExecutor`，app 提供实现。HTTP 路径、权限、表结构不变。
 
@@ -29,7 +29,7 @@ alwaysApply: true
 1. 定接口：URL、ReqVO/RespVO 字段、权限标识、API 前缀（见下）
 2. 后端：Controller → Service → Mapper/DO → SQL
 3. 管理端：`admin/src/api/` → `admin/src/views/` → 路由/菜单（如需）
-4. C 端（booking 业务）：`booking/src/api/` → `booking/src/pages/` 等
+4. C 端（booking 业务）：`miniapp/src/api/` → `miniapp/src/pages/` 等
 5. 核对：前端路径与后端 `@RequestMapping` 一致，字段名 camelCase 对齐
 
 ## API 前缀
@@ -45,10 +45,10 @@ booking 模块 HTTP 约定（仅 GET/POST、POST 用 JSON Body）见 `room-booki
 
 ## 参考模块（模仿现有风格）
 
-- 后端：`backend/yudao-module-system/.../controller/admin/user/UserController.java`
+- 后端：`server/yudao-module-system/.../controller/admin/user/UserController.java`
 - 管理端 API：`admin/src/api/system/user/index.ts`
 - 管理端页面：`admin/src/views/system/user/index.vue`
-- C 端请求：`booking/src/utils/request.js`，接口放 `booking/src/api/`
+- C 端请求：`miniapp/src/utils/request.js`，接口放 `miniapp/src/api/`
 
 ## 联调配置
 
@@ -56,9 +56,9 @@ booking 模块 HTTP 约定（仅 GET/POST、POST 用 JSON Body）见 `room-booki
 - 管理端 `admin/.env.local`：
   - `VITE_BASE_URL=http://localhost:48080`
   - `VITE_API_URL=/admin-api`
-- C 端 `booking/src/config/index.js`：
+- C 端 `miniapp/src/config/index.js`：
   - 小程序：`baseUrl: 'http://127.0.0.1:48080'`，接口路径以 `/app-api/...` 开头
-  - H5 开发：`baseUrl: '/api'`，由 `booking/vite.config.js` 代理到 `48080`
+  - H5 开发：`baseUrl: '/api'`，由 `miniapp/vite.config.js` 代理到 `48080`
 
 ## 标准 CRUD
 

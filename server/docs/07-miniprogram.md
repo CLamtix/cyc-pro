@@ -25,7 +25,7 @@
 ## 2. 页面结构
 
 ```
-booking/src/
+miniapp/src/
 ├── pages/
 │   ├── index/              # 平台首页（入口码解析）
 │   ├── shop/

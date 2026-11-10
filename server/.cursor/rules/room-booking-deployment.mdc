@@ -42,8 +42,8 @@ alwaysApply: true
 ## 全栈联动
 
 实现 booking 功能时**一次对话同时改**：
-- 后端：`backend/yudao-module-booking/`（pom，下面 base、app、admin 三个 jar）
+- 后端：`server/yudao-module-booking/`（pom，下面 base、app、admin 三个 jar）
 - 管理端：`admin/`
-- 小程序：`booking/`
+- 小程序：`miniapp/`
 
 别名见 workspace `project-aliases.mdc`。

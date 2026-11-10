@@ -103,7 +103,7 @@ X-Client: merchant
 基于芋道 `yudao-module-booking` 模块（本仓库当前仅文档）：
 
 ```
-backend/
+server/
   yudao-module-booking/
     pom.xml
     src/main/java/cn/iocoder/yudao/module/booking/

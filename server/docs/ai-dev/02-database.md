@@ -68,7 +68,7 @@ ALTER TABLE `system_tenant`
 ## 实现清单
 
 ```
-backend/yudao-module-booking/src/main/resources/sql/
+server/yudao-module-miniapp/src/main/resources/sql/
   booking.sql    # 1) ALTER system_tenant  2) CREATE rb_* 业务表
 ```
 

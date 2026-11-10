@@ -27,7 +27,7 @@ import java.util.List;
 /**
  * MyBaits 配置类
  *
- * @author 芋道源码
+ * @author era
  */
 @AutoConfiguration(before = MybatisPlusAutoConfiguration.class) // 目的：先于 MyBatis Plus 自动配置，避免 @MapperScan 可能扫描不到 Mapper 打印 warn 日志
 @MapperScan(value = "${era.info.base-package}", annotationClass = Mapper.class,

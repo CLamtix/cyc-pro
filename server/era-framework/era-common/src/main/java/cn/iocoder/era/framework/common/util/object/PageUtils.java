@@ -14,7 +14,7 @@ import static java.util.Collections.singletonList;
 /**
  * {@link cn.iocoder.era.framework.common.pojo.PageParam} 工具类
  *
- * @author 芋道源码
+ * @author era
  */
 public class PageUtils {
 

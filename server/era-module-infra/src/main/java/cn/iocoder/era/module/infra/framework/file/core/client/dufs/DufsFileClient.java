@@ -12,7 +12,7 @@ import cn.iocoder.era.module.infra.framework.file.core.utils.FilePathUtils;
  * <p>
  * 通过 HTTP PUT/GET/DELETE 与 dufs 交互，返回公开直链 URL。
  *
- * @author 芋道源码
+ * @author era
  */
 public class DufsFileClient extends AbstractFileClient<DufsFileClientConfig> {
 

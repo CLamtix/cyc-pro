@@ -4,7 +4,7 @@
 
 - 编写 booking 模块**业务增量** SQL（`rb_*` 前缀）
 - **扩展** `system_tenant` 表字段（booking 业务信息直接加列，不建 `rb_tenant_profile`）
-- **不建** 入驻申请表（无 `rb_tenant_apply`，租户由平台在芋道租户管理中创建）
+- **不建** 入驻申请表（无 `rb_tenant_apply`，租户由平台在租户管理中创建）
 - 含 `rb_order.pay_expire_at` 与 `idx_status_expire` 索引
 
 ## 前置条件
@@ -83,7 +83,7 @@ server/era-module-booking/src/main/resources/sql/
 
 ## 约束提醒
 
-- 字段命名与芋道一致：`create_time` / `update_time` / `creator` / `updater`
+- 字段命名与现有约定一致：`create_time` / `update_time` / `creator` / `updater`
 - SQL **不要** DROP 任何 `system_*` 表
 - 无入驻申请相关表与接口
 

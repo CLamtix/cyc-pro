@@ -75,7 +75,7 @@
 | POST | `/api/v1/merchant/tenant/open` | M | 开业（Deprecated，委托默认店） |
 | POST | `/api/v1/merchant/tenant/close` | M | 歇业（Deprecated） |
 
-> 租户创建、账号分配：复用芋道 system 模块「租户管理」，booking **不提供** 入驻申请/审核 API。
+> 租户创建、账号分配：复用 system 模块「租户管理」，booking **不提供** 入驻申请/审核 API。
 
 ### GET `/api/v1/tenant/home?code={tenantCode}`
 

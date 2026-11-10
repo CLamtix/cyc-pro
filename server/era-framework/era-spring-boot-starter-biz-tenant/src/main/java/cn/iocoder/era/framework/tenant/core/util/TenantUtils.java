@@ -10,7 +10,7 @@ import static cn.iocoder.era.framework.web.core.util.WebFrameworkUtils.HEADER_TE
 /**
  * 多租户 Util
  *
- * @author 芋道源码
+ * @author era
  */
 public class TenantUtils {
 

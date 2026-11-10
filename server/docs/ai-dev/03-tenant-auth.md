@@ -5,7 +5,7 @@
 - 企业资料维护、开业/歇业（读写 **`system_tenant` 扩展字段**）
 - C 端企业主页 `GET /tenant/home`
 - 微信小程序登录（复用 `SocialUserService`）
-- **无入驻申请/审核**；租户由平台在芋道「租户管理」创建
+- **无入驻申请/审核**；租户由平台在「租户管理」创建
 
 ## 前置条件
 
@@ -57,5 +57,5 @@ era-module-system（或 booking 内 TenantDO 扩展）：
 ## 本批次不做
 
 - 房间、订单
-- 复刻芋道租户 CRUD（直接用 system 模块）
+- 复刻租户 CRUD（直接用 system 模块）
 - admin/booking 前端（09/11 批）

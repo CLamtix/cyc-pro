@@ -18,7 +18,7 @@ import static cn.iocoder.era.framework.common.util.collection.CollectionUtils.co
 /**
  * 字典工具类
  *
- * @author 芋道源码
+ * @author era
  */
 @Slf4j
 public class DictFrameworkUtils {

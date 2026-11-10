@@ -12,7 +12,7 @@
 
 ## 参考实现
 
-- 租户管理：admin 已有 `views/system/tenant/`（芋道内置）
+- 租户管理：admin 已有 `views/system/tenant/`（内置）
 - API 风格同 09 批
 
 ## 数据与接口

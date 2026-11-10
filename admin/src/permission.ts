@@ -29,7 +29,7 @@ router.beforeEach(async (to, from, next) => {
       const userStore = useUserStoreWithOut()
       const permissionStore = usePermissionStoreWithOut()
       // 异步加载字典
-      // 另外，间接 issue：https://gitee.com/yudaocode/yudao-ui-admin-vue3/issues/ID9FLI
+      // 另外，间接 issue：历史 issue ID9FLI
       if (!dictStore.getIsSetDict) {
         dictStore.setDictMap().then()
       }

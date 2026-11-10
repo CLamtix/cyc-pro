@@ -13,7 +13,7 @@ import java.io.IOException;
 /**
  * Trace 过滤器：生成 / 传递 traceId，并写入响应 header
  *
- * @author 芋道源码
+ * @author era
  */
 public class TraceFilter extends OncePerRequestFilter {
 

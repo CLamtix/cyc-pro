@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * JDBC 工具类
  *
- * @author 芋道源码
+ * @author era
  */
 public class JdbcUtils {
 

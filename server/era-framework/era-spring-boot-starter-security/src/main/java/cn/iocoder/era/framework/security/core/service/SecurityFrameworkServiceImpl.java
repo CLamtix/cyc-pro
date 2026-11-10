@@ -14,7 +14,7 @@ import static cn.iocoder.era.framework.security.core.util.SecurityFrameworkUtils
 /**
  * 默认的 {@link SecurityFrameworkService} 实现类
  *
- * @author 芋道源码
+ * @author era
  */
 @AllArgsConstructor
 public class SecurityFrameworkServiceImpl implements SecurityFrameworkService {

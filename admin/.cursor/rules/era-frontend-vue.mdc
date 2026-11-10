@@ -1,10 +1,10 @@
 ---
-description: 芋道前端 Vue3 + Element Plus 编码规范
+description: era 前端 Vue3 + Element Plus 编码规范
 globs: "**/*.{vue,ts}"
 alwaysApply: false
 ---
 
-# 芋道前端规范
+# era 前端规范
 
 ## 目录结构
 

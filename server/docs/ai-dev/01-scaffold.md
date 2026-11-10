@@ -5,7 +5,7 @@
 - 创建 `era-module-booking` Maven 模块
 - 在 `era-server/pom.xml` 引入依赖
 - 建立包结构、错误码枚举段、启用 `@EnableScheduling` / `@EnableAsync`
-- 配置模块 API 前缀（app 端 `/app-api/booking`，admin 端 `/admin-api/booking`，与芋道一致）
+- 配置模块 API 前缀（app 端 `/app-api/booking`，admin 端 `/admin-api/booking`，与现有约定一致）
 
 ## 前置条件
 

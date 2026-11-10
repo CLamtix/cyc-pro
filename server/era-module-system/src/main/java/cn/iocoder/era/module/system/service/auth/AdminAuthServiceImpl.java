@@ -47,7 +47,7 @@ import static cn.iocoder.era.module.system.enums.ErrorCodeConstants.*;
 /**
  * Auth Service 实现类
  *
- * @author 芋道源码
+ * @author era
  */
 @Service
 @Slf4j

@@ -1,6 +1,6 @@
 # 03 · 数据库设计
 
-> 约定：主键均为 `BIGINT`；金额单位 **分**；时间字段与芋道一致用 `create_time` / `update_time`；逻辑删除 `deleted`（bit）；多租户业务表含 `tenant_id`。  
+> 约定：主键均为 `BIGINT`；金额单位 **分**；时间字段与现有约定一致用 `create_time` / `update_time`；逻辑删除 `deleted`（bit）；多租户业务表含 `tenant_id`。  
 > 表名前缀：booking 业务表 `rb_`；**租户、员工、短信、审计等复用 `system_*` / `infra_*`（见 [script/sql/init.sql](../../script/sql/init.sql)）**。
 
 ## 表复用总览
@@ -56,13 +56,13 @@ booking 模块通过 **ALTER TABLE** 在同一表上增加以下列（见 [ai-de
 
 索引：`uk_tenant_code`（tenant_code 非空唯一）；`idx_booking_status`。
 
-> **无入驻申请流程**：租户由平台在芋道「租户管理」中直接创建；企业管理员登录后完善资料并开业。**不建** `rb_tenant_apply`、`rb_tenant_profile`。
+> **无入驻申请流程**：租户由平台在「租户管理」中直接创建；企业管理员登录后完善资料并开业。**不建** `rb_tenant_apply`、`rb_tenant_profile`。
 
 ### 企业员工（复用 system_users，勿新建 rb_staff）
 
 - 员工即 `system_users`（`tenant_id` 指向所属企业）
 - 角色通过 `system_user_role` → `system_role` 配置（OWNER/ADMIN/STAFF 用角色编码区分）
-- 登录走芋道管理端 `AdminAuthService`
+- 登录走管理端 `AdminAuthService`
 
 ---
 

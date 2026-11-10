@@ -1,10 +1,10 @@
 ---
-description: 芋道后端 Java/Spring Boot 编码规范
+description: era 后端 Java/Spring Boot 编码规范
 globs: "**/*.java"
 alwaysApply: false
 ---
 
-# 芋道后端规范
+# era 后端规范
 
 ## 模块结构
 
@@ -19,7 +19,7 @@ era-module-xxx/
   controller/.../vo/  # ReqVO / RespVO / PageReqVO
 ```
 
-普通芋道模块仍是上面这种单 jar。`era-module-booking` 是 pom，拆成 base、app、admin 三个 jar，包与依赖见下方 booking 约定。
+普通模块仍是上面这种单 jar。`era-module-booking` 是 pom，拆成 base、app、admin 三个 jar，包与依赖见下方 booking 约定。
 
 ## Controller 约定
 

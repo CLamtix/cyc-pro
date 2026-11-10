@@ -33,7 +33,7 @@ export function formatDateTime(iso) {
 }
 
 /**
- * 接口错误文案（芋道字段为 msg）
+ * 接口错误文案（字段为 msg）
  *
  * @param {any} err
  * @param {string} [fallback]

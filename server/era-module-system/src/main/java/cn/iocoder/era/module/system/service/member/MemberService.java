@@ -3,7 +3,7 @@ package cn.iocoder.era.module.system.service.member;
 /**
  * Member Service 接口
  *
- * @author 芋道源码
+ * @author era
  */
 public interface MemberService {
 

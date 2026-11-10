@@ -25,7 +25,7 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
  * 安全配置独立于 {@link cn.iocoder.era.framework.security.config.EraWebSecurityConfigurerAdapter}，
  * 使用 HTTP Basic 认证保护 Admin Server 端点，不影响现有的 Token 认证机制
  *
- * @author 芋道源码
+ * @author era
  */
 @Configuration(proxyBeanMethods = false)
 @EnableAdminServer

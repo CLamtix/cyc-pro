@@ -21,7 +21,7 @@ public class AuthSwitchUserRespVO {
     @Schema(description = "用户账号", requiredMode = Schema.RequiredMode.REQUIRED, example = "admin")
     private String username;
 
-    @Schema(description = "用户昵称", requiredMode = Schema.RequiredMode.REQUIRED, example = "芋道")
+    @Schema(description = "用户昵称", requiredMode = Schema.RequiredMode.REQUIRED, example = "era")
     private String nickname;
 
     @Schema(description = "角色名称列表", requiredMode = Schema.RequiredMode.REQUIRED)

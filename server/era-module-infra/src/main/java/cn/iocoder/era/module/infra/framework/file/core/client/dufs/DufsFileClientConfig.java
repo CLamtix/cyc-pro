@@ -8,7 +8,7 @@ import org.hibernate.validator.constraints.URL;
 /**
  * Dufs 文件客户端配置
  *
- * @author 芋道源码
+ * @author era
  */
 @Data
 public class DufsFileClientConfig implements FileClientConfig {

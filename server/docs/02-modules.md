@@ -30,7 +30,7 @@
 ### 2.2 tenant · 企业与开业
 
 - 租户主体：**`system_tenant`**（init.sql + booking **ALTER 增列**：tenant_code、booking_status、config_json 等）。
-- **无入驻申请**：平台在芋道「租户管理」直接创建租户及管理员；企业登录后完善资料并开业。
+- **无入驻申请**：平台在「租户管理」直接创建租户及管理员；企业登录后完善资料并开业。
 - **开业**：校验至少 1 个上架房间 + 支付配置 → `booking_status=OPEN`，生成 `tenant_code`。
 - 企业员工：**`system_users` + `system_user_role`**。
 - 歇业：`booking_status=CLOSED`；主页配置在 `system_tenant.config_json`。

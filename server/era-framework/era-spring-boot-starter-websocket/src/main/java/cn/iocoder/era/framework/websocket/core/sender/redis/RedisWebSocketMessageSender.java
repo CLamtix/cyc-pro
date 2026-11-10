@@ -10,7 +10,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 /**
  * 基于 Redis Pub/Sub 的 {@link WebSocketMessageSender} 实现类
  *
- * @author 芋道源码
+ * @author era
  */
 @Slf4j
 public class RedisWebSocketMessageSender extends AbstractWebSocketMessageSender {

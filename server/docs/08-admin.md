@@ -75,7 +75,7 @@ X-Client: merchant
 
 ### 2.2 运营侧说明
 
-租户创建与管理员账号：**直接使用芋道 system 租户管理**，booking 不重复开发。运营可在 booking 扩展页对租户执行「强制歇业」（`POST /ops/tenant/force-close`）。
+租户创建与管理员账号：**直接使用 system 租户管理**，booking 不重复开发。运营可在 booking 扩展页对租户执行「强制歇业」（`POST /ops/tenant/force-close`）。
 
 ---
 
@@ -121,4 +121,4 @@ server/
 
 **不引入** `amqp` / RocketMQ / RabbitMQ。
 
-多租户：复用芋道 `TenantContext` + MyBatis 租户插件；`@Async` / Job 线程需传递租户上下文。
+多租户：复用 `TenantContext` + MyBatis 租户插件；`@Async` / Job 线程需传递租户上下文。

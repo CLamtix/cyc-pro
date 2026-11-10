@@ -3,7 +3,7 @@ description: 全栈开发约定（server + admin + miniapp）
 alwaysApply: true
 ---
 
-# 芋道全栈 Workspace
+# era 全栈 Workspace
 
 本 monorepo（`reservation/`）含三个子项目。实现功能时**一次对话改齐相关端**，不要只改一侧。
 

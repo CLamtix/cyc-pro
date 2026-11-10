@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * 文件配置类
  *
- * @author 芋道源码
+ * @author era
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(DufsFileProperties.class)

@@ -13,7 +13,7 @@ import static cn.iocoder.era.framework.common.util.collection.CollectionUtils.co
 /**
  * Array 工具类
  *
- * @author 芋道源码
+ * @author era
  */
 public class ArrayUtils {
 

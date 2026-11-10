@@ -12,7 +12,7 @@ import java.util.List;
  *
  * 提供用户的登录、登出的能力
  *
- * @author 芋道源码
+ * @author era
  */
 public interface AdminAuthService {
 

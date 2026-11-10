@@ -8,7 +8,7 @@ import org.springframework.data.redis.connection.MessageListener;
 /**
  * {@link RedisWebSocketMessage} 广播消息的消费者，真正把消息发送出去
  *
- * @author 芋道源码
+ * @author era
  */
 @RequiredArgsConstructor
 public class RedisWebSocketMessageConsumer implements MessageListener {

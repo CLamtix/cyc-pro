@@ -13,7 +13,7 @@
 
 ## 参考实现
 
-- 芋道 member 模块（如有）或自研简单账户模型
+- member 模块（如有）或自研简单账户模型
 - 事件监听：Spring `@EventListener` + `@Async`
 
 ## 数据与接口

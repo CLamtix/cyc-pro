@@ -9,7 +9,7 @@ alwaysApply: true
 
 ## 连接信息
 
-以 `server/yudao-server/src/main/resources/application-local.yaml` 为准（`spring.datasource.dynamic.datasource.master`）：
+以 `server/era-server/src/main/resources/application-local.yaml` 为准（`spring.datasource.dynamic.datasource.master`）：
 
 - 主机：`127.0.0.1:3306`
 - 库名：`reservation`

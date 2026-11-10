@@ -1,0 +1,88 @@
+package cn.iocoder.era.module.booking.admin.controller.merchant;
+
+import cn.iocoder.era.framework.common.pojo.CommonResult;
+import cn.iocoder.era.module.booking.admin.controller.merchant.vo.MerchantTenantOpenRespVO;
+import cn.iocoder.era.module.booking.admin.controller.merchant.vo.MerchantTenantRespVO;
+import cn.iocoder.era.module.booking.admin.controller.merchant.vo.MerchantTenantUpdateProfileReqVO;
+import cn.iocoder.era.module.booking.admin.controller.merchant.MerchantController;
+import cn.iocoder.era.module.booking.admin.service.tenant.AdminTenantService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import static cn.iocoder.era.framework.common.pojo.CommonResult.success;
+
+/**
+ * 管理端 - 企业资料 / 开业歇业（兼容旧路径，P3 起委托默认店；新接口见 /booking/merchant/merchants、/shops）。
+ * <p>
+ * 权限：booking:merchant-tenant:query/update/open/close
+ *
+ * @deprecated 请改用 {@link MerchantController} /
+ * {@link cn.iocoder.era.module.booking.admin.controller.shop.ShopController}
+ */
+@Deprecated
+@Tag(name = "管理端 - 企业租户（兼容）")
+@RestController
+@RequestMapping("/booking/merchant/tenant")
+@Validated
+public class MerchantTenantController {
+
+    @Resource
+    private AdminTenantService adminTenantService;
+
+    /**
+     * 获取本企业资料
+     *
+     * @return 企业资料
+     */
+    @GetMapping("/get")
+    @Operation(summary = "获取本企业资料")
+    @PreAuthorize("@ss.hasPermission('booking:merchant-tenant:query')")
+    public CommonResult<MerchantTenantRespVO> get() {
+        return success(adminTenantService.getProfile());
+    }
+
+    /**
+     * 更新企业资料与主页配置
+     *
+     * @param reqVO 资料
+     * @return 是否成功
+     */
+    @PostMapping("/update-profile")
+    @Operation(summary = "更新企业资料与主页配置")
+    @PreAuthorize("@ss.hasPermission('booking:merchant-tenant:update')")
+    public CommonResult<Boolean> updateProfile(@Valid @RequestBody MerchantTenantUpdateProfileReqVO reqVO) {
+        adminTenantService.updateProfile(reqVO);
+        return success(true);
+    }
+
+    /**
+     * 开业
+     *
+     * @return tenantCode 与小程序路径
+     */
+    @PostMapping("/open")
+    @Operation(summary = "开业")
+    @PreAuthorize("@ss.hasPermission('booking:merchant-tenant:open')")
+    public CommonResult<MerchantTenantOpenRespVO> open() {
+        return success(adminTenantService.open());
+    }
+
+    /**
+     * 歇业
+     *
+     * @return 是否成功
+     */
+    @PostMapping("/close")
+    @Operation(summary = "歇业")
+    @PreAuthorize("@ss.hasPermission('booking:merchant-tenant:close')")
+    public CommonResult<Boolean> close() {
+        adminTenantService.close();
+        return success(true);
+    }
+
+}

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <artifactId>era</artifactId>
+        <groupId>cn.iocoder.boot</groupId>
+        <version>${revision}</version>
+    </parent>
+    <packaging>pom</packaging>
+    <modules>
+        <module>era-common</module>
+        <module>era-spring-boot-starter-mybatis</module>
+        <module>era-spring-boot-starter-redis</module>
+        <module>era-spring-boot-starter-web</module>
+        <module>era-spring-boot-starter-security</module>
+        <module>era-spring-boot-starter-websocket</module>
+
+        <module>era-spring-boot-starter-monitor</module>
+        <module>era-spring-boot-starter-protection</module>
+
+        <module>era-spring-boot-starter-excel</module>
+
+        <module>era-spring-boot-starter-biz-tenant</module>
+        <module>era-spring-boot-starter-biz-ip</module>
+    </modules>
+
+    <artifactId>era-framework</artifactId>
+
+</project>

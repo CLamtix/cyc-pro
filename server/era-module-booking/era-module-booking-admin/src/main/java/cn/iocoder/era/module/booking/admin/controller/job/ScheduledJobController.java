@@ -1,0 +1,104 @@
+package cn.iocoder.era.module.booking.admin.controller.job;
+
+import cn.iocoder.era.framework.common.biz.system.permission.PermissionCommonApi;
+import cn.iocoder.era.framework.common.biz.system.tenant.TenantCommonApi;
+import cn.iocoder.era.framework.common.pojo.CommonResult;
+import cn.iocoder.era.framework.security.core.LoginUser;
+import cn.iocoder.era.framework.security.core.util.SecurityFrameworkUtils;
+import cn.iocoder.era.framework.tenant.core.aop.TenantIgnore;
+import cn.iocoder.era.module.booking.admin.controller.job.vo.ScheduledJobTriggerReqVO;
+import cn.iocoder.era.module.booking.admin.controller.job.vo.ScheduledJobTypeRespVO;
+import cn.iocoder.era.module.booking.enums.job.ScheduledJobTypeEnum;
+import cn.iocoder.era.module.booking.job.BookingJobExecutor;
+import cn.iocoder.era.module.infra.job.logger.AccessLogCleanJob;
+import cn.iocoder.era.module.infra.job.logger.ErrorLogCleanJob;
+import cn.iocoder.era.module.system.job.token.TokenCleanJob;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static cn.iocoder.era.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.era.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.era.module.booking.enums.ErrorCodeConstants.SCHEDULED_JOB_TRIGGER_NOT_ALLOWED;
+
+/**
+ * 管理后台 - 定时任务手动触发
+ * <p>
+ * 权限：infra:scheduled-job:query / trigger；另校验系统租户 + super_admin
+ */
+@Tag(name = "管理后台 - 定时任务")
+@RestController
+@RequestMapping("/infra/scheduled-job")
+@Validated
+@TenantIgnore
+public class ScheduledJobController {
+
+    private static final String ROLE_SUPER_ADMIN = "super_admin";
+
+    @Resource
+    private BookingJobExecutor bookingJobExecutor;
+    @Resource
+    private AccessLogCleanJob accessLogCleanJob;
+    @Resource
+    private ErrorLogCleanJob errorLogCleanJob;
+    @Resource
+    private TokenCleanJob tokenCleanJob;
+    @Resource
+    private TenantCommonApi tenantCommonApi;
+    @Resource
+    private PermissionCommonApi permissionCommonApi;
+
+    @GetMapping("/types")
+    @Operation(summary = "获得定时任务类型列表")
+    @PreAuthorize("@ss.hasPermission('infra:scheduled-job:query')")
+    public CommonResult<List<ScheduledJobTypeRespVO>> getTypes() {
+        return success(Arrays.stream(ScheduledJobTypeEnum.values())
+                .map(type -> new ScheduledJobTypeRespVO(type.name(), type.getName()))
+                .toList());
+    }
+
+    @PostMapping("/trigger")
+    @Operation(summary = "手动触发定时任务")
+    @PreAuthorize("@ss.hasPermission('infra:scheduled-job:trigger')")
+    public CommonResult<Boolean> trigger(@Valid @RequestBody ScheduledJobTriggerReqVO reqVO) {
+        validateSystemSuperAdmin();
+        switch (reqVO.getJobType()) {
+            case ORDER_TIMEOUT_CLOSE -> bookingJobExecutor.closeExpiredOrders();
+            case ORDER_AUTO_POWER -> bookingJobExecutor.autoPower();
+            case IOT_COMMAND_RETRY -> bookingJobExecutor.retryIotCommands();
+            case BOOKING_SMS_RETRY -> bookingJobExecutor.retrySms();
+            case ACCESS_LOG_CLEAN -> accessLogCleanJob.execute();
+            case ERROR_LOG_CLEAN -> errorLogCleanJob.execute();
+            case TOKEN_CLEAN -> tokenCleanJob.execute();
+        }
+        return success(true);
+    }
+
+    /**
+     * 校验当前登录用户为系统租户的超级管理员
+     */
+    private void validateSystemSuperAdmin() {
+        LoginUser loginUser = SecurityFrameworkUtils.getLoginUser();
+        if (loginUser == null || loginUser.getTenantId() == null) {
+            throw exception(SCHEDULED_JOB_TRIGGER_NOT_ALLOWED);
+        }
+        if (!tenantCommonApi.isSystemTenant(loginUser.getTenantId())) {
+            throw exception(SCHEDULED_JOB_TRIGGER_NOT_ALLOWED);
+        }
+        if (!permissionCommonApi.hasAnyRoles(loginUser.getId(), ROLE_SUPER_ADMIN)) {
+            throw exception(SCHEDULED_JOB_TRIGGER_NOT_ALLOWED);
+        }
+    }
+
+}

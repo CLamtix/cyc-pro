@@ -14,7 +14,7 @@
 - server/.cursor/rules/room-booking-deployment.mdc
 - server/.cursor/rules/room-booking-api.mdc
 - server/.cursor/rules/room-booking-code-style.mdc
-- server/.cursor/rules/yudao-fullstack.mdc（全栈同步改 admin / miniapp）
+- server/.cursor/rules/era-fullstack.mdc（全栈同步改 admin / miniapp）
 ```
 
 3. 完成后对照该文档「验收标准」自测，再进入下一批
@@ -23,12 +23,12 @@
 
 | 项 | 约定 |
 |----|------|
-| 部署 | 单体 yudao-server，单实例，不集群 |
+| 部署 | 单体 era-server，单实例，不集群 |
 | 中间件 | 仅 MySQL + Redis，**禁止 MQ** |
 | HTTP | 仅 GET / POST；POST 必须 JSON Body |
 | 异步 | `@Async` + `@Scheduled` + Spring Event |
 | 注释 | 类/方法 Javadoc；方法内 `// 1.` 序号步骤 |
-| 工程 | `yudao-module-booking`；租户/员工/短信复用 `system_*`（见 init.sql） |
+| 工程 | `era-module-booking`；租户/员工/短信复用 `system_*`（见 init.sql） |
 
 ## 批次索引
 

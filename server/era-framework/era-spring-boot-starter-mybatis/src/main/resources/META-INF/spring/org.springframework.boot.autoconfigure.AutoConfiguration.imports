@@ -1,0 +1,2 @@
+cn.iocoder.era.framework.datasource.config.EraDataSourceAutoConfiguration
+cn.iocoder.era.framework.mybatis.config.EraMybatisAutoConfiguration

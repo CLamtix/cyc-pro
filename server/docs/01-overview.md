@@ -44,7 +44,7 @@
        └────────────────┼───────────────────┘
                         ▼
               ┌─────────────────┐
-              │  yudao-server   │  鉴权、租户解析、限流（单体）
+              │  era-server   │  鉴权、租户解析、限流（单体）
               │ Spring Boot App │
               └────────┬────────┘
        ┌───────────────┼───────────────────────────────┐
@@ -62,8 +62,8 @@
 首期采用 **模块化单体（Modular Monolith）**，包结构按领域拆分，便于后期拆服务：
 
 ```
-yudao-module-booking/
-└── cn.iocoder.yudao.module.booking
+era-module-booking/
+└── cn.iocoder.era.module.booking
     ├── controller/admin/   # 管理端 API（merchant / ops）
     ├── controller/app/     # 小程序 C 端 API
     ├── service/            # tenant / room / order / payment / member / point / sms / iot / cs
@@ -87,7 +87,7 @@ yudao-module-booking/
 
 | 组件 | 说明 |
 |------|------|
-| `yudao-server` | Spring Boot 单体应用，**单实例**部署 |
+| `era-server` | Spring Boot 单体应用，**单实例**部署 |
 | MySQL | 业务库 |
 | Redis | Session/Token、库存锁、验证码、限流 |
 | OSS | 图片 CDN |

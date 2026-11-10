@@ -1,12 +1,12 @@
-# 仅部署 yudao-server；MySQL / Redis 使用宿主机 127.0.0.1（需 network_mode: host）
-# 构建上下文应为含 reservation.jar、Dockerfile、docker-entrypoint.sh 的目录（如 ~/app/yudao-server）
+# 仅部署 era-server；MySQL / Redis 使用宿主机 127.0.0.1（需 network_mode: host）
+# 构建上下文应为含 reservation.jar、Dockerfile、docker-entrypoint.sh 的目录（如 ~/app/era-server）
 
 services:
-  yudao-server:
-    container_name: yudao-server
+  era-server:
+    container_name: era-server
     build:
       context: .
-    image: yudao-server:latest
+    image: era-server:latest
     restart: unless-stopped
     network_mode: host
     environment:
@@ -15,4 +15,4 @@ services:
       ARGS: ${ARGS:-}
     volumes:
       # 活跃日志 app.log 与 history/ 归档持久化到宿主机 ./logs
-      - ./logs:/yudao-server/logs
+      - ./logs:/era-server/logs

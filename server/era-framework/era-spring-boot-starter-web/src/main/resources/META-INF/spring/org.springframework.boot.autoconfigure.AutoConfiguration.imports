@@ -1,0 +1,8 @@
+cn.iocoder.era.framework.apilog.config.EraApiLogAutoConfiguration
+cn.iocoder.era.framework.jackson.config.EraJacksonAutoConfiguration
+cn.iocoder.era.framework.web.config.EraWebAutoConfiguration
+cn.iocoder.era.framework.web.config.EraJobAutoConfiguration
+cn.iocoder.era.framework.web.config.EraAsyncAutoConfiguration
+cn.iocoder.era.framework.xss.config.EraXssAutoConfiguration
+cn.iocoder.era.framework.banner.config.EraBannerAutoConfiguration
+cn.iocoder.era.framework.encrypt.config.EraApiEncryptAutoConfiguration

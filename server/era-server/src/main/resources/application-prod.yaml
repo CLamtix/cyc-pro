@@ -1,0 +1,17 @@
+spring:
+  task:
+    scheduling:
+      enabled: true
+
+# 日志：当前写 logs/app.log；按日/体积滚到 logs/history/；每次启动由 entrypoint 再归档一份
+logging:
+  file:
+    name: logs/app.log
+  level:
+    cn.iocoder.era.module.infra.dal.mysql: info
+    cn.iocoder.era.module.system.dal.mysql: info
+    org.springframework.context.support.PostProcessorRegistrationDelegate: ERROR
+
+era:
+  security:
+    mock-enable: false

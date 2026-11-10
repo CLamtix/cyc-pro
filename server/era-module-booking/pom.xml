@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>cn.iocoder.boot</groupId>
+        <artifactId>era</artifactId>
+        <version>${revision}</version>
+    </parent>
+    <artifactId>era-module-booking</artifactId>
+    <packaging>pom</packaging>
+
+    <name>${project.artifactId}</name>
+    <description>房间预约：base 共用数据与状态机，app 小程序，admin 管理端</description>
+
+    <modules>
+        <module>era-module-booking-base</module>
+        <module>era-module-booking-app</module>
+        <module>era-module-booking-admin</module>
+    </modules>
+
+</project>

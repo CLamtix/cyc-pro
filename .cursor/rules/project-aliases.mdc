@@ -17,4 +17,4 @@ alwaysApply: true
 - 旧目录名 `backend/`、`booking/` 已分别更名为 `server/`、`miniapp/`；若仍听到旧叫法，按上表定位。
 - 已不再使用 `mall-uniapp/`（原 C 端商城），请勿再引用或二次开发该目录。
 - 回复中可沿用用户说法；涉及路径、命令、改文件时用实际目录名。
-- Java 模块与接口路径中的 `booking`、`yudao` 是业务/框架名，不要当成目录名去改。
+- 接口路径和 Java 模块里的 `booking` 是业务名，不要和 C 端目录 `miniapp/` 搞混。

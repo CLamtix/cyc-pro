@@ -15,7 +15,7 @@
 
 - **已有表结构（必读）**：[script/sql/init.sql](../../script/sql/init.sql)
 - 业务表设计：[03-database.md](../03-database.md)
-- 租户 DO：[TenantDO.java](../../yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/dal/dataobject/tenant/TenantDO.java)
+- 租户 DO：[TenantDO.java](../../era-module-system/src/main/java/cn/iocoder/era/module/system/dal/dataobject/tenant/TenantDO.java)
 
 ## 复用 vs 新建
 
@@ -63,12 +63,12 @@ ALTER TABLE `system_tenant`
   ADD INDEX `idx_booking_status` (`booking_status`);
 ```
 
-同步修改 **`TenantDO`**（`yudao-module-system` 或 booking 模块扩展 DO 映射同表）增加上述字段。
+同步修改 **`TenantDO`**（`era-module-system` 或 booking 模块扩展 DO 映射同表）增加上述字段。
 
 ## 实现清单
 
 ```
-server/yudao-module-miniapp/src/main/resources/sql/
+server/era-module-booking/src/main/resources/sql/
   booking.sql    # 1) ALTER system_tenant  2) CREATE rb_* 业务表
 ```
 

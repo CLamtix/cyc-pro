@@ -100,13 +100,13 @@ X-Client: merchant
 
 ## 5. 后端工程启动建议（Spring Boot 3）
 
-基于芋道 `yudao-module-booking` 模块（本仓库当前仅文档）：
+基于 `era-module-booking` 模块（本仓库当前仅文档）：
 
 ```
 server/
-  yudao-module-booking/
+  era-module-booking/
     pom.xml
-    src/main/java/cn/iocoder/yudao/module/booking/
+    src/main/java/cn/iocoder/era/module/booking/
       controller/admin/   # merchant / ops
       controller/app/     # 小程序 C 端
       service/
@@ -114,7 +114,7 @@ server/
       job/                # @Scheduled 定时任务
     src/main/resources/
       sql/                # 建表脚本
-  yudao-server/pom.xml    # 引入 yudao-module-booking
+  era-server/pom.xml    # 引入 era-module-booking
 ```
 
 关键依赖：`spring-boot-starter-web`、`validation`、`data-redis`、`mybatis-plus`、微信支付与微信小程序官方 SDK；启用 `@EnableScheduling`、`@EnableAsync`。

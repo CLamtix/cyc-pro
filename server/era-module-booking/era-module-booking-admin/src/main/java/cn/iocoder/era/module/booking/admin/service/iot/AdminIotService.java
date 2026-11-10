@@ -1,0 +1,65 @@
+package cn.iocoder.era.module.booking.admin.service.iot;
+
+import cn.iocoder.era.framework.common.pojo.PageResult;
+import cn.iocoder.era.module.booking.admin.controller.merchant.vo.MerchantDeviceCommandReqVO;
+import cn.iocoder.era.module.booking.admin.controller.merchant.vo.MerchantDeviceCommandRespVO;
+import cn.iocoder.era.module.booking.admin.controller.merchant.vo.MerchantDeviceCreateReqVO;
+import cn.iocoder.era.module.booking.admin.controller.merchant.vo.MerchantDevicePageReqVO;
+import cn.iocoder.era.module.booking.admin.controller.merchant.vo.MerchantDeviceRespVO;
+import cn.iocoder.era.module.booking.admin.controller.merchant.vo.MerchantIotCommandPageReqVO;
+import cn.iocoder.era.module.booking.admin.controller.merchant.vo.MerchantIotCommandRespVO;
+import cn.iocoder.era.module.booking.admin.controller.merchant.vo.MerchantRoomBindDeviceReqVO;
+
+/**
+ * 管理端设备：登记、绑定、运维指令与查询
+ */
+public interface AdminIotService {
+
+    /**
+     * 登记设备；同租户同 SN 幂等返回已有编号
+     *
+     * @param reqVO 登记请求
+     * @return 设备编号
+     */
+    Long createDevice(MerchantDeviceCreateReqVO reqVO);
+
+    /**
+     * 设备分页
+     *
+     * @param reqVO 查询
+     * @return 分页
+     */
+    PageResult<MerchantDeviceRespVO> getDevicePage(MerchantDevicePageReqVO reqVO);
+
+    /**
+     * 设备详情
+     *
+     * @param id 设备编号
+     * @return 详情
+     */
+    MerchantDeviceRespVO getDevice(Long id);
+
+    /**
+     * 绑定电闸到房间（同房间 POWER 以新设备替换）
+     *
+     * @param reqVO 绑定请求
+     */
+    void bindRoom(MerchantRoomBindDeviceReqVO reqVO);
+
+    /**
+     * 运维指令
+     *
+     * @param reqVO 指令
+     * @return requestId 与状态
+     */
+    MerchantDeviceCommandRespVO sendOpsCommand(MerchantDeviceCommandReqVO reqVO);
+
+    /**
+     * 指令记录分页
+     *
+     * @param reqVO 查询
+     * @return 分页
+     */
+    PageResult<MerchantIotCommandRespVO> getCommandPage(MerchantIotCommandPageReqVO reqVO);
+
+}

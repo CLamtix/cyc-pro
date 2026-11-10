@@ -1,0 +1,3 @@
+cn.iocoder.era.framework.security.config.EraSecurityAutoConfiguration
+cn.iocoder.era.framework.security.config.EraWebSecurityConfigurerAdapter
+cn.iocoder.era.framework.operatelog.config.EraOperateLogConfiguration

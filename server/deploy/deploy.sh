@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# yudao-server 远端 Docker 部署脚本（幂等）
+# era-server 远端 Docker 部署脚本（幂等）
 # 顺序：停旧服务 → 构建镜像 → 启动新服务 → 健康检查
 # 用法:
 #   ./deploy.sh              # 正常 build + up
@@ -42,17 +42,17 @@ log "compose 可用"
 
 # ---- 1) 停掉旧服务，释放 48080 等端口 ----
 log "步骤1/3: 停止旧服务"
-if docker ps -a --format '{{.Names}}' | grep -qx 'yudao-server'; then
-  log "发现容器 yudao-server，执行 compose down"
+if docker ps -a --format '{{.Names}}' | grep -qx 'era-server'; then
+  log "发现容器 era-server，执行 compose down"
   dc down --remove-orphans || true
   # 兜底：若 compose 项目名不一致仍残留同名容器
-  if docker ps -a --format '{{.Names}}' | grep -qx 'yudao-server'; then
-    log "兜底 stop/rm 残留容器 yudao-server"
-    docker stop yudao-server || true
-    docker rm yudao-server || true
+  if docker ps -a --format '{{.Names}}' | grep -qx 'era-server'; then
+    log "兜底 stop/rm 残留容器 era-server"
+    docker stop era-server || true
+    docker rm era-server || true
   fi
 else
-  log "无运行中/已存在的 yudao-server 容器，跳过 stop（仍执行 compose down 清理）"
+  log "无运行中/已存在的 era-server 容器，跳过 stop（仍执行 compose down 清理）"
   dc down --remove-orphans || true
 fi
 log "旧服务已停止"
@@ -69,7 +69,7 @@ dc up -d --remove-orphans
 log "compose 状态:"
 dc ps || true
 log "容器状态:"
-docker ps --filter name=yudao-server --no-trunc || true
+docker ps --filter name=era-server --no-trunc || true
 
 # ---- 健康检查 ----
 log "健康检查: $HEALTH_URL"
@@ -87,7 +87,7 @@ done
 
 if [[ "$ok" != "1" ]]; then
   log "健康检查失败，最近容器日志:" >&2
-  docker logs --tail 100 yudao-server || true
+  docker logs --tail 100 era-server || true
   exit 1
 fi
 

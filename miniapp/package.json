@@ -1,7 +1,7 @@
 {
   "name": "miniapp",
   "version": "1.0.0",
-  "description": "房间预约 C 端（uni-app + Vue3）",
+  "description": "预约 C 端（uni-app + Vue3）",
   "scripts": {
     "dev:custom": "uni -p",
     "dev:h5": "uni",

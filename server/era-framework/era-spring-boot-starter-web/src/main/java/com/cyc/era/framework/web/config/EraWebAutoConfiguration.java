@@ -67,6 +67,10 @@ public class EraWebAutoConfiguration {
 
             /**
              * 设置 API 前缀，仅仅匹配 controller 包下的
+             * <p>
+             * 同时兼容两种包结构：
+             * {@code **.controller.app.**} / {@code **.controller.admin.**}，
+             * 以及 booking 模块使用的 {@code **.app.controller.**} / {@code **.admin.controller.**}
              */
             private void putPathPrefix(Map<String, Predicate<Class<?>>> pathPrefixes, WebProperties.Api api, AntPathMatcher matcher) {
                 if (api == null || StrUtil.isEmpty(api.getPrefix())) {
@@ -74,7 +78,17 @@ public class EraWebAutoConfiguration {
                 }
                 pathPrefixes.put(api.getPrefix(), // api 前缀
                         clazz -> clazz.isAnnotationPresent(RestController.class)
-                                && matcher.match(api.getController(), clazz.getPackage().getName()));
+                                && matchesControllerPackage(matcher, api.getController(), clazz.getPackage().getName()));
+            }
+
+            private boolean matchesControllerPackage(AntPathMatcher matcher, String pattern, String packageName) {
+                if (matcher.match(pattern, packageName)) {
+                    return true;
+                }
+                // 兼容 module.app.controller / module.admin.controller
+                String alt = pattern.replace(".controller.app.", ".app.controller.")
+                        .replace(".controller.admin.", ".admin.controller.");
+                return !alt.equals(pattern) && matcher.match(alt, packageName);
             }
 
         };

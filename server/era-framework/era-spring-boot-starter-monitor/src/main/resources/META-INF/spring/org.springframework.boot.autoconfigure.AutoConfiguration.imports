@@ -1,2 +1,2 @@
-cn.iocoder.era.framework.tracer.config.EraTracerAutoConfiguration
-cn.iocoder.era.framework.tracer.config.EraMetricsAutoConfiguration
+com.cyc.era.framework.tracer.config.EraTracerAutoConfiguration
+com.cyc.era.framework.tracer.config.EraMetricsAutoConfiguration

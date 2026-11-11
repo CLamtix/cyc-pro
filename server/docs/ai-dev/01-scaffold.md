@@ -16,8 +16,8 @@
 - 模块 pom：[era-module-system/pom.xml](../../era-module-system/pom.xml)
 - 父 pom modules：[pom.xml](../../pom.xml)
 - server 引入：[era-server/pom.xml](../../era-server/pom.xml)
-- 定时 Job：[AccessLogCleanJob.java](../../era-module-infra/src/main/java/cn/iocoder/era/module/infra/job/logger/AccessLogCleanJob.java)
-- 错误码：[ErrorCodeConstants.java](../../era-module-system/src/main/java/cn/iocoder/era/module/system/enums/ErrorCodeConstants.java)（仿照分段）
+- 定时 Job：[AccessLogCleanJob.java](../../era-module-infra/src/main/java/com/cyc/era/module/infra/job/logger/AccessLogCleanJob.java)
+- 错误码：[ErrorCodeConstants.java](../../era-module-system/src/main/java/com/cyc/era/module/system/enums/ErrorCodeConstants.java)（仿照分段）
 
 ## 数据与接口
 
@@ -31,7 +31,7 @@ server/
   pom.xml                              # 增加 <module>era-module-booking</module>
   era-module-booking/
     pom.xml
-    src/main/java/cn/iocoder/era/module/booking/
+    src/main/java/com/cyc/era/module/booking/
       package-info.java
       enums/ErrorCodeConstants.java    # 22001 订单、21001 房间 等
       framework/web/config/

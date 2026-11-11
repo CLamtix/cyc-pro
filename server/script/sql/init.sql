@@ -181,7 +181,7 @@ CREATE TABLE `infra_file_config` (
 -- Records of infra_file_config
 -- ----------------------------
 BEGIN;
-INSERT INTO `infra_file_config` (`id`, `name`, `storage`, `remark`, `master`, `config`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (36, 'Dufs（本地开发）', 13, '端口转发后访问 http://127.0.0.1:5000', b'1', '{\"@class\":\"cn.iocoder.era.module.infra.framework.file.core.client.dufs.DufsFileClientConfig\",\"domain\":\"http://127.0.0.1:5000\",\"basePath\":\"\"}', '1', '2026-08-16 14:13:41', '1', '2026-08-16 14:13:48', b'0');
+INSERT INTO `infra_file_config` (`id`, `name`, `storage`, `remark`, `master`, `config`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) VALUES (36, 'Dufs（本地开发）', 13, '端口转发后访问 http://127.0.0.1:5000', b'1', '{\"@class\":\"com.cyc.era.module.infra.framework.file.core.client.dufs.DufsFileClientConfig\",\"domain\":\"http://127.0.0.1:5000\",\"basePath\":\"\"}', '1', '2026-08-16 14:13:41', '1', '2026-08-16 14:13:48', b'0');
 COMMIT;
 
 -- ----------------------------

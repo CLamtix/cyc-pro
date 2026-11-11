@@ -1,0 +1,35 @@
+package com.cyc.era.module.system.api.dict;
+
+import com.cyc.era.framework.common.util.object.BeanUtils;
+import com.cyc.era.framework.common.biz.system.dict.dto.DictDataRespDTO;
+import com.cyc.era.module.system.dal.dataobject.dict.DictDataDO;
+import com.cyc.era.module.system.service.dict.DictDataService;
+import jakarta.annotation.Resource;
+import org.springframework.stereotype.Service;
+
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * 字典数据 API 实现类
+ *
+ * @author era
+ */
+@Service
+public class DictDataApiImpl implements DictDataApi {
+
+    @Resource
+    private DictDataService dictDataService;
+
+    @Override
+    public void validateDictDataList(String dictType, Collection<String> values) {
+        dictDataService.validateDictDataList(dictType, values);
+    }
+
+    @Override
+    public List<DictDataRespDTO> getDictDataList(String dictType) {
+        List<DictDataDO> list = dictDataService.getDictDataListByDictType(dictType);
+        return BeanUtils.toBean(list, DictDataRespDTO.class);
+    }
+
+}

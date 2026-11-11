@@ -117,7 +117,7 @@ mybatis-plus-join:
 era:
   info:
     version: 1.0.0
-    base-package: cn.iocoder.era
+    base-package: com.cyc.era
   xss:
     enable: false
     exclude-urls:

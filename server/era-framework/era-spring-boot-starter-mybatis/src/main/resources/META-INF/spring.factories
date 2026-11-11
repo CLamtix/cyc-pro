@@ -1,2 +1,2 @@
 org.springframework.boot.env.EnvironmentPostProcessor=\
-  cn.iocoder.era.framework.mybatis.config.IdTypeEnvironmentPostProcessor
+  com.cyc.era.framework.mybatis.config.IdTypeEnvironmentPostProcessor

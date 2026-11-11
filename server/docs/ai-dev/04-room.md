@@ -13,7 +13,7 @@
 
 ## 参考实现
 
-- CRUD 风格：[UserController.java](../../era-module-system/src/main/java/cn/iocoder/era/module/system/controller/admin/user/UserController.java)
+- CRUD 风格：[UserController.java](../../era-module-system/src/main/java/com/cyc/era/module/system/controller/admin/user/UserController.java)
 - Redis 锁：`Lock4j` 或 `StringRedisTemplate`
 
 ## 数据与接口

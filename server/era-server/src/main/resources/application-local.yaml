@@ -8,11 +8,11 @@ spring:
 
 logging:
   file:
-    name: ${user.home}/logs/${spring.application.name}.log
+    name: ./logs/${spring.application.name}.log
   level:
     # SQL 由 P6Spy 打印完整语句；Mapper 包保持 info，避免 Preparing/Parameters 重复
     root: info
-    cn.iocoder.era: debug
+    com.cyc.era: debug
 
 era:
   security:

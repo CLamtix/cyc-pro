@@ -43,7 +43,7 @@ era-module-xxx/
 ## booking 模块额外约定
 
 - `era-module-booking` 是 pom，下面三个 jar：`era-module-booking-base`、`era-module-booking-app`、`era-module-booking-admin`。仍然一个 `era-server` 进程，同时依赖 app 和 admin。base 不依赖 app/admin
-- Java 包：base 是 `cn.iocoder.era.module.booking`，app 是 `cn.iocoder.era.module.booking.app`，admin 是 `cn.iocoder.era.module.booking.admin`
+- Java 包：base 是 `com.cyc.era.module.booking`，app 是 `com.cyc.era.module.booking.app`，admin 是 `com.cyc.era.module.booking.admin`
 - 端上专用 SQL 写在子模块 Mapper（子接口 extends base Mapper，default 方法或本模块 `resources/mapper` 下的 XML，namespace 用子接口全名）
 - 定时任务和支付/设备回调在 app；管理端手动触发走 base 的 `BookingJobExecutor`，app 提供实现
 - HTTP 路径、权限、表结构不变

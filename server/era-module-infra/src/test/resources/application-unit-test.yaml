@@ -47,4 +47,4 @@ mybatis-plus:
 # era 配置项，设置当前项目所有自定义的配置
 era:
   info:
-    base-package: cn.iocoder.era
+    base-package: com.cyc.era

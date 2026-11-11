@@ -1,0 +1,20 @@
+package com.cyc.era.module.booking.admin.service.member;
+
+import com.cyc.era.framework.common.pojo.PageResult;
+import com.cyc.era.module.booking.admin.controller.merchant.vo.MerchantMemberPageReqVO;
+import com.cyc.era.module.booking.admin.controller.merchant.vo.MerchantMemberRespVO;
+
+/**
+ * 管理端会员：本企业会员分页
+ */
+public interface AdminMemberService {
+
+    /**
+     * 管理端本企业会员分页
+     *
+     * @param reqVO 筛选
+     * @return 分页
+     */
+    PageResult<MerchantMemberRespVO> getMerchantPage(MerchantMemberPageReqVO reqVO);
+
+}

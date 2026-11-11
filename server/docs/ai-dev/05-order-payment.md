@@ -14,7 +14,7 @@
 
 ## 参考实现
 
-- 定时 Job：[AccessLogCleanJob.java](../../era-module-infra/src/main/java/cn/iocoder/era/module/infra/job/logger/AccessLogCleanJob.java)
+- 定时 Job：[AccessLogCleanJob.java](../../era-module-infra/src/main/java/com/cyc/era/module/infra/job/logger/AccessLogCleanJob.java)
 - 支付：搜索 pay 模块或微信支付集成（如无则封装 `WxPayClient` 接口 + 配置项）
 
 ## 数据与接口

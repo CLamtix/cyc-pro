@@ -13,8 +13,8 @@
 
 ## 参考实现
 
-- 短信发送：[SmsSendServiceImpl.java](../../era-module-system/src/main/java/cn/iocoder/era/module/system/service/sms/SmsSendServiceImpl.java)
-- 验证码：[SmsCodeService](../../era-module-system/src/main/java/cn/iocoder/era/module/system/service/sms/SmsCodeService.java)
+- 短信发送：[SmsSendServiceImpl.java](../../era-module-system/src/main/java/com/cyc/era/module/system/service/sms/SmsSendServiceImpl.java)
+- 验证码：[SmsCodeService](../../era-module-system/src/main/java/com/cyc/era/module/system/service/sms/SmsCodeService.java)
 - 已有表：`system_sms_code` / `system_sms_log` / `system_sms_template`（见 [init.sql](../../script/sql/init.sql)）
 - 异步 Job 模式同 05/06 批
 

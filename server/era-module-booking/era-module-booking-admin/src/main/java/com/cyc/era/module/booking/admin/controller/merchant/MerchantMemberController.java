@@ -1,0 +1,47 @@
+package com.cyc.era.module.booking.admin.controller.merchant;
+
+import com.cyc.era.framework.common.pojo.CommonResult;
+import com.cyc.era.framework.common.pojo.PageResult;
+import com.cyc.era.module.booking.admin.controller.merchant.vo.MerchantMemberPageReqVO;
+import com.cyc.era.module.booking.admin.controller.merchant.vo.MerchantMemberRespVO;
+import com.cyc.era.module.booking.admin.service.member.AdminMemberService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import static com.cyc.era.framework.common.pojo.CommonResult.success;
+
+/**
+ * 管理端 - 企业会员列表。
+ * <p>
+ * 权限：booking:merchant-point:query
+ */
+@Tag(name = "管理端 - 企业会员")
+@RestController
+@RequestMapping("/booking/merchant/members")
+@Validated
+public class MerchantMemberController {
+
+    @Resource
+    private AdminMemberService adminMemberService;
+
+    /**
+     * 本企业会员分页（含积分余额）
+     *
+     * @param reqVO 筛选
+     * @return 分页
+     */
+    @GetMapping("/page")
+    @Operation(summary = "企业会员分页")
+    @PreAuthorize("@ss.hasPermission('booking:merchant-point:query')")
+    public CommonResult<PageResult<MerchantMemberRespVO>> page(@Valid MerchantMemberPageReqVO reqVO) {
+        return success(adminMemberService.getMerchantPage(reqVO));
+    }
+
+}

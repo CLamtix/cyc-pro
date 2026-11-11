@@ -9,7 +9,7 @@ alwaysApply: true
 
 - **单体** `era-server`，**单实例**部署，不集群、不考虑多节点。仍然一个进程，同时依赖 `era-module-booking-app` 和 `era-module-booking-admin`
 - `era-module-booking` 是 pom，下面三个 jar：base、app、admin。base 不依赖 app/admin
-- Java 包：base 是 `cn.iocoder.era.module.booking`，app 是 `cn.iocoder.era.module.booking.app`，admin 是 `cn.iocoder.era.module.booking.admin`
+- Java 包：base 是 `com.cyc.era.module.booking`，app 是 `com.cyc.era.module.booking.app`，admin 是 `com.cyc.era.module.booking.admin`
 - 个人开发/小服务器场景，节约成本，能少用的中间件就少用
 
 ## 中间件
@@ -26,7 +26,7 @@ alwaysApply: true
 - 定时扫描：**@Scheduled** + MySQL 时间字段（如 `pay_expire_at`）
 - **禁止**用 MQ 做延迟关单、短信、IoT 指令
 
-典型 Job 在 app（`cn.iocoder.era.module.booking.app.job`）：
+典型 Job 在 app（`com.cyc.era.module.booking.app.job`）：
 - `OrderTimeoutCloseJob` — 每 30s 扫描超时未支付订单
 - `OrderAutoPowerJob` — 每分钟自动开闸/关闸
 - `IotCommandRetryJob` / `SmsRetryJob` — 失败重试

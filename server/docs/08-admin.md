@@ -106,7 +106,7 @@ X-Client: merchant
 server/
   era-module-booking/
     pom.xml
-    src/main/java/cn/iocoder/era/module/booking/
+    src/main/java/com/cyc/era/module/booking/
       controller/admin/   # merchant / ops
       controller/app/     # 小程序 C 端
       service/

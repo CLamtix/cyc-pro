@@ -13,10 +13,10 @@
 
 ## 参考实现
 
-- 租户 Service：[TenantService.java](../../era-module-system/src/main/java/cn/iocoder/era/module/system/service/tenant/TenantService.java)
-- 租户 DO（需扩展字段）：[TenantDO.java](../../era-module-system/src/main/java/cn/iocoder/era/module/system/dal/dataobject/tenant/TenantDO.java)
-- 管理用户：[AdminUserDO.java](../../era-module-system/src/main/java/cn/iocoder/era/module/system/dal/dataobject/user/AdminUserDO.java)
-- 微信登录：[SocialUserServiceImpl.java](../../era-module-system/src/main/java/cn/iocoder/era/module/system/service/social/SocialUserServiceImpl.java)
+- 租户 Service：[TenantService.java](../../era-module-system/src/main/java/com/cyc/era/module/system/service/tenant/TenantService.java)
+- 租户 DO（需扩展字段）：[TenantDO.java](../../era-module-system/src/main/java/com/cyc/era/module/system/dal/dataobject/tenant/TenantDO.java)
+- 管理用户：[AdminUserDO.java](../../era-module-system/src/main/java/com/cyc/era/module/system/dal/dataobject/user/AdminUserDO.java)
+- 微信登录：[SocialUserServiceImpl.java](../../era-module-system/src/main/java/com/cyc/era/module/system/service/social/SocialUserServiceImpl.java)
 - 平台建租户：system 模块已有租户 CRUD（运营后台），booking **不重复实现**
 
 ## 数据与接口
@@ -28,7 +28,7 @@
 ## 实现清单
 
 ```
-cn.iocoder.era.module.booking/
+com.cyc.era.module.booking/
   service/tenant/              BookingTenantService    # open/close/getHome/updateProfile
   controller/app/tenant/       AppTenantController
   controller/app/auth/         AppAuthController

@@ -15,7 +15,7 @@
 
 - **已有表结构（必读）**：[script/sql/init.sql](../../script/sql/init.sql)
 - 业务表设计：[03-database.md](../03-database.md)
-- 租户 DO：[TenantDO.java](../../era-module-system/src/main/java/cn/iocoder/era/module/system/dal/dataobject/tenant/TenantDO.java)
+- 租户 DO：[TenantDO.java](../../era-module-system/src/main/java/com/cyc/era/module/system/dal/dataobject/tenant/TenantDO.java)
 
 ## 复用 vs 新建
 

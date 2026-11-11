@@ -1,1 +1,1 @@
-cn.iocoder.era.framework.tenant.config.EraTenantAutoConfiguration
+com.cyc.era.framework.tenant.config.EraTenantAutoConfiguration

@@ -8,8 +8,8 @@ logging:
   file:
     name: logs/app.log
   level:
-    cn.iocoder.era.module.infra.dal.mysql: info
-    cn.iocoder.era.module.system.dal.mysql: info
+    com.cyc.era.module.infra.dal.mysql: info
+    com.cyc.era.module.system.dal.mysql: info
     org.springframework.context.support.PostProcessorRegistrationDelegate: ERROR
 
 era:

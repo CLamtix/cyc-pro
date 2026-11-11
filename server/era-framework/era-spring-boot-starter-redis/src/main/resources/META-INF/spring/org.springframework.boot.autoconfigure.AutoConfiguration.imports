@@ -1,2 +1,2 @@
-cn.iocoder.era.framework.redis.config.EraRedisAutoConfiguration
-cn.iocoder.era.framework.redis.config.EraCacheAutoConfiguration
+com.cyc.era.framework.redis.config.EraRedisAutoConfiguration
+com.cyc.era.framework.redis.config.EraCacheAutoConfiguration

@@ -16,7 +16,7 @@
 ## 参考实现
 
 - 异步：Spring `@Async` + 线程池配置
-- Job：[AccessLogCleanJob.java](../../era-module-infra/src/main/java/cn/iocoder/era/module/infra/job/logger/AccessLogCleanJob.java)
+- Job：[AccessLogCleanJob.java](../../era-module-infra/src/main/java/com/cyc/era/module/infra/job/logger/AccessLogCleanJob.java)
 
 ## 数据与接口
 

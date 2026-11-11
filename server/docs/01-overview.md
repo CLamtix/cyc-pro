@@ -63,7 +63,7 @@
 
 ```
 era-module-booking/
-└── cn.iocoder.era.module.booking
+└── com.cyc.era.module.booking
     ├── controller/admin/   # 管理端 API（merchant / ops）
     ├── controller/app/     # 小程序 C 端 API
     ├── service/            # tenant / room / order / payment / member / point / sms / iot / cs

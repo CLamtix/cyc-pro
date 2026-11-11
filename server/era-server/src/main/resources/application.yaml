@@ -1,9 +1,17 @@
+server:
+  port: 48080
+  servlet:
+    encoding:
+      enabled: true
+      charset: UTF-8 # 必须设置 UTF-8，避免 WebFlux 流式返回（AI 场景）会乱码问题
+      force: true
+
 spring:
   application:
     name: era-server
 
   profiles:
-    active: local
+    active: local-dev
 
   main:
     allow-circular-references: true # 允许循环依赖，因为项目是三层架构，无法避免这个情况。
@@ -34,14 +42,6 @@ spring:
     scheduling:
       enabled: false
 
-  data:
-    redis:
-      host: 127.0.0.1 # 与进程同机。prod 容器 network_mode: host，连宿主机 Redis
-      port: 6379
-      database: 0
-      password: 123456
-      repositories:
-        enabled: false
   # 数据源配置项
   datasource:
     druid:
@@ -78,18 +78,6 @@ spring:
         pool-prepared-statements: true
         max-pool-prepared-statement-per-connection-size: 20
       primary: master
-      datasource:
-        master:
-          url: jdbc:mysql://127.0.0.1:3306/reservation?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
-          username: root
-          password: CYC%asdf123
-server:
-  port: 48080
-  servlet:
-    encoding:
-      enabled: true
-      charset: UTF-8 # 必须设置 UTF-8，避免 WebFlux 流式返回（AI 场景）会乱码问题
-      force: true
 
 # MyBatis Plus 的配置项
 mybatis-plus:
@@ -128,11 +116,6 @@ era:
   demo: false
   websocket:
     enable: false # 当前没有 WebSocket 消息监听
-  file:
-    dufs:
-      # 无鉴权。启动时写入主文件配置。prod 容器与 dufs 同机。
-      domain: http://127.0.0.1:5000
-      base-path:
   api-encrypt:
     enable: false # 是否开启 API 加密
     algorithm: AES # 加密算法，支持 AES、RSA 等
@@ -170,6 +153,8 @@ management:
       base-path: /actuator
       exposure:
         include: '*'
+
+
 
 --- #################### 微信公众号、小程序相关配置 ####################
 

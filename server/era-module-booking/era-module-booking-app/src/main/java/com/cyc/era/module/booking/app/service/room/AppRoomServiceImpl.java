@@ -23,7 +23,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -39,7 +38,7 @@ import static com.cyc.era.module.booking.enums.ErrorCodeConstants.*;
 public class AppRoomServiceImpl implements AppRoomService {
 
     @Resource
-    private AppRoomMapper roomMapper;
+    private AppRoomMapper appRoomMapper;
     @Resource
     private RoomImageMapper roomImageMapper;
     @Resource
@@ -55,7 +54,7 @@ public class AppRoomServiceImpl implements AppRoomService {
         ShopDO shop = requireAvailableShop(entryCode);
         // 2. 本店上架房间摘要
         return TenantUtils.execute(shop.getTenantId(), () -> {
-            List<RoomDO> rooms = roomMapper.selectListByShopIdAndStatus(shop.getId(),
+            List<RoomDO> rooms = appRoomMapper.selectListByShopIdAndStatus(shop.getId(),
                     RoomStatusEnum.ON_SHELF.getStatus());
             return toAppSummaries(rooms);
         });
@@ -68,7 +67,7 @@ public class AppRoomServiceImpl implements AppRoomService {
         ShopDO shop = requireAvailableShop(entryCode);
         // 2. 本店上架房间分页
         return TenantUtils.execute(shop.getTenantId(), () -> {
-            PageResult<RoomDO> page = roomMapper.selectAppPage(reqVO, shop.getId(),
+            PageResult<RoomDO> page = appRoomMapper.selectAppPage(reqVO, shop.getId(),
                     RoomStatusEnum.ON_SHELF.getStatus());
             if (CollUtil.isEmpty(page.getList())) {
                 return PageResult.empty(page.getTotal());
@@ -80,7 +79,7 @@ public class AppRoomServiceImpl implements AppRoomService {
     @Override
     public AppRoomRespVO getAppRoom(Long id) {
         // 1. 忽略租户隔离取房间
-        RoomDO room = TenantUtils.executeIgnore(() -> roomMapper.selectById(id));
+        RoomDO room = TenantUtils.executeIgnore(() -> appRoomMapper.selectById(id));
         if (room == null) {
             throw exception(ROOM_NOT_EXISTS);
         }

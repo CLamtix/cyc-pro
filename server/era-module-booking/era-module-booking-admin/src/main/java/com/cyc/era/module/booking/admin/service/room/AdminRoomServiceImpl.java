@@ -49,7 +49,7 @@ import static com.cyc.era.module.booking.enums.ErrorCodeConstants.*;
 public class AdminRoomServiceImpl implements AdminRoomService {
 
     @Resource
-    private AdminRoomMapper roomMapper;
+    private AdminRoomMapper adminRoomMapper;
     @Resource
     private RoomImageMapper roomImageMapper;
     @Resource
@@ -91,7 +91,7 @@ public class AdminRoomServiceImpl implements AdminRoomService {
         room.setAreaSqm(reqVO.getAreaSqm());
         room.setStatus(RoomStatusEnum.DRAFT.getStatus());
         room.setSortNo(reqVO.getSortNo() != null ? reqVO.getSortNo() : 0);
-        roomMapper.insert(room);
+        adminRoomMapper.insert(room);
         // 4. 写入相册
         replaceImages(room.getId(), imageUrls);
         // 5. 写入价格规则
@@ -119,7 +119,7 @@ public class AdminRoomServiceImpl implements AdminRoomService {
         update.setTags(RoomTagUtils.formatTags(reqVO.getTags()));
         update.setAreaSqm(reqVO.getAreaSqm());
         update.setSortNo(reqVO.getSortNo());
-        roomMapper.updateById(update);
+        adminRoomMapper.updateById(update);
     }
 
     @Override
@@ -137,7 +137,7 @@ public class AdminRoomServiceImpl implements AdminRoomService {
             throw exception(ROOM_HAS_ACTIVE_BUSY);
         }
         // 4. 逻辑删除房间、图片、规则
-        roomMapper.deleteById(id);
+        adminRoomMapper.deleteById(id);
         roomImageMapper.deleteByRoomId(id);
         roomPriceRuleMapper.deleteByRoomId(id);
     }
@@ -168,7 +168,7 @@ public class AdminRoomServiceImpl implements AdminRoomService {
         RoomDO update = new RoomDO();
         update.setId(room.getId());
         update.setStatus(target);
-        roomMapper.updateById(update);
+        adminRoomMapper.updateById(update);
     }
 
     @Override
@@ -193,7 +193,7 @@ public class AdminRoomServiceImpl implements AdminRoomService {
             RoomDO update = new RoomDO();
             update.setId(room.getId());
             update.setCoverUrl(imageUrls.get(0));
-            roomMapper.updateById(update);
+            adminRoomMapper.updateById(update);
         }
     }
 
@@ -213,7 +213,7 @@ public class AdminRoomServiceImpl implements AdminRoomService {
         Long[] filter = staffScopeService.applyFilter(reqVO.getMerchantId(), reqVO.getShopId());
         reqVO.setMerchantId(filter[0]);
         reqVO.setShopId(filter[1]);
-        PageResult<RoomDO> page = roomMapper.selectPage(reqVO);
+        PageResult<RoomDO> page = adminRoomMapper.selectPage(reqVO);
         if (CollUtil.isEmpty(page.getList())) {
             return PageResult.empty(page.getTotal());
         }

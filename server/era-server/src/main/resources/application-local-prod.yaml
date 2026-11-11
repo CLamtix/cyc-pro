@@ -1,0 +1,25 @@
+spring:
+  task:
+    scheduling:
+      enabled: true
+
+  data:
+    redis:
+      host: 127.0.0.1 # 与进程同机。prod 容器 network_mode: host，连宿主机 Redis
+      port: 6379
+      database: 1
+      password: 123456
+      repositories:
+        enabled: false
+# 日志：当前写 logs/app.log；按日/体积滚到 logs/history/；每次启动由 entrypoint 再归档一份
+logging:
+  file:
+    name: ./logs/app.log
+  level:
+    com.cyc.era.module.infra.dal.mysql: info
+    com.cyc.era.module.system.dal.mysql: info
+    org.springframework.context.support.PostProcessorRegistrationDelegate: ERROR
+
+era:
+  security:
+    mock-enable: false

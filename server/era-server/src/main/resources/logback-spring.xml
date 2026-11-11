@@ -34,15 +34,15 @@
         <appender-ref ref="FILE"/>
     </appender>
 
-    <!-- 本地等非 prod：仅控制台，避免本机刷盘 -->
-    <springProfile name="!prod">
+    <!-- 本机 local：仅控制台，避免刷盘 -->
+    <springProfile name="local">
         <root level="INFO">
             <appender-ref ref="STDOUT"/>
         </root>
     </springProfile>
 
-    <!-- 云服务器 prod：控制台 + 滚动文件日志 -->
-    <springProfile name="prod">
+    <!-- dev / prod 容器：控制台 + 滚动文件日志 -->
+    <springProfile name="dev,prod,local-dev,local-prod">
         <root level="INFO">
             <appender-ref ref="STDOUT"/>
             <appender-ref ref="ASYNC"/>

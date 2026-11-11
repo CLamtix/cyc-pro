@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 public class AdminCsSessionServiceImpl implements AdminCsSessionService {
 
     @Resource
-    private AdminCsSessionMapper csSessionMapper;
+    private AdminCsSessionMapper adminCsSessionMapper;
     @Resource
     private StaffScopeService staffScopeService;
 
@@ -34,7 +34,7 @@ public class AdminCsSessionServiceImpl implements AdminCsSessionService {
         Long[] filter = staffScopeService.applyFilter(reqVO.getMerchantId(), reqVO.getShopId());
         reqVO.setMerchantId(filter[0]);
         reqVO.setShopId(filter[1]);
-        PageResult<CsSessionDO> page = csSessionMapper.selectMerchantPage(reqVO);
+        PageResult<CsSessionDO> page = adminCsSessionMapper.selectMerchantPage(reqVO);
         List<MerchantCsSessionRespVO> list = page.getList() == null ? Collections.emptyList()
                 : page.getList().stream()
                 .map(item -> BeanUtils.toBean(item, MerchantCsSessionRespVO.class))

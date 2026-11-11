@@ -64,11 +64,11 @@ import static com.cyc.era.module.booking.enums.ErrorCodeConstants.SHOP_NOT_EXIST
 public class AdminIotServiceImpl implements AdminIotService {
 
     @Resource
-    private AdminIotDeviceMapper iotDeviceMapper;
+    private AdminIotDeviceMapper adminIotDeviceMapper;
     @Resource
     private RoomDeviceMapper roomDeviceMapper;
     @Resource
-    private AdminIotCommandMapper iotCommandMapper;
+    private AdminIotCommandMapper adminIotCommandMapper;
     @Resource
     private RoomMapper roomMapper;
     @Resource
@@ -82,7 +82,7 @@ public class AdminIotServiceImpl implements AdminIotService {
     @Transactional(rollbackFor = Exception.class)
     public Long createDevice(MerchantDeviceCreateReqVO reqVO) {
         // 1. 全局 SN 查重
-        IotDeviceDO existing = TenantUtils.executeIgnore(() -> iotDeviceMapper.selectByDeviceSn(reqVO.getDeviceSn()));
+        IotDeviceDO existing = TenantUtils.executeIgnore(() -> adminIotDeviceMapper.selectByDeviceSn(reqVO.getDeviceSn()));
         if (existing != null) {
             Long tenantId = TenantContextHolder.getTenantId();
             if (Objects.equals(existing.getTenantId(), tenantId)) {
@@ -101,19 +101,19 @@ public class AdminIotServiceImpl implements AdminIotService {
         device.setGatewayType(StrUtil.blankToDefault(reqVO.getGatewayType(), IotGatewayTypeEnum.HTTP.getType()));
         device.setOnlineStatus(IotOnlineStatusEnum.ONLINE.getStatus());
         device.setStatus(IotDeviceStatusEnum.ENABLE.getStatus());
-        iotDeviceMapper.insert(device);
+        adminIotDeviceMapper.insert(device);
         return device.getId();
     }
 
     @Override
     public PageResult<MerchantDeviceRespVO> getDevicePage(MerchantDevicePageReqVO reqVO) {
-        PageResult<IotDeviceDO> page = iotDeviceMapper.selectPage(reqVO);
+        PageResult<IotDeviceDO> page = adminIotDeviceMapper.selectPage(reqVO);
         return new PageResult<>(toDeviceList(page.getList()), page.getTotal());
     }
 
     @Override
     public MerchantDeviceRespVO getDevice(Long id) {
-        IotDeviceDO device = iotDeviceMapper.selectById(id);
+        IotDeviceDO device = adminIotDeviceMapper.selectById(id);
         if (device == null) {
             throw exception(IOT_DEVICE_NOT_EXISTS);
         }
@@ -128,7 +128,7 @@ public class AdminIotServiceImpl implements AdminIotService {
         if (room == null) {
             throw exception(ROOM_NOT_EXISTS);
         }
-        IotDeviceDO device = iotDeviceMapper.selectById(reqVO.getDeviceId());
+        IotDeviceDO device = adminIotDeviceMapper.selectById(reqVO.getDeviceId());
         if (device == null) {
             throw exception(IOT_DEVICE_NOT_EXISTS);
         }
@@ -152,7 +152,7 @@ public class AdminIotServiceImpl implements AdminIotService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public MerchantDeviceCommandRespVO sendOpsCommand(MerchantDeviceCommandReqVO reqVO) {
-        IotDeviceDO device = iotDeviceMapper.selectById(reqVO.getDeviceId());
+        IotDeviceDO device = adminIotDeviceMapper.selectById(reqVO.getDeviceId());
         if (device == null) {
             throw exception(IOT_DEVICE_NOT_EXISTS);
         }
@@ -169,7 +169,7 @@ public class AdminIotServiceImpl implements AdminIotService {
 
     @Override
     public PageResult<MerchantIotCommandRespVO> getCommandPage(MerchantIotCommandPageReqVO reqVO) {
-        PageResult<IotCommandDO> page = iotCommandMapper.selectPage(reqVO);
+        PageResult<IotCommandDO> page = adminIotCommandMapper.selectPage(reqVO);
         List<MerchantIotCommandRespVO> list = new ArrayList<>();
         if (CollUtil.isNotEmpty(page.getList())) {
             for (IotCommandDO command : page.getList()) {
@@ -208,7 +208,7 @@ public class AdminIotServiceImpl implements AdminIotService {
         row.setStatus(IotCommandStatusEnum.PENDING.getStatus());
         row.setRequestPayload(JsonUtils.toJsonString(payload));
         row.setRetryCount(0);
-        iotCommandMapper.insert(row);
+        adminIotCommandMapper.insert(row);
         return row;
     }
 

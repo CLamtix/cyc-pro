@@ -9,7 +9,9 @@ Jenkins 打包后，会把本目录文件，连同 `era-server` 的镜像构建�
 
 - `deploy.sh`：远端执行的 Docker 部署脚本（停旧容器 → 构建镜像 → 启动 → 健康检查）
 - `docker-compose.yml`：只启动 `era-server`，MySQL / Redis 走宿主机 `127.0.0.1`
-- `.env.example`：复制为 `.env` 后可覆盖 `JAVA_OPTS`、`ARGS`
+- `.env.example`：复制为 `.env` 后可覆盖 `SPRING_PROFILES_ACTIVE`、`JAVA_OPTS`、`ARGS`
+
+Spring 配置：本机默认 `local`（`application-local.yaml`）；开发机 Docker 使用 `dev`（`application-dev.yaml`）；生产使用 `prod`。开发机容器通过环境变量 `SPRING_PROFILES_ACTIVE=dev` 指定。
 
 镜像还需要这些文件（来自 `../era-server/`）：
 
